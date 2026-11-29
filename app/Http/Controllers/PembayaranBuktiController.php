@@ -2,55 +2,54 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Controller;
 use App\Models\Pembayaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PembayaranBuktiController extends Controller
 {
-    public function __invoke(Request $request, Pembayaran $pembayaran): StreamedResponse
+    public function show(Request $request, Pembayaran $pembayaran)
     {
         $user = $request->user();
 
-        if (! $user) {
-            abort(403, 'Silakan login terlebih dahulu untuk melihat bukti pembayaran.');
+        $role = strtolower((string) ($user->role ?? ''));
+
+        $bolehMelihat =
+            (int) $pembayaran->user_id === (int) $user->id
+            || in_array($role, ['admin', 'petugas'], true);
+
+        abort_unless($bolehMelihat, 403);
+
+        // Bukti tersimpan dalam database (base64).
+        if (!empty($pembayaran->bukti_data)) {
+            $data = base64_decode(
+                $pembayaran->bukti_data,
+                true
+            );
+
+            abort_if($data === false, 404);
+
+            return response($data, 200, [
+                'Content-Type' => $pembayaran->bukti_mime
+                    ?: 'application/octet-stream',
+                'Content-Disposition' => 'inline; filename="' .
+                    addslashes($pembayaran->bukti_nama ?: 'bukti-pembayaran') . '"',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
         }
 
-        $pembayaran->loadMissing(['tagihan.booking', 'booking']);
+        // Bukti tersimpan di public storage.
+        $path = $pembayaran->bukti_pembayaran;
 
-        $isOwner = (int) $pembayaran->user_id === (int) $user->id
-            || (int) ($pembayaran->tagihan?->booking?->user_id) === (int) $user->id
-            || (int) ($pembayaran->booking?->user_id) === (int) $user->id;
+        abort_if(empty($path), 404);
 
-        if (! $user->isAdmin() && ! $user->isPetugas() && ! $isOwner) {
-            abort(403, 'Anda tidak memiliki izin untuk melihat bukti pembayaran ini.');
-        }
+        $disk = Storage::disk('public');
 
-        $rawPath = ltrim(str_replace('\\', '/', (string) $pembayaran->bukti_pembayaran), '/');
-        $normalizedPath = preg_replace('#^(storage|public)/#', '', $rawPath) ?: $rawPath;
+        abort_unless($disk->exists($path), 404);
 
-        if ($normalizedPath === '') {
-            abort(404, 'File bukti pembayaran belum diunggah.');
-        }
-
-        $candidates = array_values(array_unique([$normalizedPath, $rawPath]));
-
-        foreach (['public', 'local'] as $disk) {
-            foreach ($candidates as $candidate) {
-                if (Storage::disk($disk)->exists($candidate)) {
-                    $mimeType = Storage::disk($disk)->mimeType($candidate) ?: 'application/octet-stream';
-                    $filename = basename($candidate);
-
-                    return Storage::disk($disk)->response($candidate, $filename, [
-                        'Content-Type' => $mimeType,
-                        'Content-Disposition' => 'inline; filename="' . $filename . '"',
-                    ]);
-                }
-            }
-        }
-
-        abort(404, 'File bukti pembayaran tidak ditemukan di server.');
+        return response()->file($disk->path($path), [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }
-

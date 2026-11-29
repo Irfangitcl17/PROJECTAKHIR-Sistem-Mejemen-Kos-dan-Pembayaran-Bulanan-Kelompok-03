@@ -61,7 +61,7 @@ class TagihanController extends Controller
                 } elseif ($adaMenunggu) {
                     $statusLabel = 'Menunggu Verifikasi';
                 } elseif ($totalTerbayar > 0) {
-                    $statusLabel = 'Dibayar Sebagian';
+                    $statusLabel = 'Dicicil';
                 } elseif ($tagihan->tanggal_jatuh_tempo && $tagihan->tanggal_jatuh_tempo->lt(today())) {
                     $statusLabel = 'Terlambat';
                 } else {

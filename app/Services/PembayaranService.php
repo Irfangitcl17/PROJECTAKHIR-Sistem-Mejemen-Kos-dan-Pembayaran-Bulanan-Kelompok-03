@@ -14,6 +14,8 @@ use Throwable;
 
 class PembayaranService
 {
+    public const MINIMAL_CICILAN = 100000;
+
     public function __construct(
         protected KosBusinessService $kosService
     ) {}
@@ -30,14 +32,26 @@ class PembayaranService
         ?UploadedFile $buktiFile = null
     ): array {
         $buktiPath = null;
+        $buktiData = null;
+        $buktiMime = null;
+        $buktiNama = null;
 
         if ($buktiFile !== null) {
             $folder = 'bukti-pembayaran/' . now()->format('Y-m');
-            $buktiPath = $buktiFile->store($folder, 'public');
+            $rawBytes = $buktiFile->get();
+            $buktiData = $rawBytes !== false ? base64_encode($rawBytes) : null;
+            $buktiMime = $buktiFile->getMimeType() ?: 'application/octet-stream';
+            $buktiNama = $buktiFile->getClientOriginalName() ?: ('bukti-' . uniqid() . '.' . $buktiFile->extension());
+
+            try {
+                $buktiPath = $buktiFile->store($folder, 'public');
+            } catch (Throwable) {
+                $buktiPath = $folder . '/' . $buktiNama;
+            }
         }
 
         try {
-            $hasil = DB::transaction(function () use ($user, $tagihan, $data, $buktiPath) {
+            $hasil = DB::transaction(function () use ($user, $tagihan, $data, $buktiPath, $buktiData, $buktiMime, $buktiNama) {
                 $lockedTagihan = Tagihan::with('booking')
                     ->whereKey($tagihan->id)
                     ->lockForUpdate()
@@ -74,11 +88,13 @@ class PembayaranService
                 $lockedTagihan = $this->kosService->hitungDendaKeterlambatan($lockedTagihan);
                 $sisaTagihan = $lockedTagihan->sisa_tagihan;
                 $jumlahBayar = (int) $data['jumlah_bayar'];
+                $opsiPembayaran = $data['opsi_pembayaran'] ?? null;
 
                 if ($jumlahBayar <= 0) {
                     return [
                         'ok' => false,
                         'status' => 422,
+                        'field' => 'jumlah_bayar',
                         'message' => 'Nominal pembayaran harus lebih dari Rp 0.',
                     ];
                 }
@@ -87,7 +103,35 @@ class PembayaranService
                     return [
                         'ok' => false,
                         'status' => 422,
-                        'message' => 'Nominal pembayaran melebihi sisa tagihan (Rp ' . number_format($sisaTagihan, 0, ',', '.') . ').',
+                        'field' => 'jumlah_bayar',
+                        'message' => 'Nominal pembayaran tidak boleh melebihi sisa tagihan (Rp ' . number_format($sisaTagihan, 0, ',', '.') . ').',
+                    ];
+                }
+
+                if ($opsiPembayaran === 'lunas' && $jumlahBayar !== $sisaTagihan) {
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'field' => 'jumlah_bayar',
+                        'message' => 'Pembayaran lunas harus sesuai sisa tagihan (Rp ' . number_format($sisaTagihan, 0, ',', '.') . ').',
+                    ];
+                }
+
+                if ($sisaTagihan < self::MINIMAL_CICILAN && $jumlahBayar < $sisaTagihan) {
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'field' => 'jumlah_bayar',
+                        'message' => 'Sisa tagihan kurang dari Rp ' . number_format(self::MINIMAL_CICILAN, 0, ',', '.') . ', sehingga wajib dilunasi sekaligus sebesar Rp ' . number_format($sisaTagihan, 0, ',', '.') . '.',
+                    ];
+                }
+
+                if ($sisaTagihan >= self::MINIMAL_CICILAN && $jumlahBayar < self::MINIMAL_CICILAN) {
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'field' => 'jumlah_bayar',
+                        'message' => 'Nominal cicilan minimal Rp ' . number_format(self::MINIMAL_CICILAN, 0, ',', '.') . '.',
                     ];
                 }
 
@@ -104,6 +148,9 @@ class PembayaranService
                     'jumlah_bayar' => $jumlahBayar,
                     'tanggal_pembayaran' => $data['tanggal_pembayaran'],
                     'bukti_pembayaran' => $buktiPath,
+                    'bukti_data' => $buktiData,
+                    'bukti_mime' => $buktiMime,
+                    'bukti_nama' => $buktiNama,
                     'status' => 'menunggu_verifikasi',
                     'catatan' => $catatan,
                 ]);

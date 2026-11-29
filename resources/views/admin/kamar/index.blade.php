@@ -501,8 +501,65 @@
         }
 
         .status.kosong { background: var(--green-bg); color: var(--green); }
+        .status.booked { background: rgba(198,164,119,.18); color: #E0C49B; border: 1px solid rgba(198,164,119,.35); }
         .status.terisi { background: var(--orange-bg); color: var(--orange); }
         .status.perbaikan { background: var(--red-bg); color: var(--red); }
+
+        .dp-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 32px;
+            padding: 0 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid rgba(198,164,119,.35);
+            background: rgba(198,164,119,.14);
+            color: #E0C49B;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .2s ease, transform .15s ease;
+        }
+        .dp-btn:hover { background: rgba(198,164,119,.24); transform: translateY(-1px); }
+        .dp-btn.checkin { background: rgba(145,174,155,.16); color: #B4D4BE; border-color: rgba(145,174,155,.35); }
+        .dp-btn.checkin:hover { background: rgba(145,174,155,.26); }
+        .dp-btn.cancel { background: rgba(213,143,143,.14); color: #E8AEAE; border-color: rgba(213,143,143,.32); }
+        .dp-btn.cancel:hover { background: rgba(213,143,143,.24); }
+
+        .dp-summary-box {
+            margin-top: 14px;
+            padding: 14px 16px;
+            border-radius: 11px;
+            background: #171B20;
+            border: 1px solid rgba(198,164,119,.28);
+            display: grid;
+            gap: 8px;
+            font-size: 12.5px;
+        }
+        .dp-summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #A9B0B8;
+        }
+        .dp-summary-row strong { color: #F1F0EC; font-weight: 700; }
+        .dp-summary-row.highlight {
+            padding-top: 8px;
+            margin-top: 2px;
+            border-top: 1px dashed rgba(198,164,119,.25);
+            font-size: 13.5px;
+        }
+        .dp-summary-row.highlight strong { color: #E0C49B; font-size: 15px; }
+
+        .dp-error {
+            display: none;
+            margin-top: 5px;
+            font-size: 11px;
+            color: #F3B3B3;
+            line-height: 1.45;
+        }
+        .dp-error.show { display: block; }
 
         .action-group { display: flex; gap: 5px; }
 
@@ -1292,6 +1349,7 @@
                     <select class="field-control" id="statusFilter" aria-label="Filter status">
                         <option value="">Semua Status</option>
                         <option value="Kosong">Tersedia</option>
+                        <option value="Booked (DP)">Booked (DP)</option>
                         <option value="Terisi">Terisi Penuh</option>
                         <option value="Perbaikan">Perbaikan</option>
                     </select>
@@ -1517,6 +1575,177 @@
     </div>
 </div>
 
+<!-- MODAL BOOKING KAMAR DENGAN DP -->
+<div class="overlay" id="bookingDpModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookingDpTitle" style="max-width:560px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="bookingDpTitle" style="font-family:'Playfair Display',serif;">Booking Kamar dengan DP</h3>
+                <p id="bookingDpSubtitle" style="font-size:12px;color:#A9B0B8;margin-top:3px;">Isi data calon penghuni dan pembayaran uang muka (DP).</p>
+            </div>
+            <button class="modal-close" type="button" data-close="bookingDpModal" aria-label="Tutup modal booking DP">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <form id="bookingDpForm">
+            <div class="modal-body">
+                <div class="dp-summary-box" style="margin-top:0;margin-bottom:16px;">
+                    <div class="dp-summary-row">
+                        <span>Nomor Kamar</span>
+                        <strong id="dpRoomNumber">-</strong>
+                    </div>
+                    <div class="dp-summary-row">
+                        <span>Harga Sewa Bulanan</span>
+                        <strong id="dpRoomPrice">Rp 0</strong>
+                    </div>
+                </div>
+
+                <div style="display:grid;gap:12px;">
+                    <div>
+                        <label for="dpNamaLengkap" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                            Nama Lengkap Calon Penghuni <span style="color:#D58F8F;">*</span>
+                        </label>
+                        <input type="text" id="dpNamaLengkap" name="nama_lengkap" class="field-control" style="width:100%;" maxlength="120" required placeholder="Masukkan nama lengkap">
+                        <small id="dpNamaError" class="dp-error"></small>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div>
+                            <label for="dpWhatsapp" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                                No. WhatsApp <span style="color:#D58F8F;">*</span>
+                            </label>
+                            <input type="tel" id="dpWhatsapp" name="no_whatsapp" class="field-control" style="width:100%;" maxlength="20" required placeholder="08xxxxxxxxxx">
+                            <small id="dpWhatsappError" class="dp-error"></small>
+                        </div>
+
+                        <div>
+                            <label for="dpRencanaCheckin" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                                Rencana Tanggal Check-in <span style="color:#D58F8F;">*</span>
+                            </label>
+                            <input type="date" id="dpRencanaCheckin" name="rencana_checkin" class="field-control" style="width:100%;" min="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required>
+                            <small id="dpCheckinError" class="dp-error"></small>
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div>
+                            <label for="dpMetode" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                                Metode Pembayaran DP <span style="color:#D58F8F;">*</span>
+                            </label>
+                            <select id="dpMetode" name="metode_pembayaran" class="field-control" style="width:100%;" required>
+                                <option value="transfer">Transfer Bank</option>
+                                <option value="qris">QRIS KosHaven (Scan Instan)</option>
+                                <option value="tunai">Tunai Diserahkan</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="dpTanggalBayar" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                                Tanggal Bayar DP <span style="color:#D58F8F;">*</span>
+                            </label>
+                            <input type="date" id="dpTanggalBayar" name="tanggal_bayar_dp" class="field-control" style="width:100%;" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}" required>
+                        </div>
+                    </div>
+
+                    <x-qris-instruction
+                        id="adminDpQrisBox"
+                        title="QRIS KosHaven — Booking DP"
+                        subtitle="Tunjukkan atau unduh QRIS resmi KosHaven untuk pembayaran DP calon penghuni."
+                    />
+
+                    <div>
+                        <label for="dpNominal" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                            Nominal DP (Rp) <span style="color:#D58F8F;">*</span>
+                        </label>
+                        <input type="number" id="dpNominal" name="nominal_dp" class="field-control" style="width:100%;" min="300000" step="1" required>
+                        <small id="dpNominalHint" style="display:block;margin-top:4px;font-size:11px;color:#A9B0B8;">
+                            Minimal 30% dari harga sewa.
+                        </small>
+                        <small id="dpNominalError" class="dp-error"></small>
+                    </div>
+                </div>
+
+                <div class="dp-summary-box">
+                    <div class="dp-summary-row">
+                        <span>Harga Kamar</span>
+                        <strong id="dpSummaryPrice">Rp 0</strong>
+                    </div>
+                    <div class="dp-summary-row">
+                        <span>Nominal DP Dibayar</span>
+                        <strong id="dpSummaryPaid">Rp 0</strong>
+                    </div>
+                    <div class="dp-summary-row highlight">
+                        <span>Sisa Pelunasan saat Check-in</span>
+                        <strong id="dpSummaryRemaining">Rp 0</strong>
+                    </div>
+                </div>
+
+                <div id="dpFormGeneralError" style="display:none;margin-top:12px;padding:10px 12px;border-radius:9px;background:rgba(213,143,143,.14);border:1px solid rgba(213,143,143,.35);color:#F3C2C2;font-size:12px;"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-light" type="button" data-close="bookingDpModal">Batal</button>
+                <button class="btn btn-primary" type="submit" id="dpSubmitBtn">
+                    <i class="bi bi-bookmark-check"></i> Simpan Booking DP
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL PELUNASAN & CHECK-IN -->
+<div class="overlay" id="pelunasanModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pelunasanTitle" style="max-width:480px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="pelunasanTitle" style="font-family:'Playfair Display',serif;">Pelunasan &amp; Check-in</h3>
+                <p style="font-size:12px;color:#A9B0B8;margin-top:3px;">Konfirmasi pelunasan sisa tagihan dan aktifkan hunian kamar.</p>
+            </div>
+            <button class="modal-close" type="button" data-close="pelunasanModal" aria-label="Tutup modal pelunasan">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <form id="pelunasanForm">
+            <div class="modal-body">
+                <div class="dp-summary-box" style="margin-top:0;margin-bottom:14px;">
+                    <div class="dp-summary-row"><span>Nomor Kamar</span><strong id="pelRoomNumber">-</strong></div>
+                    <div class="dp-summary-row"><span>Calon Penghuni</span><strong id="pelTenantName">-</strong></div>
+                    <div class="dp-summary-row"><span>No. WhatsApp</span><strong id="pelTenantPhone">-</strong></div>
+                    <div class="dp-summary-row"><span>Rencana Check-in</span><strong id="pelCheckinDate">-</strong></div>
+                    <div class="dp-summary-row"><span>DP Sudah Dibayar</span><strong id="pelDpPaid">Rp 0</strong></div>
+                    <div class="dp-summary-row highlight"><span>Sisa Pelunasan</span><strong id="pelRemaining">Rp 0</strong></div>
+                </div>
+
+                <div>
+                    <label for="pelMetode" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                        Metode Pembayaran Pelunasan <span style="color:#D58F8F;">*</span>
+                    </label>
+                    <select id="pelMetode" name="metode_pembayaran" class="field-control" style="width:100%;" required>
+                        <option value="transfer">Transfer Bank</option>
+                        <option value="qris">QRIS KosHaven (Scan Instan)</option>
+                        <option value="tunai">Tunai</option>
+                    </select>
+                </div>
+
+                <x-qris-instruction
+                    id="adminPelQrisBox"
+                    title="QRIS KosHaven — Pelunasan Check-in"
+                    subtitle="Tunjukkan atau unduh QRIS resmi KosHaven untuk pelunasan sisa tagihan check-in."
+                />
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-light" type="button" data-close="pelunasanModal">Batal</button>
+                <button class="btn btn-primary" type="submit" id="pelSubmitBtn">
+                    <i class="bi bi-check2-circle"></i> Konfirmasi Pelunasan &amp; Check-in
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1530,7 +1759,10 @@ const API = {
     data: @json(route('admin.kamar.data')),
     store: @json(route('admin.kamar.store')),
     update: @json(route('admin.kamar.update', ['kamar' => '__ID__'])),
-    destroy: @json(route('admin.kamar.destroy', ['kamar' => '__ID__']))
+    destroy: @json(route('admin.kamar.destroy', ['kamar' => '__ID__'])),
+    bookingDp: @json(route('admin.kamar.booking-dp', ['kamar' => '__ID__'])),
+    pelunasanCheckIn: @json(route('admin.kamar.pelunasan-checkin', ['kamar' => '__ID__'])),
+    batalBooking: @json(route('admin.kamar.batal-booking', ['kamar' => '__ID__']))
 };
 
 const CSRF = document.querySelector('meta[name="csrf-token"]').content;
@@ -1569,6 +1801,7 @@ function normalizeStatus(value) {
     const status = String(value ?? '').toLowerCase();
 
     if (['tersedia', 'kosong', 'available'].includes(status)) return 'Kosong';
+    if (['booked_dp', 'booked (dp)', 'booked'].includes(status)) return 'Booked (DP)';
     if (['terisi', 'occupied', 'penuh'].includes(status)) return 'Terisi';
     if (['maintenance', 'perbaikan', 'repair'].includes(status)) return 'Perbaikan';
 
@@ -1617,6 +1850,8 @@ function normalizeRoom(room) {
         capacity,
         bathroom: normalizeBathroom(room.jenis_kamar_mandi ?? room.bathroom),
         status: normalizeStatus(room.status),
+        minDp: Number(room.min_dp ?? Math.min(Number(room.harga ?? room.price ?? 0), Math.max(300000, Math.ceil(Number(room.harga ?? room.price ?? 0) * 0.3)))),
+        activeDpBooking: room.active_dp_booking ?? null,
         facilities: normalizeFacilities(room.fasilitas ?? room.facilities),
         description: String(room.deskripsi ?? room.description ?? ''),
         photoUrl: room.photo_url ?? room.photoUrl ?? null
@@ -1647,6 +1882,7 @@ function formatRupiah(value) {
 
 function statusClass(status) {
     if (status === 'Perbaikan') return 'perbaikan';
+    if (status === 'Booked (DP)') return 'booked';
     if (status === 'Terisi') return 'terisi';
     return 'kosong';
 }
@@ -1983,7 +2219,25 @@ function renderRooms() {
                 </td>
 
                 <td>
-                    <div class="action-group">
+                    <div class="action-group" style="flex-wrap:wrap;">
+                        ${room.status === 'Kosong' ? `
+                            <button class="dp-btn" type="button" title="Booking Kamar dengan DP"
+                                    data-action="booking-dp" data-id="${escapeHTML(room.id)}">
+                                <i class="bi bi-bookmark-plus"></i> Booking DP
+                            </button>
+                        ` : ''}
+
+                        ${room.status === 'Booked (DP)' ? `
+                            <button class="dp-btn checkin" type="button" title="Pelunasan & Check-in"
+                                    data-action="pelunasan-checkin" data-id="${escapeHTML(room.id)}">
+                                <i class="bi bi-check2-circle"></i> Pelunasan &amp; Check-in
+                            </button>
+                            <button class="dp-btn cancel" type="button" title="Batalkan Booking DP"
+                                    data-action="batal-booking" data-id="${escapeHTML(room.id)}">
+                                <i class="bi bi-x-circle"></i> Batalkan
+                            </button>
+                        ` : ''}
+
                         <button class="icon-btn" type="button" title="Detail"
                                 aria-label="Lihat detail kamar"
                                 data-action="detail" data-id="${escapeHTML(room.id)}">
@@ -2648,7 +2902,265 @@ $('roomTableBody').addEventListener('click', event => {
     if (action === 'detail') openDetailModal(id);
     if (action === 'edit') openEditModal(id);
     if (action === 'delete') deleteRoom(id);
+    if (action === 'booking-dp') openBookingDpModal(id);
+    if (action === 'pelunasan-checkin') openPelunasanModal(id);
+    if (action === 'batal-booking') cancelBookingDp(id);
 });
+
+/* ==========================================
+   BOOKING KAMAR DENGAN DP, PELUNASAN & BATAL
+========================================== */
+
+let activeDpRoom = null;
+
+function setDpError(elId, message) {
+    const el = $(elId);
+    if (!el) return;
+    el.textContent = message || '';
+    el.classList.toggle('show', Boolean(message));
+}
+
+function updateDpSummary() {
+    if (!activeDpRoom) return;
+    const price = Number(activeDpRoom.price || 0);
+    const minDp = Number(activeDpRoom.minDp || Math.min(price, Math.max(300000, Math.ceil(price * 0.3))));
+    const raw = $('dpNominal').value.trim();
+    const dp = Number(raw || 0);
+    const sisa = Math.max(0, price - (Number.isFinite(dp) && dp > 0 ? dp : 0));
+
+    $('dpSummaryPrice').textContent = formatRupiah(price);
+    $('dpSummaryPaid').textContent = formatRupiah(Number.isFinite(dp) && dp > 0 ? dp : 0);
+    $('dpSummaryRemaining').textContent = formatRupiah(sisa);
+
+    if (!raw || !Number.isInteger(dp) || dp <= 0) {
+        setDpError('dpNominalError', 'Nominal DP harus berupa angka bulat lebih dari Rp 0.');
+        return false;
+    }
+    if (dp < minDp) {
+        setDpError('dpNominalError', `Nominal DP minimal ${formatRupiah(minDp)} (30% harga sewa atau minimal Rp 300.000).`);
+        return false;
+    }
+    if (dp > price) {
+        setDpError('dpNominalError', `Nominal DP tidak boleh melebihi harga kamar (${formatRupiah(price)}).`);
+        return false;
+    }
+
+    setDpError('dpNominalError', '');
+    return true;
+}
+
+function validateDpCheckinDate() {
+    const val = $('dpRencanaCheckin').value;
+    const todayStr = @json(now()->toDateString());
+    if (!val || val < todayStr) {
+        setDpError('dpCheckinError', 'Rencana tanggal check-in tidak boleh tanggal yang sudah lewat.');
+        return false;
+    }
+    setDpError('dpCheckinError', '');
+    return true;
+}
+
+function openBookingDpModal(id) {
+    const room = rooms.find(r => String(r.id) === String(id));
+    if (!room || room.status !== 'Kosong') {
+        showToast('Booking DP hanya tersedia untuk kamar berstatus Tersedia.', true);
+        return;
+    }
+
+    activeDpRoom = room;
+    $('bookingDpForm').reset();
+    $('dpRoomNumber').textContent = `${room.number} (${room.type})`;
+    $('dpRoomPrice').textContent = formatRupiah(room.price);
+    $('dpNominal').min = room.minDp;
+    $('dpNominal').max = room.price;
+    $('dpNominal').value = room.minDp;
+    $('dpNominalHint').textContent = `Minimal DP ${formatRupiah(room.minDp)} — Maksimal ${formatRupiah(room.price)}.`;
+    $('dpRencanaCheckin').value = @json(now()->toDateString());
+    $('dpTanggalBayar').value = @json(now()->toDateString());
+
+    ['dpNamaError', 'dpWhatsappError', 'dpCheckinError', 'dpNominalError'].forEach(errId => setDpError(errId, ''));
+    $('dpFormGeneralError').style.display = 'none';
+    $('dpFormGeneralError').textContent = '';
+
+    updateDpSummary();
+    window.KosHavenQris?.toggle('adminDpQrisBox', $('dpMetode').value === 'qris');
+    openModal('bookingDpModal');
+    setTimeout(() => $('dpNamaLengkap').focus(), 80);
+}
+
+$('dpNominal').addEventListener('input', updateDpSummary);
+$('dpRencanaCheckin').addEventListener('change', validateDpCheckinDate);
+$('dpMetode').addEventListener('change', () => {
+    window.KosHavenQris?.toggle('adminDpQrisBox', $('dpMetode').value === 'qris');
+});
+
+$('bookingDpForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!activeDpRoom) return;
+
+    const validNominal = updateDpSummary();
+    const validDate = validateDpCheckinDate();
+    if (!validNominal || !validDate) return;
+
+    const btn = $('dpSubmitBtn');
+    const generalErr = $('dpFormGeneralError');
+    generalErr.style.display = 'none';
+    generalErr.textContent = '';
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Menyimpan...';
+
+    try {
+        const url = API.bookingDp.replace('__ID__', encodeURIComponent(activeDpRoom.id));
+        const payload = {
+            nama_lengkap: $('dpNamaLengkap').value.trim(),
+            no_whatsapp: $('dpWhatsapp').value.trim(),
+            rencana_checkin: $('dpRencanaCheckin').value,
+            metode_pembayaran: $('dpMetode').value,
+            nominal_dp: Number($('dpNominal').value),
+            tanggal_bayar_dp: $('dpTanggalBayar').value
+        };
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': CSRF,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            if (result.errors?.nominal_dp?.[0]) setDpError('dpNominalError', result.errors.nominal_dp[0]);
+            if (result.errors?.rencana_checkin?.[0]) setDpError('dpCheckinError', result.errors.rencana_checkin[0]);
+            if (result.errors?.nama_lengkap?.[0]) setDpError('dpNamaError', result.errors.nama_lengkap[0]);
+            if (result.errors?.no_whatsapp?.[0]) setDpError('dpWhatsappError', result.errors.no_whatsapp[0]);
+
+            const firstErr = result.errors ? Object.values(result.errors).flat()[0] : null;
+            generalErr.textContent = firstErr || result.message || 'Gagal menyimpan booking DP.';
+            generalErr.style.display = 'block';
+            return;
+        }
+
+        closeModal('bookingDpModal');
+        showToast(result.message || 'Booking DP berhasil disimpan.');
+        await loadRooms();
+    } catch (error) {
+        generalErr.textContent = 'Terjadi gangguan jaringan saat menyimpan booking DP.';
+        generalErr.style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-bookmark-check"></i> Simpan Booking DP';
+    }
+});
+
+function openPelunasanModal(id) {
+    const room = rooms.find(r => String(r.id) === String(id));
+    if (!room || room.status !== 'Booked (DP)') {
+        showToast('Kamar ini tidak sedang berstatus Booked (DP).', true);
+        return;
+    }
+
+    activeDpRoom = room;
+    const info = room.activeDpBooking || {};
+
+    $('pelRoomNumber').textContent = `${room.number} (${room.type})`;
+    $('pelTenantName').textContent = info.nama_penghuni || '-';
+    $('pelTenantPhone').textContent = info.no_whatsapp || '-';
+    $('pelCheckinDate').textContent = info.rencana_checkin || '-';
+    $('pelDpPaid').textContent = formatRupiah(info.nominal_dp || 0);
+    $('pelRemaining').textContent = formatRupiah(info.sisa_pelunasan ?? 0);
+    $('pelMetode').value = 'transfer';
+    window.KosHavenQris?.toggle('adminPelQrisBox', false);
+
+    openModal('pelunasanModal');
+}
+
+$('pelMetode').addEventListener('change', () => {
+    window.KosHavenQris?.toggle('adminPelQrisBox', $('pelMetode').value === 'qris');
+});
+
+$('pelunasanForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!activeDpRoom) return;
+
+    const btn = $('pelSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Memproses...';
+
+    try {
+        const url = API.pelunasanCheckIn.replace('__ID__', encodeURIComponent(activeDpRoom.id));
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': CSRF,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                metode_pembayaran: $('pelMetode').value,
+                tanggal_pembayaran: @json(now()->toDateString())
+            })
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showToast(result.message || 'Gagal memproses pelunasan & check-in.', true);
+            return;
+        }
+
+        closeModal('pelunasanModal');
+        showToast(result.message || 'Pelunasan & Check-in berhasil.');
+        await loadRooms();
+    } catch (error) {
+        showToast('Terjadi gangguan jaringan saat memproses pelunasan.', true);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check2-circle"></i> Konfirmasi Pelunasan & Check-in';
+    }
+});
+
+async function cancelBookingDp(id) {
+    const room = rooms.find(r => String(r.id) === String(id));
+    if (!room || room.status !== 'Booked (DP)') return;
+
+    const tenantName = room.activeDpBooking?.nama_penghuni || 'calon penghuni';
+    if (!confirm(`Batalkan booking DP kamar ${room.number} atas nama ${tenantName} dan kembalikan kamar ke status Tersedia?`)) {
+        return;
+    }
+
+    try {
+        const url = API.batalBooking.replace('__ID__', encodeURIComponent(room.id));
+        const response = await fetch(url, {
+            method: 'PATCH',
+            headers: {
+                'X-CSRF-TOKEN': CSRF,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({})
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showToast(result.message || 'Gagal membatalkan booking DP.', true);
+            return;
+        }
+
+        showToast(result.message || 'Booking DP dibatalkan dan kamar kembali Tersedia.');
+        await loadRooms();
+    } catch (error) {
+        showToast('Terjadi gangguan jaringan saat membatalkan booking.', true);
+    }
+}
 
 /* ==========================================
    EVENT PAGINATION

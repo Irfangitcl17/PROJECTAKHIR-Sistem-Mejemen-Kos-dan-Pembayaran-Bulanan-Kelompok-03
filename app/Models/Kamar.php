@@ -57,7 +57,7 @@ class Kamar extends Model
      */
     public function perbaruiStatusOtomatis(): void
     {
-        if ($this->status === 'maintenance') {
+        if (in_array($this->status, ['maintenance', 'booked_dp'], true)) {
             return;
         }
 

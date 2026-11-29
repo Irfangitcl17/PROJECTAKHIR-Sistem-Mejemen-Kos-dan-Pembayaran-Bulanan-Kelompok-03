@@ -49,6 +49,7 @@ class KuitansiService
 
         $metode = match (strtolower((string) $pembayaran->metode_pembayaran)) {
             'transfer' => 'Transfer Bank',
+            'qris' => 'QRIS KosHaven',
             'tunai' => 'Tunai',
             default => ucfirst((string) $pembayaran->metode_pembayaran) ?: '-',
         };

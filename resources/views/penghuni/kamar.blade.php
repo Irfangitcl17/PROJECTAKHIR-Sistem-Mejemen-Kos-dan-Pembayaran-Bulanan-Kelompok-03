@@ -2215,18 +2215,39 @@
                                             </p>
                                         @endif
 
-                                        <div class="booking-form-area" id="bookingFormArea{{ $item->id }}">
-                                            <h3>Ajukan Booking Kamar</h3>
+                                        @php
+                                            $hargaSewa = (int) $item->harga;
+                                            $minimalDpItem = \App\Services\BookingDpService::hitungMinimalDp($hargaSewa);
+                                            $isOldItem = (string) old('kamar_id') === (string) $item->id;
+                                        @endphp
+                                        <div class="booking-form-area" id="bookingFormArea{{ $item->id }}" data-dp-form-area data-price="{{ $hargaSewa }}" data-min-dp="{{ $minimalDpItem }}">
+                                            <h3>Booking Kamar dengan DP (Uang Muka)</h3>
 
                                             <p>
-                                                Lengkapi tanggal masuk dan catatan jika diperlukan.
-                                                Pengajuanmu akan menunggu persetujuan Admin.
+                                                Kamar <strong>{{ $item->nomor_kamar }}</strong> · Harga Sewa Bulanan
+                                                <strong style="color:var(--primary-light);">{{ $formatRupiah($hargaSewa) }}/bulan</strong>.
+                                                Lengkapi data diri dan pembayaran DP minimal {{ $formatRupiah($minimalDpItem) }}.
                                             </p>
+
+                                            @if(isset($bankAccounts) && $bankAccounts->isNotEmpty())
+                                                <div style="margin:12px 0 14px;padding:11px 13px;border-radius:10px;background:rgba(198,164,119,.08);border:1px solid rgba(198,164,119,.24);font-size:11.5px;line-height:1.6;">
+                                                    <strong style="color:var(--primary-light);display:block;margin-bottom:4px;">
+                                                        <i class="bi bi-bank"></i> Rekening Transfer DP KosHaven:
+                                                    </strong>
+                                                    @foreach($bankAccounts as $bank)
+                                                        <div style="color:var(--text);">
+                                                            {{ $bank->nama_bank }} — <strong>{{ $bank->nomor_rekening }}</strong> (a.n. {{ $bank->atas_nama }})
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
 
                                             <form
                                                 action="{{ route('penghuni.kamar.booking.store') }}"
                                                 method="POST"
+                                                enctype="multipart/form-data"
                                                 class="booking-form"
+                                                data-dp-booking-form
                                             >
                                                 @csrf
 
@@ -2237,56 +2258,204 @@
                                                 >
 
                                                 <div class="form-group">
-                                                    <label for="tanggalMasuk{{ $item->id }}">
-                                                        Tanggal Masuk *
+                                                    <label for="namaLengkap{{ $item->id }}">
+                                                        Nama Lengkap *
                                                     </label>
-
                                                     <input
-                                                        type="date"
-                                                        id="tanggalMasuk{{ $item->id }}"
-                                                        name="tanggal_masuk"
+                                                        type="text"
+                                                        id="namaLengkap{{ $item->id }}"
+                                                        name="nama_lengkap"
                                                         class="form-control"
-                                                        min="{{ now()->format('Y-m-d') }}"
-                                                        value="{{ old('tanggal_masuk') }}"
+                                                        maxlength="120"
+                                                        value="{{ $isOldItem ? old('nama_lengkap') : ($user->name ?? '') }}"
+                                                        required
+                                                        placeholder="Masukkan nama lengkap"
+                                                    >
+                                                    @if($isOldItem)
+                                                        @error('nama_lengkap')
+                                                            <span class="field-error">{{ $message }}</span>
+                                                        @enderror
+                                                    @endif
+                                                </div>
+
+                                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                                    <div class="form-group">
+                                                        <label for="noWhatsapp{{ $item->id }}">
+                                                            No. WhatsApp *
+                                                        </label>
+                                                        <input
+                                                            type="tel"
+                                                            id="noWhatsapp{{ $item->id }}"
+                                                            name="no_whatsapp"
+                                                            class="form-control"
+                                                            maxlength="20"
+                                                            value="{{ $isOldItem ? old('no_whatsapp') : ($user->phone ?? '') }}"
+                                                            required
+                                                            placeholder="08xxxxxxxxxx"
+                                                        >
+                                                        @if($isOldItem)
+                                                            @error('no_whatsapp')
+                                                                <span class="field-error">{{ $message }}</span>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+
+                                                    <div class="form-group">
+                                                        <label for="tanggalMasuk{{ $item->id }}">
+                                                            Rencana Tanggal Check-in *
+                                                        </label>
+                                                        <input
+                                                            type="date"
+                                                            id="tanggalMasuk{{ $item->id }}"
+                                                            name="tanggal_masuk"
+                                                            class="form-control"
+                                                            min="{{ now()->format('Y-m-d') }}"
+                                                            value="{{ $isOldItem ? old('tanggal_masuk') : now()->format('Y-m-d') }}"
+                                                            required
+                                                        >
+                                                        @if($isOldItem)
+                                                            @error('tanggal_masuk')
+                                                                <span class="field-error">{{ $message }}</span>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+                                                </div>
+
+                                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                                    <div class="form-group">
+                                                        <label for="metodePembayaran{{ $item->id }}">
+                                                            Metode Pembayaran DP *
+                                                        </label>
+                                                        <select
+                                                            id="metodePembayaran{{ $item->id }}"
+                                                            name="metode_pembayaran"
+                                                            class="form-control"
+                                                            data-dp-metode-select
+                                                            required
+                                                        >
+                                                            <option value="transfer" {{ ($isOldItem ? old('metode_pembayaran') : 'transfer') === 'transfer' ? 'selected' : '' }}>Transfer Bank</option>
+                                                            <option value="qris" {{ ($isOldItem ? old('metode_pembayaran') : '') === 'qris' ? 'selected' : '' }}>QRIS KosHaven (Scan Instan)</option>
+                                                            <option value="tunai" {{ ($isOldItem ? old('metode_pembayaran') : '') === 'tunai' ? 'selected' : '' }}>Tunai</option>
+                                                        </select>
+                                                        @if($isOldItem)
+                                                            @error('metode_pembayaran')
+                                                                <span class="field-error">{{ $message }}</span>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+
+                                                    <div class="form-group">
+                                                        <label for="tanggalBayarDp{{ $item->id }}">
+                                                            Tanggal Bayar DP *
+                                                        </label>
+                                                        <input
+                                                            type="date"
+                                                            id="tanggalBayarDp{{ $item->id }}"
+                                                            name="tanggal_bayar_dp"
+                                                            class="form-control"
+                                                            max="{{ now()->format('Y-m-d') }}"
+                                                            value="{{ $isOldItem ? old('tanggal_bayar_dp') : now()->format('Y-m-d') }}"
+                                                            required
+                                                        >
+                                                        @if($isOldItem)
+                                                            @error('tanggal_bayar_dp')
+                                                                <span class="field-error">{{ $message }}</span>
+                                                            @enderror
+                                                        @endif
+                                                    </div>
+                                                </div>
+
+                                                <x-qris-instruction
+                                                    :id="'dpQrisInstruction' . $item->id"
+                                                    title="Pembayaran DP via QRIS KosHaven"
+                                                    subtitle="Scan QRIS resmi KosHaven untuk membayar DP booking kamar ini."
+                                                    :hidden="($isOldItem ? old('metode_pembayaran') : 'transfer') !== 'qris'"
+                                                />
+
+                                                <div class="form-group">
+                                                    <label for="nominalDp{{ $item->id }}">
+                                                        Nominal DP (Rp) *
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        id="nominalDp{{ $item->id }}"
+                                                        name="nominal_dp"
+                                                        class="form-control"
+                                                        min="{{ $minimalDpItem }}"
+                                                        max="{{ $hargaSewa }}"
+                                                        step="1"
+                                                        value="{{ $isOldItem ? old('nominal_dp') : $minimalDpItem }}"
+                                                        data-dp-input
                                                         required
                                                     >
+                                                    <small style="display:block;margin-top:5px;color:var(--muted);font-size:10.5px;">
+                                                        Minimal DP {{ $formatRupiah($minimalDpItem) }} (30% dari harga sewa), maksimal {{ $formatRupiah($hargaSewa) }}.
+                                                    </small>
+                                                    <span class="field-error" data-dp-inline-error style="display:none;"></span>
+                                                    @if($isOldItem)
+                                                        @error('nominal_dp')
+                                                            <span class="field-error">{{ $message }}</span>
+                                                        @enderror
+                                                    @endif
+                                                </div>
 
-                                                    @error('tanggal_masuk')
-                                                        <span class="field-error">{{ $message }}</span>
-                                                    @enderror
+                                                <div class="form-group">
+                                                    <label for="buktiDp{{ $item->id }}">
+                                                        Bukti Pembayaran DP (Opsional · JPG/PNG/WEBP/PDF maks 2MB)
+                                                    </label>
+                                                    <input
+                                                        type="file"
+                                                        id="buktiDp{{ $item->id }}"
+                                                        name="bukti_pembayaran"
+                                                        class="form-control"
+                                                        accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                                    >
+                                                    @if($isOldItem)
+                                                        @error('bukti_pembayaran')
+                                                            <span class="field-error">{{ $message }}</span>
+                                                        @enderror
+                                                    @endif
+                                                </div>
+
+                                                <div style="margin:12px 0 14px;padding:13px 15px;border-radius:11px;background:#171B20;border:1px solid rgba(198,164,119,.3);display:grid;gap:7px;font-size:12px;">
+                                                    <div style="display:flex;justify-content:space-between;color:var(--muted);">
+                                                        <span>Harga Kamar</span>
+                                                        <strong style="color:var(--text);" data-summary-price>{{ $formatRupiah($hargaSewa) }}</strong>
+                                                    </div>
+                                                    <div style="display:flex;justify-content:space-between;color:var(--muted);">
+                                                        <span>Nominal DP Dibayar</span>
+                                                        <strong style="color:var(--text);" data-summary-dp>{{ $formatRupiah($minimalDpItem) }}</strong>
+                                                    </div>
+                                                    <div style="display:flex;justify-content:space-between;padding-top:7px;margin-top:2px;border-top:1px dashed rgba(198,164,119,.25);color:var(--muted);font-size:13px;">
+                                                        <span>Sisa Pelunasan saat Check-in</span>
+                                                        <strong style="color:var(--primary-light);font-size:14.5px;" data-summary-remaining>{{ $formatRupiah(max(0, $hargaSewa - $minimalDpItem)) }}</strong>
+                                                    </div>
                                                 </div>
 
                                                 <div class="form-group">
                                                     <label for="catatan{{ $item->id }}">
-                                                        Catatan Tambahan
+                                                        Catatan Tambahan (Opsional)
                                                     </label>
-
                                                     <textarea
                                                         id="catatan{{ $item->id }}"
                                                         name="catatan"
                                                         class="form-control"
                                                         maxlength="500"
-                                                        placeholder="Contoh: Saya berencana masuk pada awal bulan..."
-                                                    >{{ old('catatan') }}</textarea>
-
-                                                    <small style="display:block; margin-top:5px; color:var(--muted); font-size:10px;">
-                                                        Maksimal 500 karakter.
-                                                    </small>
-
-                                                    @error('catatan')
-                                                        <span class="field-error">{{ $message }}</span>
-                                                    @enderror
+                                                        placeholder="Contoh: Saya berencana check-in pagi hari..."
+                                                    >{{ $isOldItem ? old('catatan') : '' }}</textarea>
                                                 </div>
 
-                                                @error('kamar_id')
-                                                    <div class="alert alert-error">
-                                                        {{ $message }}
-                                                    </div>
-                                                @enderror
+                                                @if($isOldItem)
+                                                    @error('kamar_id')
+                                                        <div class="alert alert-error">
+                                                            {{ $message }}
+                                                        </div>
+                                                    @enderror
+                                                @endif
 
                                                 <button type="submit" class="button button-primary button-full">
-                                                    <i class="bi bi-send"></i>
-                                                    Kirim Pengajuan Booking
+                                                    <i class="bi bi-bookmark-check"></i>
+                                                    Konfirmasi Booking dengan DP
                                                 </button>
                                             </form>
                                         </div>
@@ -2441,6 +2610,66 @@
                 closeSidebar();
             }
         });
+
+            // RINGKASAN OTOMATIS & VALIDASI REAL-TIME BOOKING DP
+            function formatIdr(nominal) {
+                return 'Rp ' + Number(nominal || 0).toLocaleString('id-ID');
+            }
+
+            document.querySelectorAll('[data-dp-form-area]').forEach(area => {
+                const price = Number(area.dataset.price || 0);
+                const minDp = Number(area.dataset.minDp || 300000);
+                const input = area.querySelector('[data-dp-input]');
+                const form = area.querySelector('[data-dp-booking-form]');
+                const dpEl = area.querySelector('[data-summary-dp]');
+                const remEl = area.querySelector('[data-summary-remaining]');
+                const errEl = area.querySelector('[data-dp-inline-error]');
+                const metodeSelect = area.querySelector('[data-dp-metode-select]');
+                const qrisBox = area.querySelector('[data-kh-qris-box]');
+
+                function syncDpQris() {
+                    if (!metodeSelect || !qrisBox) return;
+                    window.KosHavenQris?.toggle(qrisBox, metodeSelect.value === 'qris');
+                }
+
+                metodeSelect?.addEventListener('change', syncDpQris);
+                syncDpQris();
+
+                function syncDpSummary() {
+                    if (!input) return true;
+                    const raw = input.value.trim();
+                    const dp = Number(raw || 0);
+                    const safeDp = Number.isFinite(dp) && dp > 0 ? dp : 0;
+                    const sisa = Math.max(0, price - safeDp);
+
+                    if (dpEl) dpEl.textContent = formatIdr(safeDp);
+                    if (remEl) remEl.textContent = formatIdr(sisa);
+
+                    let msg = '';
+                    if (!raw || !Number.isInteger(dp) || dp <= 0) {
+                        msg = 'Nominal DP harus berupa angka bulat lebih dari Rp 0.';
+                    } else if (dp < minDp) {
+                        msg = `Nominal DP minimal ${formatIdr(minDp)} (30% dari harga kamar).`;
+                    } else if (dp > price) {
+                        msg = `Nominal DP tidak boleh melebihi harga sewa kamar (${formatIdr(price)}).`;
+                    }
+
+                    if (errEl) {
+                        errEl.textContent = msg;
+                        errEl.style.display = msg ? 'block' : 'none';
+                    }
+                    return msg === '';
+                }
+
+                input?.addEventListener('input', syncDpSummary);
+                form?.addEventListener('submit', function (event) {
+                    if (!syncDpSummary()) {
+                        event.preventDefault();
+                        input?.focus();
+                    }
+                });
+                syncDpSummary();
+            });
 
             // Jika validasi booking gagal, buka kembali modal kamar terkait.
             @if($errors->any() && old('kamar_id'))

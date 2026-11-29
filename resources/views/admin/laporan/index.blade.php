@@ -69,20 +69,25 @@
 
         .sidebar {
             width: 235px;
+            height: 100vh;
+            height: 100dvh;
             background: linear-gradient(180deg, #20262D 0%, #171B20 100%);
             color: white;
             padding: 0 13px 13px;
             position: fixed;
-            inset: 0 auto 0 0;
+            top: 0;
+            left: 0;
             z-index: 300;
             overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
             display: flex;
             flex-direction: column;
             scrollbar-width: thin;
             scrollbar-color: rgba(255,255,255,.18) transparent;
             border-right: 1px solid rgba(255,255,255,.07);
             transition: transform .38s cubic-bezier(.22,1,.36,1);
-            perspective: 900px;
         }
 
         .sidebar::-webkit-scrollbar {

@@ -1086,6 +1086,148 @@
             }
         }
 
+        .pay-option-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 4px;
+            border-radius: 10px;
+            background: #171B20;
+            border: 1px solid var(--border);
+        }
+
+        .pay-option-item {
+            position: relative;
+        }
+
+        .pay-option-item input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .pay-option-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background .2s ease, color .2s ease, border-color .2s ease;
+            user-select: none;
+        }
+
+        .pay-option-item input[type="radio"]:checked + .pay-option-label {
+            background: rgba(198,164,119,.18);
+            color: var(--primary-light);
+            border-color: rgba(198,164,119,.45);
+        }
+
+        .pay-option-item input[type="radio"]:disabled + .pay-option-label {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .form-control[readonly] {
+            background: #1B2026;
+            color: var(--primary-light);
+            border-color: rgba(198,164,119,.28);
+            cursor: not-allowed;
+        }
+
+        .form-control.is-invalid {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 3px rgba(213,143,143,.15);
+        }
+
+        .field-error-inline {
+            display: none;
+            margin-top: 5px;
+            font-size: 11px;
+            color: #F3B3B3;
+            line-height: 1.45;
+        }
+
+        .field-error-inline.show {
+            display: block;
+        }
+
+        .installment-section {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .installment-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--primary-light);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .installment-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .installment-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 9px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .installment-meta {
+            display: grid;
+            gap: 2px;
+        }
+
+        .installment-meta strong {
+            color: var(--text);
+            font-size: 12.5px;
+        }
+
+        .installment-meta small {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .installment-right {
+            text-align: right;
+            display: grid;
+            gap: 3px;
+            justify-items: end;
+        }
+
+        .installment-amount {
+            font-weight: 700;
+            color: var(--primary-light);
+        }
+
+        .installment-links {
+            display: inline-flex;
+            gap: 8px;
+            font-size: 11px;
+        }
+
+        .installment-links a {
+            color: var(--primary-light);
+            text-decoration: underline;
+        }
+
         @media (max-width: 360px) {
             .content {
                 padding-right: 12px;
@@ -1322,8 +1464,8 @@
                     <option value="">Semua Status</option>
                     <option value="lunas">Lunas</option>
                     <option value="menunggu_verifikasi">Menunggu Verifikasi</option>
-                    <option value="dibayar_sebagian">Dibayar Sebagian</option>
-                    <option value="belum_dibayar">Belum Dibayar</option>
+                    <option value="dibayar_sebagian">Dicicil</option>
+                    <option value="belum_dibayar">Belum Bayar</option>
                     <option value="terlambat">Terlambat</option>
                 </select>
 
@@ -1476,6 +1618,11 @@
                 </div>
 
                 <div class="detail-row">
+                    <span>Sudah Terbayar</span>
+                    <strong id="detailTerbayar">Rp 0</strong>
+                </div>
+
+                <div class="detail-row">
                     <span>Sisa Tagihan</span>
                     <strong id="detailSisa">Rp 0</strong>
                 </div>
@@ -1489,6 +1636,14 @@
                     <span>Keterangan</span>
                     <strong id="detailDescription">-</strong>
                 </div>
+            </div>
+
+            <div class="installment-section" id="detailInstallmentSection">
+                <div class="installment-title">
+                    <span><i class="bi bi-clock-history"></i> Riwayat Cicilan / Pembayaran</span>
+                    <small id="detailInstallmentCount" style="color:var(--muted);font-weight:500;">0 transaksi</small>
+                </div>
+                <div class="installment-list" id="detailInstallmentList"></div>
             </div>
         </div>
 
@@ -1531,8 +1686,37 @@
                         </label>
                         <select id="payMethod" name="metode_pembayaran" class="form-control" style="width:100%;" required>
                             <option value="transfer">Transfer Bank</option>
+                            <option value="qris">QRIS KosHaven (Scan Instan)</option>
                             <option value="tunai">Tunai (Bayar Langsung ke Petugas)</option>
                         </select>
+                    </div>
+
+                    <x-qris-instruction
+                        id="payQrisInstruction"
+                        title="Pembayaran Tagihan via QRIS KosHaven"
+                        subtitle="Scan QRIS resmi KosHaven untuk pembayaran Lunas maupun Cicil, lalu unggah bukti pembayaran."
+                    />
+
+                    <div>
+                        <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">
+                            Opsi Pembayaran <span style="color:var(--danger)">*</span>
+                        </label>
+                        <div class="pay-option-group" role="radiogroup" aria-label="Pilih opsi pembayaran">
+                            <div class="pay-option-item">
+                                <input type="radio" id="payOptionLunas" name="opsi_pembayaran" value="lunas" checked>
+                                <label class="pay-option-label" for="payOptionLunas">
+                                    <i class="bi bi-check2-circle"></i>
+                                    Bayar Lunas
+                                </label>
+                            </div>
+                            <div class="pay-option-item">
+                                <input type="radio" id="payOptionCicil" name="opsi_pembayaran" value="cicil">
+                                <label class="pay-option-label" for="payOptionCicil">
+                                    <i class="bi bi-pie-chart"></i>
+                                    Bayar Cicil
+                                </label>
+                            </div>
+                        </div>
                     </div>
 
                     <div>
@@ -1548,10 +1732,12 @@
                             min="1"
                             step="1"
                             required
+                            readonly
                         >
                         <small id="payAmountHint" style="display:block;margin-top:4px;font-size:11px;color:var(--muted);">
-                            Dapat dibayar penuh atau dicicil sesuai kemampuan.
+                            Nominal otomatis mengikuti sisa tagihan.
                         </small>
+                        <small id="payAmountError" class="field-error-inline" role="alert"></small>
                     </div>
 
                     <div>
@@ -1663,11 +1849,11 @@
     function statusLabel(status) {
         if (status === 'lunas') return 'Lunas';
         if (status === 'menunggu_verifikasi') return 'Menunggu Verifikasi';
-        if (status === 'dibayar_sebagian') return 'Dibayar Sebagian';
+        if (status === 'dibayar_sebagian') return 'Dicicil';
         if (status === 'terlambat') return 'Terlambat';
-        if (status === 'belum_dibayar' || status === 'belum dibayar') return 'Belum Dibayar';
+        if (status === 'belum_dibayar' || status === 'belum dibayar') return 'Belum Bayar';
 
-        return 'Belum Dibayar';
+        return 'Belum Bayar';
     }
 
     function statusClass(status) {
@@ -1880,6 +2066,9 @@
         document.getElementById('detailMethod').textContent =
             item.metode || '-';
 
+        document.getElementById('detailTerbayar').textContent =
+            formatRupiah(item.terbayar ?? 0);
+
         document.getElementById('detailSisa').textContent =
             formatRupiah(item.sisa ?? item.jumlah);
 
@@ -1894,6 +2083,42 @@
             item.alasan_tolak
                 ? `${item.keterangan || '-'} (Ditolak: ${item.alasan_tolak})`
                 : (item.keterangan || '-');
+
+        const historyList = document.getElementById('detailInstallmentList');
+        const historyCount = document.getElementById('detailInstallmentCount');
+        const cicilans = Array.isArray(item.riwayat_cicilan) ? item.riwayat_cicilan : [];
+        historyCount.textContent = `${cicilans.length} transaksi`;
+
+        if (cicilans.length === 0) {
+            historyList.innerHTML = `
+                <div style="padding:12px;border-radius:9px;background:var(--surface-2);border:1px dashed var(--border);color:var(--muted);font-size:11.5px;text-align:center;">
+                    Belum ada riwayat pembayaran atau cicilan untuk tagihan ${escapeHTML(item.kode || '')}.
+                </div>
+            `;
+        } else {
+            historyList.innerHTML = cicilans.map(c => {
+                const links = [];
+                if (c.bukti_url) {
+                    links.push(`<a href="${escapeHTML(c.bukti_url)}" target="_blank" rel="noopener noreferrer">Bukti</a>`);
+                }
+                if (c.kuitansi_url) {
+                    links.push(`<a href="${escapeHTML(c.kuitansi_url)}" target="_blank" rel="noopener noreferrer">Kuitansi</a>`);
+                }
+
+                return `
+                    <div class="installment-item">
+                        <div class="installment-meta">
+                            <strong>${formatTanggal(c.tanggal)}</strong>
+                            <small>${escapeHTML(c.metode || '-')} · ${escapeHTML(c.status_label || c.status || '-')}</small>
+                        </div>
+                        <div class="installment-right">
+                            <span class="installment-amount">${formatRupiah(c.jumlah)}</span>
+                            ${links.length ? `<div class="installment-links">${links.join(' · ')}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
 
         const payButton = document.getElementById('payButton');
 
@@ -1943,13 +2168,108 @@
         const method = document.getElementById('payMethod').value;
         const proofInput = document.getElementById('payProof');
         const mark = document.getElementById('proofRequiredMark');
-        const isTransfer = method === 'transfer';
+        const bankList = document.getElementById('paymentMethodList');
+        const needsProof = method === 'transfer' || method === 'qris';
 
-        proofInput.required = isTransfer;
-        mark.style.display = isTransfer ? 'inline' : 'none';
+        proofInput.required = needsProof;
+        mark.style.display = needsProof ? 'inline' : 'none';
+        if (bankList) {
+            bankList.style.display = method === 'transfer' ? '' : 'none';
+        }
+        window.KosHavenQris?.toggle('payQrisInstruction', method === 'qris');
     }
 
     document.getElementById('payMethod').addEventListener('change', syncProofRequirement);
+
+    const MIN_CICILAN = 100000;
+    let currentSisaTagihan = 0;
+
+    function setAmountError(message) {
+        const amountInput = document.getElementById('payAmount');
+        const errorEl = document.getElementById('payAmountError');
+
+        if (message) {
+            amountInput.classList.add('is-invalid');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+        } else {
+            amountInput.classList.remove('is-invalid');
+            errorEl.textContent = '';
+            errorEl.classList.remove('show');
+        }
+    }
+
+    function validatePayAmount() {
+        const amountInput = document.getElementById('payAmount');
+        const isLunas = document.getElementById('payOptionLunas').checked;
+        const raw = amountInput.value.trim();
+        const nominal = Number(raw);
+
+        if (!raw || !Number.isFinite(nominal) || !Number.isInteger(nominal) || nominal <= 0) {
+            setAmountError('Nominal pembayaran harus berupa angka bulat lebih dari Rp 0.');
+            return false;
+        }
+
+        if (nominal > currentSisaTagihan) {
+            setAmountError(`Nominal pembayaran tidak boleh melebihi sisa tagihan (${formatRupiah(currentSisaTagihan)}).`);
+            return false;
+        }
+
+        if (currentSisaTagihan < MIN_CICILAN && nominal < currentSisaTagihan) {
+            setAmountError(`Sisa tagihan kurang dari ${formatRupiah(MIN_CICILAN)}, sehingga wajib dilunasi sekaligus sebesar ${formatRupiah(currentSisaTagihan)}.`);
+            return false;
+        }
+
+        if (isLunas && nominal !== currentSisaTagihan) {
+            setAmountError(`Mode Bayar Lunas harus sesuai sisa tagihan (${formatRupiah(currentSisaTagihan)}).`);
+            return false;
+        }
+
+        if (!isLunas && currentSisaTagihan >= MIN_CICILAN && nominal < MIN_CICILAN) {
+            setAmountError(`Nominal cicilan minimal ${formatRupiah(MIN_CICILAN)}.`);
+            return false;
+        }
+
+        setAmountError('');
+        return true;
+    }
+
+    function syncPaymentOptionMode() {
+        const lunasRadio = document.getElementById('payOptionLunas');
+        const cicilRadio = document.getElementById('payOptionCicil');
+        const amountInput = document.getElementById('payAmount');
+        const hintEl = document.getElementById('payAmountHint');
+
+        const wajibLunas = currentSisaTagihan < MIN_CICILAN;
+        cicilRadio.disabled = wajibLunas;
+
+        if (wajibLunas) {
+            lunasRadio.checked = true;
+        }
+
+        if (lunasRadio.checked) {
+            amountInput.value = currentSisaTagihan;
+            amountInput.readOnly = true;
+            amountInput.min = 1;
+            amountInput.max = currentSisaTagihan;
+            hintEl.textContent = wajibLunas
+                ? `Sisa tagihan kurang dari ${formatRupiah(MIN_CICILAN)}, wajib dilunasi sekaligus (${formatRupiah(currentSisaTagihan)}).`
+                : `Pembayaran penuh sesuai sisa tagihan (${formatRupiah(currentSisaTagihan)}).`;
+            setAmountError('');
+        } else {
+            amountInput.readOnly = false;
+            amountInput.min = MIN_CICILAN;
+            amountInput.max = currentSisaTagihan;
+            hintEl.textContent = `Minimal cicilan ${formatRupiah(MIN_CICILAN)}, maksimal ${formatRupiah(currentSisaTagihan)}.`;
+            amountInput.focus();
+            amountInput.select();
+            validatePayAmount();
+        }
+    }
+
+    document.getElementById('payOptionLunas').addEventListener('change', syncPaymentOptionMode);
+    document.getElementById('payOptionCicil').addEventListener('change', syncPaymentOptionMode);
+    document.getElementById('payAmount').addEventListener('input', validatePayAmount);
 
     function openPaymentModal() {
         if (currentTagihanIndex === null) return;
@@ -1964,22 +2284,20 @@
         }
 
         const sisa = Number(item.sisa ?? item.jumlah ?? 0);
+        currentSisaTagihan = sisa;
         document.getElementById('payModalLabel').textContent = `Sisa Tagihan (${item.kode})`;
         document.getElementById('payModalSisa').textContent = formatRupiah(sisa);
 
-        const amountInput = document.getElementById('payAmount');
-        amountInput.value = sisa;
-        amountInput.max = sisa;
-        document.getElementById('payAmountHint').textContent =
-            `Maksimal ${formatRupiah(sisa)}. Anda dapat membayar lunas atau mencicil.`;
-
+        document.getElementById('payOptionLunas').checked = true;
         document.getElementById('payMethod').value = 'transfer';
         document.getElementById('payProof').value = '';
         document.getElementById('payNote').value = '';
         const errBox = document.getElementById('paymentFormError');
         errBox.style.display = 'none';
         errBox.textContent = '';
+        setAmountError('');
 
+        syncPaymentOptionMode();
         syncProofRequirement();
         renderPaymentMethods();
         closeModal('detailModal');
@@ -1992,6 +2310,11 @@
         if (currentTagihanIndex === null) return;
         const item = tagihanData[currentTagihanIndex];
         if (!item || !item.bayar_url) return;
+
+        if (!validatePayAmount()) {
+            document.getElementById('payAmount').focus();
+            return;
+        }
 
         const submitBtn = document.getElementById('submitPaymentBtn');
         const errBox = document.getElementById('paymentFormError');
@@ -2017,6 +2340,12 @@
             const result = await response.json().catch(() => ({}));
 
             if (!response.ok) {
+                if (result.errors?.jumlah_bayar?.[0]) {
+                    setAmountError(result.errors.jumlah_bayar[0]);
+                    document.getElementById('payAmount').focus();
+                    return;
+                }
+
                 let message = result.message || 'Gagal mengirim pembayaran. Periksa kembali isian Anda.';
                 if (result.errors) {
                     const firstError = Object.values(result.errors).flat()[0];

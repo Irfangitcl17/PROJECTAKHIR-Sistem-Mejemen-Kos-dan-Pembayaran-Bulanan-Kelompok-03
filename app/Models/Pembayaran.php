@@ -16,6 +16,9 @@ class Pembayaran extends Model
         'jumlah_bayar',
         'tanggal_pembayaran',
         'bukti_pembayaran',
+        'bukti_data',
+        'bukti_mime',
+        'bukti_nama',
         'referensi_gateway',
         'nomor_kuitansi',
         'tanggal_kuitansi',
@@ -23,6 +26,10 @@ class Pembayaran extends Model
         'diverifikasi_oleh',
         'tanggal_verifikasi',
         'catatan',
+    ];
+
+    protected $hidden = [
+        'bukti_data',
     ];
 
     protected function casts(): array

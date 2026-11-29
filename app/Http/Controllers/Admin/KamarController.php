@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\Kamar;
+use App\Services\BookingDpService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +16,9 @@ use Throwable;
 
 class KamarController extends Controller
 {
+    public function __construct(
+        protected BookingDpService $bookingDpService
+    ) {}
     /**
      * Menampilkan halaman Data Kamar.
      */
@@ -532,10 +537,15 @@ class KamarController extends Controller
 
             'status' => match ($kamar->status) {
                 'tersedia' => 'Kosong',
+                'booked_dp' => 'Booked (DP)',
                 'terisi' => 'Terisi',
                 'maintenance' => 'Perbaikan',
                 default => 'Kosong',
             },
+
+            'raw_status' => $kamar->status,
+            'min_dp' => BookingDpService::hitungMinimalDp((int) $kamar->harga),
+            'active_dp_booking' => $this->formatActiveDpBooking($kamar),
 
             'facilities' => array_values($fasilitas),
             'description' => $kamar->deskripsi ?? '',
@@ -544,5 +554,153 @@ class KamarController extends Controller
                 ? '/storage/' . ltrim($kamar->foto, '/')
                 : null,
         ];
+    }
+
+    /**
+     * Mengambil ringkasan booking DP aktif jika kamar berstatus booked_dp.
+     */
+    private function formatActiveDpBooking(Kamar $kamar): ?array
+    {
+        if ($kamar->status !== 'booked_dp') {
+            return null;
+        }
+
+        $booking = Booking::query()
+            ->with(['user', 'tagihans.pembayarans'])
+            ->where('kamar_id', $kamar->id)
+            ->where('status', 'menunggu')
+            ->latest('id')
+            ->first();
+
+        if (! $booking) {
+            return null;
+        }
+
+        $tagihan = $booking->tagihans->sortByDesc('id')->first();
+        $totalTagihan = $tagihan ? ((int) $tagihan->jumlah + (int) $tagihan->denda) : (int) $kamar->harga;
+        $terbayar = $tagihan
+            ? (int) $tagihan->pembayarans->where('status', 'disetujui')->sum('jumlah_bayar')
+            : (int) ($booking->nominal_dp ?? 0);
+        $sisa = max(0, $totalTagihan - $terbayar);
+
+        return [
+            'booking_id' => $booking->id,
+            'nama_penghuni' => $booking->user?->name ?? '-',
+            'no_whatsapp' => $booking->user?->phone ?? '-',
+            'rencana_checkin' => $booking->tanggal_masuk?->toDateString() ?? '-',
+            'nominal_dp' => (int) ($booking->nominal_dp ?? $terbayar),
+            'total_tagihan' => $totalTagihan,
+            'sisa_pelunasan' => $sisa,
+            'nomor_invoice' => $tagihan?->nomor_invoice ?? '-',
+        ];
+    }
+
+    /**
+     * Memproses booking kamar dengan DP (uang muka).
+     */
+    public function bookingDp(Request $request, Kamar $kamar)
+    {
+        $validated = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'min:3', 'max:120'],
+            'no_whatsapp' => ['required', 'string', 'min:8', 'max:20', 'regex:/^\+?[0-9\s\-]{8,20}$/'],
+            'rencana_checkin' => ['required', 'date', 'after_or_equal:today'],
+            'metode_pembayaran' => ['required', 'in:transfer,tunai,qris'],
+            'nominal_dp' => ['required', 'integer', 'min:1'],
+            'tanggal_bayar_dp' => ['required', 'date', 'before_or_equal:today'],
+        ], [
+            'nama_lengkap.required' => 'Nama lengkap calon penghuni wajib diisi.',
+            'nama_lengkap.min' => 'Nama lengkap minimal 3 karakter.',
+            'no_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
+            'no_whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
+            'rencana_checkin.required' => 'Rencana tanggal check-in wajib diisi.',
+            'rencana_checkin.after_or_equal' => 'Rencana tanggal check-in tidak boleh tanggal yang sudah lewat.',
+            'metode_pembayaran.required' => 'Metode pembayaran DP wajib dipilih.',
+            'metode_pembayaran.in' => 'Metode pembayaran harus Transfer Bank, QRIS, atau Tunai.',
+            'nominal_dp.required' => 'Nominal DP wajib diisi.',
+            'nominal_dp.integer' => 'Nominal DP harus berupa angka bulat.',
+            'tanggal_bayar_dp.required' => 'Tanggal bayar DP wajib diisi.',
+            'tanggal_bayar_dp.before_or_equal' => 'Tanggal bayar DP tidak boleh melebihi hari ini.',
+        ]);
+
+        $hasil = $this->bookingDpService->buatBookingDenganDp($kamar, $validated, $request->user());
+
+        if (! $hasil['ok']) {
+            $payload = [
+                'success' => false,
+                'message' => $hasil['message'],
+            ];
+
+            if (! empty($hasil['field'])) {
+                $payload['errors'] = [
+                    $hasil['field'] => [$hasil['message']],
+                ];
+            }
+
+            return response()->json($payload, $hasil['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $hasil['message'],
+            'data' => $this->formatKamar($hasil['kamar']),
+        ], 201);
+    }
+
+    /**
+     * Memproses pelunasan sisa tagihan DP & check-in kamar menjadi Terisi.
+     */
+    public function pelunasanCheckIn(Request $request, Kamar $kamar)
+    {
+        $validated = $request->validate([
+            'metode_pembayaran' => ['required', 'in:transfer,tunai,qris'],
+            'tanggal_pembayaran' => ['nullable', 'date', 'before_or_equal:today'],
+        ], [
+            'metode_pembayaran.required' => 'Metode pelunasan wajib dipilih.',
+            'metode_pembayaran.in' => 'Metode pelunasan harus Transfer Bank, QRIS, atau Tunai.',
+        ]);
+
+        $hasil = $this->bookingDpService->pelunasanDanCheckIn($kamar, $validated, $request->user());
+
+        if (! $hasil['ok']) {
+            return response()->json([
+                'success' => false,
+                'message' => $hasil['message'],
+            ], $hasil['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $hasil['message'],
+            'data' => $this->formatKamar($hasil['kamar']),
+        ]);
+    }
+
+    /**
+     * Membatalkan booking DP dan mengembalikan kamar ke status Tersedia.
+     */
+    public function batalBookingDp(Request $request, Kamar $kamar)
+    {
+        $validated = $request->validate([
+            'alasan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $hasil = $this->bookingDpService->batalkanBookingDp(
+            $kamar,
+            $validated['alasan'] ?? null,
+            $request->user()
+        );
+
+        if (! $hasil['ok']) {
+            return response()->json([
+                'success' => false,
+                'message' => $hasil['message'],
+            ], $hasil['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $hasil['message'],
+            'data' => $this->formatKamar($hasil['kamar']),
+        ]);
     }
 }

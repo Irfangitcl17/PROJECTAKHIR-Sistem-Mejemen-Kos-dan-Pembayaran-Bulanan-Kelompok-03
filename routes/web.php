@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schedule;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PembayaranBuktiController;
+use App\Http\Controllers\PaymentQrisController;
 use App\Http\Controllers\KuitansiController;
 use App\Http\Controllers\ProfileController;
 
@@ -78,13 +79,28 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-Route::get('/pembayaran/{pembayaran}/bukti', PembayaranBuktiController::class)
+
+// ==========================================
+// BUKTI PEMBAYARAN DAN KUITANSI
+// ==========================================
+
+Route::get('/pembayaran/{pembayaran}/bukti', [
+    PembayaranBuktiController::class,
+    'show',
+])
     ->middleware('auth')
     ->name('pembayaran.bukti');
 
-Route::get('/kuitansi/{pembayaran}', [KuitansiController::class, 'show'])
+Route::get('/kuitansi/{pembayaran}', [
+    KuitansiController::class,
+    'show',
+])
     ->middleware('auth')
     ->name('kuitansi.show');
+
+Route::get('/api/payment/qris', PaymentQrisController::class)
+    ->middleware('auth')
+    ->name('api.payment.qris');
 
 
 // ==========================================
@@ -116,6 +132,25 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/kamar/{kamar}', [KamarController::class, 'destroy'])
             ->name('kamar.destroy');
 
+
+        // BOOKING DP DAN PELUNASAN CHECK-IN ADMIN
+
+        Route::post('/kamar/{kamar}/booking-dp', [
+            KamarController::class,
+            'bookingDp',
+        ])->name('kamar.booking-dp');
+
+        Route::post('/kamar/{kamar}/pelunasan-checkin', [
+            KamarController::class,
+            'pelunasanCheckIn',
+        ])->name('kamar.pelunasan-checkin');
+
+        Route::patch('/kamar/{kamar}/batal-booking', [
+            KamarController::class,
+            'batalBookingDp',
+        ])->name('kamar.batal-booking');
+
+
         // MASTER FASILITAS & PENGUMUMAN ADMIN
 
         Route::resource('fasilitas', FacilityController::class)
@@ -125,6 +160,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('pengumuman', AnnouncementController::class)
             ->parameters(['pengumuman' => 'announcement'])
             ->except(['create', 'edit', 'show']);
+
 
         // BOOKING KOS & CHECK-OUT ADMIN
 
@@ -149,6 +185,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])
             ->name('booking.destroy');
 
+
         // DATA PENGHUNI ADMIN
 
         Route::get('/penghuni', [PenghuniController::class, 'index'])
@@ -166,6 +203,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/penghuni/{id}', [PenghuniController::class, 'destroy'])
             ->name('penghuni.destroy');
 
+
         // DATA PETUGAS ADMIN
 
         Route::get('/petugas', [PetugasController::class, 'index'])
@@ -179,6 +217,7 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::delete('/petugas/{petugas}', [PetugasController::class, 'destroy'])
             ->name('petugas.destroy');
+
 
         // MANAJEMEN PENGGUNA ADMIN
 
@@ -194,6 +233,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/pengguna/{pengguna}', [PenggunaController::class, 'destroy'])
             ->name('pengguna.destroy');
 
+
         // DATA TAGIHAN ADMIN
 
         Route::get('/tagihan', [AdminTagihanController::class, 'index'])
@@ -208,21 +248,28 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/tagihan/{tagihan}', [AdminTagihanController::class, 'destroy'])
             ->name('tagihan.destroy');
 
+
         // DATA PEMBAYARAN ADMIN
 
         Route::get('/pembayaran', [PembayaranController::class, 'index'])
             ->name('pembayaran.index');
 
-        Route::patch('/pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])
-            ->name('pembayaran.verifikasi');
+        Route::patch('/pembayaran/{pembayaran}/verifikasi', [
+            PembayaranController::class,
+            'verifikasi',
+        ])->name('pembayaran.verifikasi');
 
-        Route::patch('/pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])
-            ->name('pembayaran.tolak');
+        Route::patch('/pembayaran/{pembayaran}/tolak', [
+            PembayaranController::class,
+            'tolak',
+        ])->name('pembayaran.tolak');
+
 
         // LAPORAN ADMIN
 
         Route::get('/laporan', [LaporanController::class, 'index'])
             ->name('laporan.index');
+
 
         // PROFIL ADMIN
 
@@ -264,11 +311,15 @@ Route::middleware(['auth', 'role:petugas'])
         Route::get('/pembayaran', [PetugasPembayaranController::class, 'index'])
             ->name('pembayaran.index');
 
-        Route::patch('/pembayaran/{pembayaran}/verifikasi', [PetugasPembayaranController::class, 'verifikasi'])
-            ->name('pembayaran.verifikasi');
+        Route::patch('/pembayaran/{pembayaran}/verifikasi', [
+            PetugasPembayaranController::class,
+            'verifikasi',
+        ])->name('pembayaran.verifikasi');
 
-        Route::patch('/pembayaran/{pembayaran}/tolak', [PetugasPembayaranController::class, 'tolak'])
-            ->name('pembayaran.tolak');
+        Route::patch('/pembayaran/{pembayaran}/tolak', [
+            PetugasPembayaranController::class,
+            'tolak',
+        ])->name('pembayaran.tolak');
 
         Route::get('/aktivitas', function () {
             return view('petugas.aktivitas');
@@ -313,7 +364,9 @@ Route::middleware(['auth', 'role:penghuni'])
             ->middleware('throttle:5,1')
             ->name('kamar.booking.store');
 
+
         // BATALKAN BOOKING PENGHUNI
+
         Route::post('/kamar/booking/{booking}/batalkan', [
             PenghuniKamarController::class,
             'batalkan',
@@ -321,12 +374,18 @@ Route::middleware(['auth', 'role:penghuni'])
             ->middleware('throttle:5,1')
             ->name('kamar.booking.batalkan');
 
+
+        // PEMBAYARAN DP BOOKING PENGHUNI
+
         Route::post('/kamar/booking/{booking}/bayar-dp', [
             PenghuniKamarController::class,
-            'bayarDp'
+            'bayarDp',
         ])
             ->middleware('throttle:5,1')
             ->name('kamar.booking.bayar-dp');
+
+
+        // TAGIHAN PENGHUNI
 
         Route::get('/tagihan', [PenghuniTagihanController::class, 'index'])
             ->name('tagihan.index');
@@ -335,12 +394,21 @@ Route::middleware(['auth', 'role:penghuni'])
             ->middleware('throttle:10,1')
             ->name('tagihan.bayar');
 
+
+        // RIWAYAT PEMBAYARAN PENGHUNI
+
         Route::get('/riwayat-pembayaran', [RiwayatPembayaranController::class, 'index'])
             ->name('riwayat.index');
+
+
+        // FASILITAS PENGHUNI
 
         Route::get('/fasilitas', function () {
             return view('penghuni.fasilitas');
         })->name('fasilitas.index');
+
+
+        // PROFIL PENGHUNI
 
         Route::get('/profil', [ProfileController::class, 'showPenghuni'])
             ->name('profil.index');
