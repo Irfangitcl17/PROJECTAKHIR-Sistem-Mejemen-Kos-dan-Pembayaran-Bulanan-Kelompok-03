@@ -1620,27 +1620,27 @@
                 <div>
                     <div class="eyebrow">Area Penghuni</div>
 
-                    @if($bookingAktif && $kamar)
-                        <h1>Informasi Kamar Saya</h1>
-                        <p>Lihat informasi kamar yang sedang kamu tempati di KosHaven.</p>
-                    @elseif($bookingMenunggu)
+                    @if($bookingMenunggu)
                         <h1>Status Booking Kamar</h1>
                         <p>Pantau pengajuan kamar yang sedang menunggu persetujuan Admin.</p>
+                    @elseif($bookingAktif && $kamar)
+                        <h1>Informasi Kamar Saya</h1>
+                        <p>Lihat informasi kamar yang sedang kamu tempati di KosHaven.</p>
                     @else
                         <h1>Temukan Kamar Kos</h1>
                         <p>Pilih kamar yang sesuai dengan kebutuhanmu. Lihat detailnya sebelum mengajukan booking.</p>
                     @endif
                 </div>
 
-                @if($bookingAktif && $kamar)
-                    <span class="status-badge status-active">
-                        <i class="bi bi-check-circle-fill"></i>
-                        Sedang Ditempati
-                    </span>
-                @elseif($bookingMenunggu)
+                @if($bookingMenunggu)
                     <span class="status-badge status-pending">
                         <i class="bi bi-hourglass-split"></i>
                         Menunggu Persetujuan
+                    </span>
+                @elseif($bookingAktif && $kamar)
+                    <span class="status-badge status-active">
+                        <i class="bi bi-check-circle-fill"></i>
+                        Sedang Ditempati
                     </span>
                 @endif
             </div>
@@ -1666,8 +1666,8 @@
                 </div>
             @endif
 
-            {{-- KONDISI 1: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
-            @if($bookingAktif && $kamar)
+            {{-- PRIORITAS: BOOKING MENUNGGU HARUS DITAMPILKAN AGAR BISA DIBATALKAN --}}
+            @if($bookingMenunggu)
 
                 <section class="active-hero">
                     <div class="active-hero-inner">
@@ -1899,8 +1899,8 @@
                     </table>
                 </div>
 
-            {{-- KONDISI 2: BOOKING MASIH MENUNGGU --}}
-            @elseif($bookingMenunggu)
+            {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
+            @elseif($bookingAktif && $kamar)
 
                 @php
                     $kamarMenunggu = $bookingMenunggu->kamar;
