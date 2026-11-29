@@ -1970,6 +1970,24 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="pending-actions" style="padding:0 22px 22px;">
+                        <form
+                            action="{{ route('penghuni.kamar.booking.batalkan', $bookingMenunggu) }}"
+                            method="POST"
+                            onsubmit="return confirm('Yakin ingin membatalkan booking ini? Jika DP sudah diverifikasi, DP akan hangus sesuai kebijakan. Jika DP belum diverifikasi, pengajuan pembayarannya akan ditolak otomatis.');"
+                        >
+                            @csrf
+                            <button type="submit" class="button button-outline" style="border-color:rgba(213,143,143,.35); color:var(--danger);">
+                                <i class="bi bi-x-circle"></i>
+                                Batalkan Booking
+                            </button>
+                        </form>
+                        <p style="margin-top:10px; color:var(--muted); font-size:11px; line-height:1.6;">
+                            Pembatalan hanya tersedia selama booking masih menunggu persetujuan Admin.
+                            DP yang sudah diverifikasi akan tercatat hangus sesuai kebijakan.
+                        </p>
+                    </div>
                 </div>
 
                 <div class="alert alert-info" style="margin-top:20px;">
