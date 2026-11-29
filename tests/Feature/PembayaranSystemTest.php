@@ -323,4 +323,371 @@ class PembayaranSystemTest extends TestCase
         $hasil = $service->terbitkanUntukBooking($booking);
         $this->assertSame(0, $hasil['dibuat']);
     }
+
+    public function test_validasi_minimal_cicilan_dan_pelunasan_sisa_kurang_dari_100rb(): void
+    {
+        Storage::fake('public');
+        ['penghuni' => $penghuni, 'petugas' => $petugas, 'tagihan' => $tagihan] = $this->buatSkenarioTagihan(150000);
+
+        // Cicilan di bawah Rp 100.000 ditolak saat sisa >= Rp 100.000
+        $this->actingAs($penghuni)
+            ->postJson(route('penghuni.tagihan.bayar', $tagihan), [
+                'opsi_pembayaran' => 'cicil',
+                'metode_pembayaran' => 'tunai',
+                'jumlah_bayar' => 50000,
+                'tanggal_pembayaran' => today()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['jumlah_bayar']);
+
+        // Cicilan Rp 100.000 diterima -> disetujui -> sisa Rp 50.000 (status dibayar_sebagian)
+        $this->actingAs($penghuni)
+            ->postJson(route('penghuni.tagihan.bayar', $tagihan), [
+                'opsi_pembayaran' => 'cicil',
+                'metode_pembayaran' => 'tunai',
+                'jumlah_bayar' => 100000,
+                'tanggal_pembayaran' => today()->toDateString(),
+            ])
+            ->assertCreated();
+
+        $cicilan1 = Pembayaran::firstOrFail();
+        $this->actingAs($petugas)
+            ->patchJson(route('petugas.pembayaran.verifikasi', $cicilan1))
+            ->assertOk();
+
+        $tagihan->refresh();
+        $this->assertSame('dibayar_sebagian', $tagihan->status);
+        $this->assertSame(50000, $tagihan->sisa_tagihan);
+
+        // Sisa Rp 50.000 (< Rp 100.000) tidak boleh dicicil sebagian -> ditolak
+        $this->actingAs($penghuni)
+            ->postJson(route('penghuni.tagihan.bayar', $tagihan), [
+                'opsi_pembayaran' => 'cicil',
+                'metode_pembayaran' => 'tunai',
+                'jumlah_bayar' => 30000,
+                'tanggal_pembayaran' => today()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['jumlah_bayar']);
+
+        // Sisa Rp 50.000 dibayar lunas sekaligus -> diterima & lunas
+        $this->actingAs($penghuni)
+            ->postJson(route('penghuni.tagihan.bayar', $tagihan), [
+                'opsi_pembayaran' => 'lunas',
+                'metode_pembayaran' => 'tunai',
+                'jumlah_bayar' => 50000,
+                'tanggal_pembayaran' => today()->toDateString(),
+            ])
+            ->assertCreated();
+
+        $cicilan2 = Pembayaran::latest('id')->firstOrFail();
+        $this->actingAs($petugas)
+            ->patchJson(route('petugas.pembayaran.verifikasi', $cicilan2))
+            ->assertOk();
+
+        $tagihan->refresh();
+        $this->assertSame('lunas', $tagihan->status);
+        $this->assertSame(0, $tagihan->sisa_tagihan);
+
+        // Halaman tagihan penghuni memuat riwayat cicilan untuk tagihan tersebut
+        $this->actingAs($penghuni)
+            ->get(route('penghuni.tagihan.index'))
+            ->assertOk()
+            ->assertSee('Bayar Lunas')
+            ->assertSee('Bayar Cicil');
+    }
+
+    public function test_booking_kamar_dengan_dp_pelunasan_checkin_dan_pembatalan(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $kamar = Kamar::create([
+            'nomor_kamar' => 'A09',
+            'tipe' => 'single',
+            'harga' => 1500000,
+            'kapasitas' => 1,
+            'jumlah_penghuni' => 0,
+            'jenis_kamar_mandi' => 'dalam_kamar',
+            'status' => 'tersedia',
+            'fasilitas' => ['AC', 'Wi-Fi'],
+        ]);
+
+        // 1. Validasi: DP < 30% (Rp 450.000) ditolak
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.booking-dp', $kamar), [
+                'nama_lengkap' => 'Raka Pratama',
+                'no_whatsapp' => '081234567777',
+                'rencana_checkin' => today()->addDays(2)->toDateString(),
+                'metode_pembayaran' => 'transfer',
+                'nominal_dp' => 300000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nominal_dp']);
+
+        // 2. Validasi: tanggal check-in sudah lewat ditolak
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.booking-dp', $kamar), [
+                'nama_lengkap' => 'Raka Pratama',
+                'no_whatsapp' => '081234567777',
+                'rencana_checkin' => today()->subDay()->toDateString(),
+                'metode_pembayaran' => 'transfer',
+                'nominal_dp' => 500000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['rencana_checkin']);
+
+        // 3. Booking DP sukses -> kamar menjadi booked_dp + tagihan bulan 1 dicicil
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.booking-dp', $kamar), [
+                'nama_lengkap' => 'Raka Pratama',
+                'no_whatsapp' => '081234567777',
+                'rencana_checkin' => today()->addDays(2)->toDateString(),
+                'metode_pembayaran' => 'transfer',
+                'nominal_dp' => 500000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'Booked (DP)');
+
+        $kamar->refresh();
+        $this->assertSame('booked_dp', $kamar->status);
+
+        $tagihan = Tagihan::firstOrFail();
+        $this->assertSame('dibayar_sebagian', $tagihan->status);
+        $this->assertSame(1000000, $tagihan->sisa_tagihan);
+
+        // 4. Double-booking pada kamar booked_dp ditolak
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.booking-dp', $kamar), [
+                'nama_lengkap' => 'Calon Lain',
+                'no_whatsapp' => '081299990000',
+                'rencana_checkin' => today()->addDays(3)->toDateString(),
+                'metode_pembayaran' => 'tunai',
+                'nominal_dp' => 500000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertStatus(422);
+
+        // 5. Pelunasan & Check-in -> tagihan lunas, kamar terisi
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.pelunasan-checkin', $kamar), [
+                'metode_pembayaran' => 'tunai',
+                'tanggal_pembayaran' => today()->toDateString(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'Terisi');
+
+        $kamar->refresh();
+        $tagihan->refresh();
+        $this->assertSame('terisi', $kamar->status);
+        $this->assertSame(1, $kamar->jumlah_penghuni);
+        $this->assertSame('lunas', $tagihan->status);
+        $this->assertSame(0, $tagihan->sisa_tagihan);
+
+        // 6. Test Batalkan Booking pada kamar kedua
+        $kamar2 = Kamar::create([
+            'nomor_kamar' => 'A10',
+            'tipe' => 'single',
+            'harga' => 1000000,
+            'kapasitas' => 1,
+            'jumlah_penghuni' => 0,
+            'jenis_kamar_mandi' => 'bersama',
+            'status' => 'tersedia',
+            'fasilitas' => ['Wi-Fi'],
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.booking-dp', $kamar2), [
+                'nama_lengkap' => 'Dina Lestari',
+                'no_whatsapp' => '081288887777',
+                'rencana_checkin' => today()->addDays(4)->toDateString(),
+                'metode_pembayaran' => 'tunai',
+                'nominal_dp' => 300000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertCreated();
+
+        $this->actingAs($admin)
+            ->patchJson(route('admin.kamar.batal-booking', $kamar2))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'Kosong');
+
+        $kamar2->refresh();
+        $this->assertSame('tersedia', $kamar2->status);
+    }
+
+    public function test_penghuni_baru_dapat_booking_kamar_dengan_dp_di_halaman_penghuni(): void
+    {
+        $penghuniBaru = User::factory()->create([
+            'name' => 'Fajar Ramadhan',
+            'phone' => '081277776666',
+            'role' => 'penghuni',
+        ]);
+
+        $kamar = Kamar::create([
+            'nomor_kamar' => 'A11',
+            'tipe' => 'single',
+            'harga' => 1500000,
+            'kapasitas' => 1,
+            'jumlah_penghuni' => 0,
+            'jenis_kamar_mandi' => 'dalam_kamar',
+            'status' => 'tersedia',
+            'fasilitas' => ['AC', 'Wi-Fi'],
+        ]);
+
+        // Halaman /penghuni/kamar menampilkan form Booking Kamar dengan DP
+        $this->actingAs($penghuniBaru)
+            ->get(route('penghuni.kamar.index'))
+            ->assertOk()
+            ->assertSee('Booking Kamar dengan DP')
+            ->assertSee('Sisa Pelunasan saat Check-in');
+
+        // DP kurang dari 30% (Rp 450.000) ditolak
+        $this->actingAs($penghuniBaru)
+            ->post(route('penghuni.kamar.booking.store'), [
+                'kamar_id' => $kamar->id,
+                'nama_lengkap' => 'Fajar Ramadhan',
+                'no_whatsapp' => '081277776666',
+                'tanggal_masuk' => today()->addDays(2)->toDateString(),
+                'metode_pembayaran' => 'transfer',
+                'nominal_dp' => 250000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertSessionHasErrors('nominal_dp');
+
+        // DP valid Rp 500.000 -> sukses, kamar booked_dp, tagihan bulan pertama dibayar_sebagian (sisa 1.000.000)
+        $this->actingAs($penghuniBaru)
+            ->post(route('penghuni.kamar.booking.store'), [
+                'kamar_id' => $kamar->id,
+                'nama_lengkap' => 'Fajar Ramadhan',
+                'no_whatsapp' => '081277776666',
+                'tanggal_masuk' => today()->addDays(2)->toDateString(),
+                'metode_pembayaran' => 'transfer',
+                'nominal_dp' => 500000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertRedirect(route('penghuni.kamar.index'))
+            ->assertSessionHas('success');
+
+        $kamar->refresh();
+        $this->assertSame('booked_dp', $kamar->status);
+
+        $tagihan = Tagihan::latest('id')->firstOrFail();
+        $this->assertSame('dibayar_sebagian', $tagihan->status);
+        $this->assertSame(1000000, $tagihan->sisa_tagihan);
+    }
+
+    public function test_endpoint_qris_terproteksi_autentikasi_dan_tidak_ada_di_public(): void
+    {
+        // Pastikan aset QRIS berada di folder privat dan tidak di public/
+        $this->assertFileExists(storage_path('app/private/qris-koshaven.svg'));
+        $this->assertFileDoesNotExist(public_path('qris-koshaven.svg'));
+
+        // Guest (tanpa login) wajib ditolak dengan 401 Unauthorized (baik request biasa maupun JSON)
+        $this->get('/api/payment/qris')->assertUnauthorized();
+        $this->getJson('/api/payment/qris')->assertUnauthorized();
+
+        // User terautentikasi (penghuni) mendapatkan SVG privat dengan Cache-Control: private, no-store
+        $penghuni = User::factory()->create(['role' => 'penghuni']);
+
+        $response = $this->actingAs($penghuni)->get('/api/payment/qris');
+        $response->assertOk();
+        $this->assertStringContainsString('image/svg+xml', (string) $response->headers->get('Content-Type'));
+        $cacheControl = strtolower((string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('QRIS KosHaven', $response->getContent());
+    }
+
+    public function test_pembayaran_metode_qris_berhasil_untuk_dp_cicil_dan_pelunasan(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $kamar = Kamar::create([
+            'nomor_kamar' => 'B09',
+            'tipe' => 'single',
+            'harga' => 1500000,
+            'kapasitas' => 1,
+            'jumlah_penghuni' => 0,
+            'jenis_kamar_mandi' => 'dalam_kamar',
+            'status' => 'tersedia',
+            'fasilitas' => ['AC', 'Wi-Fi'],
+        ]);
+
+        // 1. Booking DP via QRIS
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.booking-dp', $kamar), [
+                'nama_lengkap' => 'Nadia Kusuma',
+                'no_whatsapp' => '081288889999',
+                'rencana_checkin' => today()->addDay()->toDateString(),
+                'metode_pembayaran' => 'qris',
+                'nominal_dp' => 500000,
+                'tanggal_bayar_dp' => today()->toDateString(),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('pembayarans', [
+            'metode_pembayaran' => 'qris',
+            'jenis_pembayaran' => 'dp_booking',
+            'jumlah_bayar' => 500000,
+        ]);
+
+        // 2. Pelunasan & Check-in via QRIS
+        $this->actingAs($admin)
+            ->postJson(route('admin.kamar.pelunasan-checkin', $kamar), [
+                'metode_pembayaran' => 'qris',
+                'tanggal_pembayaran' => today()->toDateString(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('pembayarans', [
+            'metode_pembayaran' => 'qris',
+            'jenis_pembayaran' => 'cicilan_tagihan',
+            'jumlah_bayar' => 1000000,
+        ]);
+
+        // 3. Bayar Cicil tagihan bulanan via QRIS oleh penghuni
+        $booking = Booking::where('kamar_id', $kamar->id)->latest('id')->firstOrFail();
+        $penghuni = User::findOrFail($booking->user_id);
+
+        $tagihanBulanDepan = Tagihan::create([
+            'booking_id' => $booking->id,
+            'periode' => now()->addMonth()->format('Y-m'),
+            'nomor_invoice' => 'KH-QRIS-001',
+            'jumlah' => 1500000,
+            'tanggal_terbit' => today()->toDateString(),
+            'tanggal_jatuh_tempo' => now()->addMonth()->day(10)->toDateString(),
+            'status' => 'belum_dibayar',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->post(route('penghuni.tagihan.bayar', $tagihanBulanDepan), [
+                'opsi_pembayaran' => 'cicil',
+                'metode_pembayaran' => 'qris',
+                'jumlah_bayar' => 500000,
+                'tanggal_pembayaran' => today()->toDateString(),
+                'bukti_pembayaran' => UploadedFile::fake()->image('bukti-qris.png'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('pembayarans', [
+            'tagihan_id' => $tagihanBulanDepan->id,
+            'metode_pembayaran' => 'qris',
+            'jumlah_bayar' => 500000,
+        ]);
+
+        // Simulasi container ephemeral Vercel: hapus file bukti dari disk lokal, pastikan /pembayaran/{id}/bukti tetap 200 OK dari database
+        $pembayaranQris = Pembayaran::where('tagihan_id', $tagihanBulanDepan->id)->latest('id')->firstOrFail();
+        $this->assertNotEmpty($pembayaranQris->bukti_data);
+        Storage::disk('public')->delete((string) $pembayaranQris->bukti_pembayaran);
+
+        $buktiResponse = $this->actingAs($admin)->get(route('pembayaran.bukti', $pembayaranQris));
+        $buktiResponse->assertOk();
+        $this->assertStringContainsString('image/png', (string) $buktiResponse->headers->get('Content-Type'));
+    }
 }

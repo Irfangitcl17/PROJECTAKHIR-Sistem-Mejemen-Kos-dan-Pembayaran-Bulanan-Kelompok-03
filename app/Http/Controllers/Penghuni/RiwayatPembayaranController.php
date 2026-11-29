@@ -64,6 +64,7 @@ class RiwayatPembayaranController extends Controller
 
         $methodMap = [
             'transfer' => 'Transfer Bank',
+            'qris' => 'QRIS KosHaven',
             'tunai' => 'Tunai',
         ];
 

@@ -80,10 +80,40 @@ class TagihanController extends Controller
 
             $metodeMap = [
                 'transfer' => 'Transfer Bank',
+                'qris' => 'QRIS KosHaven',
                 'tunai' => 'Tunai',
             ];
 
+            $statusPembayaranMap = [
+                'disetujui' => 'Disetujui',
+                'menunggu_verifikasi' => 'Menunggu Verifikasi',
+                'ditolak' => 'Ditolak',
+            ];
+
             $rawMethod = strtolower((string) ($pembayaranTerakhir?->metode_pembayaran ?? ''));
+
+            $riwayatCicilan = $tagihan->pembayarans
+                ->map(function ($pembayaran) use ($metodeMap, $statusPembayaranMap) {
+                    $metodeKey = strtolower((string) $pembayaran->metode_pembayaran);
+
+                    return [
+                        'id' => $pembayaran->id,
+                        'tanggal' => $pembayaran->tanggal_pembayaran?->toDateString(),
+                        'metode' => $metodeMap[$metodeKey] ?? ($pembayaran->metode_pembayaran ? ucfirst($pembayaran->metode_pembayaran) : '-'),
+                        'jumlah' => (int) $pembayaran->jumlah_bayar,
+                        'status' => $pembayaran->status,
+                        'status_label' => $statusPembayaranMap[$pembayaran->status] ?? ucfirst((string) $pembayaran->status),
+                        'bukti_url' => $pembayaran->bukti_pembayaran
+                            ? route('pembayaran.bukti', $pembayaran)
+                            : null,
+                        'kuitansi_url' => $pembayaran->status === 'disetujui'
+                            ? route('kuitansi.show', $pembayaran)
+                            : null,
+                        'nomor_kuitansi' => $pembayaran->nomor_kuitansi,
+                        'catatan' => $pembayaran->catatan ?: '',
+                    ];
+                })
+                ->values();
 
             return [
                 'id' => $tagihan->id,
@@ -113,6 +143,7 @@ class TagihanController extends Controller
                 'alasan_tolak' => $pembayaranTerakhir?->status === 'ditolak'
                     ? ($pembayaranTerakhir->catatan ?? '')
                     : '',
+                'riwayat_cicilan' => $riwayatCicilan,
                 'bayar_url' => route('penghuni.tagihan.bayar', $tagihan),
             ];
         })->values();
@@ -167,11 +198,19 @@ class TagihanController extends Controller
         );
 
         if ($request->expectsJson()) {
-            return response()->json([
+            $payload = [
                 'message' => $hasil['message'],
                 'pembayaran_id' => $hasil['pembayaran']?->id ?? null,
                 'status_tagihan' => $hasil['tagihan']?->status ?? null,
-            ], $hasil['status']);
+            ];
+
+            if (! $hasil['ok'] && ! empty($hasil['field'])) {
+                $payload['errors'] = [
+                    $hasil['field'] => [$hasil['message']],
+                ];
+            }
+
+            return response()->json($payload, $hasil['status']);
         }
 
         if (! $hasil['ok']) {

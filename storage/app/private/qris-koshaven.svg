@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" width="360" height="440" role="img" aria-label="QRIS KosHaven">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#191D22"/>
+      <stop offset="100%" stop-color="#242A31"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C6A477"/>
+      <stop offset="100%" stop-color="#E5C99F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Card Background -->
+  <rect x="0" y="0" width="360" height="440" rx="20" fill="url(#bgGrad)"/>
+  <rect x="1" y="1" width="358" height="438" rx="19" fill="none" stroke="#C6A477" stroke-opacity="0.38" stroke-width="2"/>
+
+  <!-- Top Accent Bar -->
+  <rect x="24" y="20" width="312" height="4" rx="2" fill="url(#goldGrad)"/>
+
+  <!-- Header -->
+  <text x="180" y="54" text-anchor="middle" fill="#C6A477" font-family="Georgia, serif" font-size="22" font-weight="700" letter-spacing="1.2">QRIS KosHaven</text>
+  <text x="180" y="75" text-anchor="middle" fill="#D5DADF" font-family="Arial, sans-serif" font-size="11" letter-spacing="0.6">MERCHANT RESMI • KOSHAVEN HUNIAN NYAMAN</text>
+
+  <!-- White QR Frame -->
+  <rect x="52" y="94" width="256" height="256" rx="14" fill="#FFFFFF"/>
+  <rect x="58" y="100" width="244" height="244" rx="10" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>
+
+  <!-- Dummy QR Pattern (21x21 grid styled, origin 76,118, cell 10px) -->
+  <g fill="#191D22">
+    <!-- Top-left Finder -->
+    <rect x="76" y="118" width="60" height="60" rx="4"/>
+    <rect x="86" y="128" width="40" height="40" rx="2" fill="#FFFFFF"/>
+    <rect x="96" y="138" width="20" height="20" rx="2"/>
+
+    <!-- Top-right Finder -->
+    <rect x="224" y="118" width="60" height="60" rx="4"/>
+    <rect x="234" y="128" width="40" height="40" rx="2" fill="#FFFFFF"/>
+    <rect x="244" y="138" width="20" height="20" rx="2"/>
+
+    <!-- Bottom-left Finder -->
+    <rect x="76" y="266" width="60" height="60" rx="4"/>
+    <rect x="86" y="276" width="40" height="40" rx="2" fill="#FFFFFF"/>
+    <rect x="96" y="286" width="20" height="20" rx="2"/>
+
+    <!-- Data Modules -->
+    <rect x="148" y="118" width="12" height="12"/>
+    <rect x="172" y="118" width="12" height="12"/>
+    <rect x="196" y="118" width="16" height="12"/>
+    <rect x="148" y="142" width="24" height="12"/>
+    <rect x="184" y="142" width="12" height="24"/>
+    <rect x="202" y="154" width="12" height="12"/>
+    <rect x="148" y="166" width="12" height="12"/>
+
+    <rect x="76" y="190" width="12" height="24"/>
+    <rect x="100" y="190" width="24" height="12"/>
+    <rect x="136" y="190" width="12" height="12"/>
+    <rect x="112" y="214" width="24" height="12"/>
+    <rect x="76" y="226" width="24" height="12"/>
+    <rect x="100" y="242" width="12" height="14"/>
+    <rect x="124" y="238" width="24" height="16"/>
+
+    <rect x="224" y="190" width="12" height="12"/>
+    <rect x="248" y="190" width="36" height="12"/>
+    <rect x="236" y="214" width="24" height="12"/>
+    <rect x="272" y="214" width="12" height="24"/>
+    <rect x="224" y="238" width="36" height="12"/>
+    <rect x="272" y="250" width="12" height="12"/>
+
+    <rect x="148" y="266" width="24" height="12"/>
+    <rect x="184" y="266" width="12" height="24"/>
+    <rect x="208" y="266" width="24" height="12"/>
+    <rect x="244" y="266" width="12" height="12"/>
+    <rect x="268" y="266" width="16" height="12"/>
+
+    <rect x="148" y="290" width="12" height="24"/>
+    <rect x="172" y="302" width="36" height="12"/>
+    <rect x="220" y="290" width="24" height="12"/>
+    <rect x="256" y="290" width="28" height="12"/>
+
+    <rect x="172" y="314" width="12" height="12"/>
+    <rect x="196" y="314" width="24" height="12"/>
+    <rect x="232" y="314" width="16" height="12"/>
+    <rect x="260" y="314" width="24" height="12"/>
+  </g>
+
+  <!-- Center Badge -->
+  <rect x="150" y="192" width="60" height="60" rx="10" fill="#191D22" stroke="#C6A477" stroke-width="2.5"/>
+  <text x="180" y="219" text-anchor="middle" fill="#C6A477" font-family="Georgia, serif" font-size="14" font-weight="700">KH</text>
+  <text x="180" y="237" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="9" font-weight="700" letter-spacing="1">QRIS</text>
+
+  <!-- Footer Metadata -->
+  <text x="180" y="378" text-anchor="middle" fill="#F3F4F6" font-family="Arial, sans-serif" font-size="12" font-weight="700">NMID: ID1026000019882</text>
+  <text x="180" y="398" text-anchor="middle" fill="#9CA3AF" font-family="Arial, sans-serif" font-size="10.5">Scan melalui BCA, Mandiri, BRI, BNI, GoPay, OVO, DANA</text>
+  <text x="180" y="418" text-anchor="middle" fill="#C6A477" font-family="Arial, sans-serif" font-size="10" letter-spacing="0.4">Aset Privat Terproteksi • Hanya untuk Pengguna Terautentikasi</text>
+</svg>

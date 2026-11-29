@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schedule;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PembayaranBuktiController;
+use App\Http\Controllers\PaymentQrisController;
 use App\Http\Controllers\KuitansiController;
 use App\Http\Controllers\ProfileController;
 
@@ -85,6 +86,10 @@ Route::get('/kuitansi/{pembayaran}', [KuitansiController::class, 'show'])
     ->middleware('auth')
     ->name('kuitansi.show');
 
+Route::get('/api/payment/qris', PaymentQrisController::class)
+    ->middleware('auth')
+    ->name('api.payment.qris');
+
 
 // ==========================================
 // ROUTE ADMIN KOSHAVEN
@@ -118,6 +123,15 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::delete('/kamar/{kamar}', [KamarController::class, 'destroy'])
             ->name('kamar.destroy');
+
+        Route::post('/kamar/{kamar}/booking-dp', [KamarController::class, 'bookingDp'])
+            ->name('kamar.booking-dp');
+
+        Route::post('/kamar/{kamar}/pelunasan-checkin', [KamarController::class, 'pelunasanCheckIn'])
+            ->name('kamar.pelunasan-checkin');
+
+        Route::patch('/kamar/{kamar}/batal-booking', [KamarController::class, 'batalBookingDp'])
+            ->name('kamar.batal-booking');
 
 
         // ======================================

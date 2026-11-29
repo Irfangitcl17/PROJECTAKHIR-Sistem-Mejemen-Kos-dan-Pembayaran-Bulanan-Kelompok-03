@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Pembayaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class PembayaranBuktiController extends Controller
 {
-    public function __invoke(Request $request, Pembayaran $pembayaran): StreamedResponse
+    public function __invoke(Request $request, Pembayaran $pembayaran): Response
     {
         $user = $request->user();
 
@@ -30,23 +30,40 @@ class PembayaranBuktiController extends Controller
         $rawPath = ltrim(str_replace('\\', '/', (string) $pembayaran->bukti_pembayaran), '/');
         $normalizedPath = preg_replace('#^(storage|public)/#', '', $rawPath) ?: $rawPath;
 
-        if ($normalizedPath === '') {
-            abort(404, 'File bukti pembayaran belum diunggah.');
+        if ($normalizedPath !== '') {
+            $candidates = array_values(array_unique([$normalizedPath, $rawPath]));
+
+            foreach (['public', 'local'] as $disk) {
+                foreach ($candidates as $candidate) {
+                    if (Storage::disk($disk)->exists($candidate)) {
+                        $mimeType = Storage::disk($disk)->mimeType($candidate) ?: 'application/octet-stream';
+                        $filename = basename($candidate);
+
+                        return Storage::disk($disk)->response($candidate, $filename, [
+                            'Content-Type' => $mimeType,
+                            'Content-Disposition' => 'inline; filename="' . $filename . '"',
+                            'Cache-Control' => 'private, no-store',
+                            'X-Content-Type-Options' => 'nosniff',
+                        ]);
+                    }
+                }
+            }
         }
 
-        $candidates = array_values(array_unique([$normalizedPath, $rawPath]));
+        // Fallback untuk environment container ephemeral (mis. Vercel): sajikan dari database.
+        if (! empty($pembayaran->bukti_data)) {
+            $binary = base64_decode((string) $pembayaran->bukti_data, true);
 
-        foreach (['public', 'local'] as $disk) {
-            foreach ($candidates as $candidate) {
-                if (Storage::disk($disk)->exists($candidate)) {
-                    $mimeType = Storage::disk($disk)->mimeType($candidate) ?: 'application/octet-stream';
-                    $filename = basename($candidate);
+            if ($binary !== false) {
+                $mimeType = $pembayaran->bukti_mime ?: 'application/octet-stream';
+                $filename = basename((string) ($pembayaran->bukti_nama ?: $normalizedPath ?: ('bukti-' . $pembayaran->id)));
 
-                    return Storage::disk($disk)->response($candidate, $filename, [
-                        'Content-Type' => $mimeType,
-                        'Content-Disposition' => 'inline; filename="' . $filename . '"',
-                    ]);
-                }
+                return response($binary, 200, [
+                    'Content-Type' => $mimeType,
+                    'Content-Disposition' => 'inline; filename="' . $filename . '"',
+                    'Cache-Control' => 'private, no-store',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
             }
         }
 
