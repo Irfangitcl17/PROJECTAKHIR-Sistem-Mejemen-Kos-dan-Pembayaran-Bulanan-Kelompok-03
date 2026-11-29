@@ -22,6 +22,8 @@ class Booking extends Model
         'status',
         'catatan',
         'alasan_penolakan',
+        'dp_hangus',
+        'dibatalkan_at',
     ];
 
     protected function casts(): array
@@ -32,6 +34,8 @@ class Booking extends Model
             'tanggal_keluar' => 'date',
             'nominal_dp' => 'integer',
             'tenggat_dp' => 'datetime',
+            'dp_hangus' => 'integer',
+            'dibatalkan_at' => 'datetime',
         ];
     }
 

@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use App\Models\Pembayaran;
 
 class KamarController extends Controller
 {
@@ -187,5 +188,89 @@ class KamarController extends Controller
                 . number_format($booking->nominal_dp, 0, ',', '.')
                 . '. Silakan lanjutkan pembayaran DP.'
             );
+    }
+
+    /**
+     * Membatalkan booking milik penghuni yang sedang login.
+     */
+    public function batalkan(
+        Request $request,
+        Booking $booking
+    ): RedirectResponse {
+        $userId = (int) $request->user()->id;
+
+        $hasil = DB::transaction(function () use ($booking, $userId) {
+            $pembayarans = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $dataBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $dataBooking->user_id !== $userId) {
+                return [
+                    'ok' => false,
+                    'message' => 'Kamu tidak memiliki akses untuk membatalkan booking ini.',
+                ];
+            }
+
+            if ($dataBooking->status !== 'menunggu') {
+                return [
+                    'ok' => false,
+                    'message' => 'Booking ini tidak dapat dibatalkan karena statusnya sudah berubah.',
+                ];
+            }
+
+            $dpHangus = (int) $pembayarans
+                ->where('status', 'disetujui')
+                ->sum('jumlah_bayar');
+
+            foreach ($pembayarans->where('status', 'menunggu_verifikasi') as $pembayaran) {
+                $pembayaran->update([
+                    'status' => 'ditolak',
+                    'tanggal_verifikasi' => now(),
+                    'catatan' => 'Pembayaran otomatis ditolak karena penghuni membatalkan booking.',
+                ]);
+            }
+
+            $dataBooking->update([
+                'status' => 'dibatalkan',
+                'dp_hangus' => $dpHangus,
+                'dibatalkan_at' => now(),
+            ]);
+
+            $kamar = Kamar::query()
+                ->whereKey($dataBooking->kamar_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($kamar) {
+                $kamar->perbaruiStatusOtomatis();
+            }
+
+            return [
+                'ok' => true,
+                'dp_hangus' => $dpHangus,
+            ];
+        }, 3);
+
+        if (! $hasil['ok']) {
+            return back()->with('error', $hasil['message']);
+        }
+
+        $pesan = $hasil['dp_hangus'] > 0
+            ? 'Booking dibatalkan. DP sebesar Rp '
+                . number_format($hasil['dp_hangus'], 0, ',', '.')
+                . ' tercatat hangus sesuai kebijakan.'
+            : 'Booking berhasil dibatalkan. Tidak ada DP yang hangus.';
+
+        return redirect()
+            ->route('penghuni.kamar.index')
+            ->with('success', $pesan);
     }
 }

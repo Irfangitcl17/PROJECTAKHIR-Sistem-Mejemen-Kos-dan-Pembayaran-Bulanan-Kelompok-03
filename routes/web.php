@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -95,14 +96,10 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
 
-        // DASHBOARD ADMIN
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->name('dashboard');
 
-
-        // ======================================
         // DATA KAMAR ADMIN
-        // ======================================
 
         Route::get('/kamar', [KamarController::class, 'index'])
             ->name('kamar.index');
@@ -119,10 +116,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/kamar/{kamar}', [KamarController::class, 'destroy'])
             ->name('kamar.destroy');
 
-
-        // ======================================
         // MASTER FASILITAS & PENGUMUMAN ADMIN
-        // ======================================
 
         Route::resource('fasilitas', FacilityController::class)
             ->parameters(['fasilitas' => 'facility'])
@@ -132,10 +126,7 @@ Route::middleware(['auth', 'role:admin'])
             ->parameters(['pengumuman' => 'announcement'])
             ->except(['create', 'edit', 'show']);
 
-
-        // ======================================
         // BOOKING KOS & CHECK-OUT ADMIN
-        // ======================================
 
         Route::get('/booking', [BookingController::class, 'index'])
             ->name('booking.index');
@@ -158,10 +149,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])
             ->name('booking.destroy');
 
-
-        // ======================================
         // DATA PENGHUNI ADMIN
-        // ======================================
 
         Route::get('/penghuni', [PenghuniController::class, 'index'])
             ->name('penghuni.index');
@@ -178,10 +166,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/penghuni/{id}', [PenghuniController::class, 'destroy'])
             ->name('penghuni.destroy');
 
-
-        // ======================================
         // DATA PETUGAS ADMIN
-        // ======================================
 
         Route::get('/petugas', [PetugasController::class, 'index'])
             ->name('petugas.index');
@@ -195,10 +180,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/petugas/{petugas}', [PetugasController::class, 'destroy'])
             ->name('petugas.destroy');
 
-
-        // ======================================
         // MANAJEMEN PENGGUNA ADMIN
-        // ======================================
 
         Route::get('/pengguna', [PenggunaController::class, 'index'])
             ->name('pengguna.index');
@@ -212,10 +194,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/pengguna/{pengguna}', [PenggunaController::class, 'destroy'])
             ->name('pengguna.destroy');
 
-
-        // ======================================
         // DATA TAGIHAN ADMIN
-        // ======================================
 
         Route::get('/tagihan', [AdminTagihanController::class, 'index'])
             ->name('tagihan.index');
@@ -229,10 +208,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/tagihan/{tagihan}', [AdminTagihanController::class, 'destroy'])
             ->name('tagihan.destroy');
 
-
-        // ======================================
         // DATA PEMBAYARAN ADMIN
-        // ======================================
 
         Route::get('/pembayaran', [PembayaranController::class, 'index'])
             ->name('pembayaran.index');
@@ -243,18 +219,12 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])
             ->name('pembayaran.tolak');
 
-
-        // ======================================
         // LAPORAN ADMIN
-        // ======================================
 
         Route::get('/laporan', [LaporanController::class, 'index'])
             ->name('laporan.index');
 
-
-        // ======================================
         // PROFIL ADMIN
-        // ======================================
 
         Route::get('/profil', [ProfileController::class, 'showAdmin'])
             ->name('profil.index');
@@ -264,7 +234,6 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
             ->name('profil.password');
-
     });
 
 
@@ -313,7 +282,6 @@ Route::middleware(['auth', 'role:petugas'])
 
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
             ->name('profil.password');
-
     });
 
 
@@ -345,6 +313,14 @@ Route::middleware(['auth', 'role:penghuni'])
             ->middleware('throttle:5,1')
             ->name('kamar.booking.store');
 
+        // BATALKAN BOOKING PENGHUNI
+        Route::post('/kamar/booking/{booking}/batalkan', [
+            PenghuniKamarController::class,
+            'batalkan',
+        ])
+            ->middleware('throttle:5,1')
+            ->name('kamar.booking.batalkan');
+
         Route::post('/kamar/booking/{booking}/bayar-dp', [
             PenghuniKamarController::class,
             'bayarDp'
@@ -374,7 +350,6 @@ Route::middleware(['auth', 'role:penghuni'])
 
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
             ->name('profil.password');
-
     });
 
 
