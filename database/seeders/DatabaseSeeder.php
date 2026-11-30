@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
 
         // Menjalankan seeder data KosHaven.
         $this->call([
+            AdminPetugasSeeder::class,
             KamarSeeder::class,
             BookingSeeder::class,
             TagihanSeeder::class,
