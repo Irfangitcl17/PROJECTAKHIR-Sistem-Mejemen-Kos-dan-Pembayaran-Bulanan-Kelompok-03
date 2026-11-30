@@ -309,8 +309,19 @@ class AdminDashboardController extends Controller
 
             $bulanGrafik[$key] = $i;
         }
-
+        
         // Satu query untuk seluruh pembayaran pada rentang grafik.
+        // Mendukung MySQL (lokal) dan PostgreSQL (Supabase/Vercel).
+        $driver = DB::connection()->getDriverName();
+
+        $tahunExpression = $driver === 'pgsql'
+            ? 'EXTRACT(YEAR FROM tanggal_pembayaran)'
+            : 'YEAR(tanggal_pembayaran)';
+
+        $bulanExpression = $driver === 'pgsql'
+            ? 'EXTRACT(MONTH FROM tanggal_pembayaran)'
+            : 'MONTH(tanggal_pembayaran)';
+
         $dataPembayaranBulanan = DB::table('pembayarans')
             ->where('status', 'disetujui')
             ->whereNotNull('tanggal_pembayaran')
@@ -318,26 +329,12 @@ class AdminDashboardController extends Controller
                 $tanggalAwal->toDateString(),
                 $tanggalAkhir->toDateString(),
             ])
-            ->selectRaw('YEAR(tanggal_pembayaran) as tahun')
-            ->selectRaw('MONTH(tanggal_pembayaran) as bulan')
+            ->selectRaw("$tahunExpression as tahun")
+            ->selectRaw("$bulanExpression as bulan")
             ->selectRaw('COUNT(*) as total')
-            ->groupByRaw(
-                'YEAR(tanggal_pembayaran), MONTH(tanggal_pembayaran)'
-            )
+            ->groupByRaw("$tahunExpression, $bulanExpression")
             ->get();
 
-        foreach ($dataPembayaranBulanan as $item) {
-            $key = sprintf(
-                '%04d-%02d',
-                $item->tahun,
-                $item->bulan
-            );
-
-            if (isset($bulanGrafik[$key])) {
-                $index = $bulanGrafik[$key];
-                $pembayaranLunas[$index] = (int) $item->total;
-            }
-        }
 
         // Hitung tagihan belum lunas di memori, tanpa query tambahan.
         foreach ($dataTagihan as $tagihan) {
