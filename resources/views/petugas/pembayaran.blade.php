@@ -1122,17 +1122,12 @@
 
             <div class="table-footer">
                 <span id="tableInfo">
-                    Menampilkan {{ $payments->firstItem() ?? 0 }}
-                    sampai {{ $payments->lastItem() ?? 0 }}
-                    dari {{ $payments->total() }} transaksi
+                    Menampilkan 0 dari 0 transaksi
                 </span>
 
                 <span>Data pembayaran KosHaven</span>
             </div>
 
-            <div class="payment-pagination">
-                {{ $payments->links() }}
-            </div>
         </section>
     </main>
 
@@ -1240,7 +1235,7 @@
             const reasonInput = $('#rejectionReason');
             const reasonError = $('#reasonError');
 
-            let payments = @json($payments->items() ?? []);
+            let payments = @json($payments);
             const paymentStats = @json($paymentStats ?? []);
             let selectedPaymentId = null;
             let toastTimeout = null;
