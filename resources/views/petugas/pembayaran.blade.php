@@ -1285,11 +1285,26 @@
             }
 
             function renderStats() {
-                $('#totalPayments').textContent = paymentStats.total ?? 0;
-                $('#pendingPayments').textContent = paymentStats.pending ?? 0;
-                $('#approvedPayments').textContent = paymentStats.approved ?? 0;
-                $('#rejectedPayments').textContent = paymentStats.rejected ?? 0;
+                const total = payments.length;
+
+                const pending = payments.filter(payment =>
+                    payment.status === 'Menunggu'
+                ).length;
+
+                const approved = payments.filter(payment =>
+                    payment.status === 'Disetujui'
+                ).length;
+
+                const rejected = payments.filter(payment =>
+                    payment.status === 'Ditolak'
+                ).length;
+
+                $('#totalPayments').textContent = total;
+                $('#pendingPayments').textContent = pending;
+                $('#approvedPayments').textContent = approved;
+                $('#rejectedPayments').textContent = rejected;
             }
+            
 
             function renderTable() {
                 const keyword = $('#searchInput').value.trim().toLowerCase();
