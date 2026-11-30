@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -362,32 +363,16 @@
             border-radius: 9px;
         }
 
-        /* ANIMASI SHAKE LEMBUT PER INPUT */
-
         .input-wrapper.shake {
             animation: inputShake .55s ease-in-out both;
         }
 
         @keyframes inputShake {
-            0%, 100% {
-                transform: translateX(0);
-            }
-
-            20% {
-                transform: translateX(-3px);
-            }
-
-            40% {
-                transform: translateX(3px);
-            }
-
-            60% {
-                transform: translateX(-2px);
-            }
-
-            80% {
-                transform: translateX(2px);
-            }
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-3px); }
+            40% { transform: translateX(3px); }
+            60% { transform: translateX(-2px); }
+            80% { transform: translateX(2px); }
         }
 
         .input-wrapper > i {
@@ -513,12 +498,12 @@
             cursor: pointer;
             box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
             transition:
-                width .4s cubic-bezier(.68, -.2, .27, 1.2),
-                min-height .35s ease,
-                border-radius .35s ease,
-                background .35s ease,
-                border-color .35s ease,
-                box-shadow .35s ease,
+                width .3s ease,
+                min-height .3s ease,
+                border-radius .3s ease,
+                background .3s ease,
+                border-color .3s ease,
+                box-shadow .3s ease,
                 transform .2s ease;
         }
 
@@ -540,8 +525,6 @@
         .button-arrow {
             transition: opacity .2s ease;
         }
-
-        /* DUA TITIK LOADING */
 
         .loading-dots {
             display: none;
@@ -568,7 +551,6 @@
                 transform: scale(.75);
                 opacity: .45;
             }
-
             50% {
                 transform: scale(1.1);
                 opacity: 1;
@@ -587,7 +569,6 @@
             background: #080808;
             color: #fff;
             box-shadow: 0 5px 18px rgba(0, 0, 0, .2);
-            transform: scale(1);
         }
 
         .register-button.is-loading .button-label,
@@ -600,7 +581,7 @@
         }
 
         /* =========================
-           PAGE TRANSITION WAVE
+           PAGE TRANSITION
         ========================= */
 
         .page-transition {
@@ -627,11 +608,9 @@
                 transform: translateY(0);
                 border-radius: 0 0 48% 52% / 0 0 10% 10%;
             }
-
             45% {
                 border-radius: 0 0 42% 58% / 0 0 22% 18%;
             }
-
             100% {
                 transform: translateY(120vh);
                 border-radius: 0 0 50% 50% / 0 0 8% 8%;
@@ -693,7 +672,6 @@
                 opacity: 0;
                 transform: translateX(25px);
             }
-
             to {
                 opacity: 1;
                 transform: translateX(0);
@@ -705,7 +683,6 @@
                 opacity: 0;
                 transform: translateY(20px);
             }
-
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -717,7 +694,6 @@
                 opacity: 0;
                 transform: translateY(-7px);
             }
-
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -908,6 +884,7 @@
         <img
             src="{{ asset('image/gambar utama navbar.jpeg') }}"
             alt="Hunian nyaman KosHaven"
+            fetchpriority="high"
         >
 
         <div class="visual-overlay"></div>
@@ -1274,7 +1251,7 @@
 </div>
 
 
-<!-- OVERLAY TRANSISI GELOMBANG -->
+<!-- OVERLAY TRANSISI -->
 <div
     class="page-transition"
     id="pageTransition"
@@ -1294,13 +1271,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const passwordInput = document.getElementById('password');
     const confirmationInput = document.getElementById('password_confirmation');
 
-    const pageTransition = document.getElementById('pageTransition');
-
     let isSubmitting = false;
 
 
     /* =========================
-       SHAKE PER CARD INPUT
+       SHAKE PER INPUT
     ========================= */
 
     function triggerFieldShake(input) {
@@ -1313,16 +1288,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         inputWrapper.classList.remove('shake');
 
-        // Paksa browser membaca ulang posisi elemen.
         void inputWrapper.offsetWidth;
 
-        // Jalankan animasi pada card yang bermasalah.
         inputWrapper.classList.add('shake');
-
     }
 
 
-    // Bersihkan class setelah animasi selesai.
     document.querySelectorAll('.input-wrapper').forEach(function (wrapper) {
 
         wrapper.addEventListener('animationend', function (event) {
@@ -1389,9 +1360,13 @@ document.addEventListener('DOMContentLoaded', function () {
             if (this.validity.valueMissing) {
                 this.setCustomValidity('Alamat email wajib diisi.');
             } else if (this.validity.typeMismatch) {
-                this.setCustomValidity('Masukkan alamat email dengan format yang benar.');
+                this.setCustomValidity(
+                    'Masukkan alamat email dengan format yang benar.'
+                );
             } else if (this.validity.patternMismatch) {
-                this.setCustomValidity('Email harus menggunakan alamat Gmail dengan akhiran @gmail.com.');
+                this.setCustomValidity(
+                    'Email harus menggunakan alamat Gmail dengan akhiran @gmail.com.'
+                );
             } else {
                 this.setCustomValidity('');
             }
@@ -1421,10 +1396,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (this.validity.valueMissing) {
                 this.setCustomValidity('Nomor HP wajib diisi.');
-            } else if (this.validity.tooShort || this.validity.tooLong) {
-                this.setCustomValidity('Nomor HP harus terdiri dari 10 sampai 13 digit angka.');
+            } else if (
+                this.validity.tooShort ||
+                this.validity.tooLong
+            ) {
+                this.setCustomValidity(
+                    'Nomor HP harus terdiri dari 10 sampai 13 digit angka.'
+                );
             } else if (this.validity.patternMismatch) {
-                this.setCustomValidity('Nomor HP harus diawali dengan 08.');
+                this.setCustomValidity(
+                    'Nomor HP harus diawali dengan 08.'
+                );
             } else {
                 this.setCustomValidity('');
             }
@@ -1460,7 +1442,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         }
 
-        if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+        if (
+            !/[A-Za-z]/.test(password) ||
+            !/[0-9]/.test(password)
+        ) {
 
             passwordInput.setCustomValidity(
                 'Kata sandi harus mengandung minimal satu huruf dan satu angka.'
@@ -1485,7 +1470,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
-    // Bersihkan pesan validasi password saat pengguna mengetik ulang.
     [passwordInput, confirmationInput].forEach(function (input) {
 
         if (!input) return;
@@ -1501,7 +1485,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     /* =========================
-       SHAKE SAAT VALIDASI BROWSER GAGAL
+       SHAKE SAAT VALIDASI GAGAL
     ========================= */
 
     if (registerForm) {
@@ -1516,7 +1500,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     /* =========================
-       REGISTER + LOADING + WAVE
+       REGISTER + LOADING
+       TANPA PENUNDAAN SUBMIT
     ========================= */
 
     if (registerForm && registerButton) {
@@ -1528,7 +1513,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            // Periksa kekuatan dan kecocokan password.
             if (!validatePassword()) {
 
                 event.preventDefault();
@@ -1545,8 +1529,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             }
 
-            // Semua validasi sudah lolos.
-            event.preventDefault();
+            /*
+             * Validasi berhasil.
+             * Biarkan browser langsung mengirim form.
+             */
 
             isSubmitting = true;
 
@@ -1555,26 +1541,6 @@ document.addEventListener('DOMContentLoaded', function () {
             registerButton.classList.add('is-loading');
 
             registerButton.setAttribute('aria-busy', 'true');
-
-            document.body.classList.add('transition-active');
-
-
-            // Mulai transisi wave setelah loading terlihat.
-            setTimeout(function () {
-
-                if (pageTransition) {
-                    pageTransition.classList.add('active');
-                }
-
-            }, 450);
-
-
-            // Kirim form menggunakan submit native.
-            setTimeout(function () {
-
-                HTMLFormElement.prototype.submit.call(registerForm);
-
-            }, 1050);
 
         });
 

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -51,10 +52,6 @@
             color: var(--text);
         }
 
-        body.transition-active {
-            overflow: hidden;
-        }
-
         button, input {
             font-family: inherit;
         }
@@ -65,9 +62,7 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* =========================
-           MAIN LAYOUT
-        ========================= */
+        /* MAIN LAYOUT */
 
         .login-page {
             min-height: 100vh;
@@ -77,9 +72,7 @@
             overflow: hidden;
         }
 
-        /* =========================
-           PANEL VISUAL
-        ========================= */
+        /* PANEL VISUAL */
 
         .login-visual {
             position: relative;
@@ -119,8 +112,6 @@
             object-position: center;
             filter: saturate(.78);
         }
-
-        /* PEMBATAS WAVE VERTIKAL */
 
         .wave-divider {
             position: absolute;
@@ -203,9 +194,7 @@
             font-size: 14px;
         }
 
-        /* =========================
-           PANEL FORM
-        ========================= */
+        /* PANEL FORM */
 
         .login-content {
             position: relative;
@@ -232,9 +221,7 @@
             animation: formReveal .8s cubic-bezier(.2, .7, .2, 1) both;
         }
 
-        /* =========================
-           LOGO
-        ========================= */
+        /* LOGO */
 
         .logo {
             display: inline-flex;
@@ -295,9 +282,7 @@
             line-height: 1.85;
         }
 
-        /* =========================
-           ALERT
-        ========================= */
+        /* ALERT */
 
         .alert-message {
             margin-bottom: 20px;
@@ -331,9 +316,7 @@
             margin-top: 3px;
         }
 
-        /* =========================
-           INPUT
-        ========================= */
+        /* INPUT */
 
         .form-group {
             margin-bottom: 20px;
@@ -354,32 +337,16 @@
             border-radius: 9px;
         }
 
-        /* SHAKE LEMBUT PER INPUT */
-
         .input-wrapper.shake {
             animation: inputShake .55s ease-in-out both;
         }
 
         @keyframes inputShake {
-            0%, 100% {
-                transform: translateX(0);
-            }
-
-            20% {
-                transform: translateX(-3px);
-            }
-
-            40% {
-                transform: translateX(3px);
-            }
-
-            60% {
-                transform: translateX(-2px);
-            }
-
-            80% {
-                transform: translateX(2px);
-            }
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-3px); }
+            40% { transform: translateX(3px); }
+            60% { transform: translateX(-2px); }
+            80% { transform: translateX(2px); }
         }
 
         .input-wrapper > i {
@@ -469,9 +436,7 @@
             color: var(--gold-light);
         }
 
-        /* =========================
-           FORM OPTIONS
-        ========================= */
+        /* FORM OPTIONS */
 
         .form-options {
             display: flex;
@@ -510,9 +475,7 @@
             color: var(--ivory);
         }
 
-        /* =========================
-           LOGIN BUTTON
-        ========================= */
+        /* LOGIN BUTTON */
 
         .login-button {
             position: relative;
@@ -533,9 +496,6 @@
             cursor: pointer;
             box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
             transition:
-                width .4s cubic-bezier(.68, -.2, .27, 1.2),
-                min-height .35s ease,
-                border-radius .35s ease,
                 background .35s ease,
                 border-color .35s ease,
                 box-shadow .35s ease,
@@ -554,18 +514,18 @@
 
         .login-button:disabled {
             cursor: wait;
+            opacity: .9;
         }
 
         .button-label {
             display: inline-block;
-            transition: opacity .2s ease;
         }
 
         .button-arrow {
             font-size: 15px;
         }
 
-        /* LOADING PILL */
+        /* LOADING */
 
         .loading-dots {
             display: none;
@@ -600,18 +560,10 @@
         }
 
         .login-button.is-loading {
-            width: 80px;
-            min-height: 43px;
-            margin-left: auto;
-            margin-right: auto;
-            padding: 0;
-            gap: 0;
-            border: 0;
-            border-radius: 50px;
             background: #080808;
             color: #fff;
+            border-color: #080808;
             box-shadow: 0 5px 18px rgba(0, 0, 0, .2);
-            transform: scale(1);
         }
 
         .login-button.is-loading .button-label,
@@ -623,48 +575,7 @@
             display: flex;
         }
 
-        /* =========================
-           PAGE TRANSITION WAVE
-        ========================= */
-
-        .page-transition {
-            position: fixed;
-            z-index: 99999;
-            top: -120vh;
-            left: -15%;
-            width: 130%;
-            height: 125vh;
-            background: #080808;
-            border-radius: 0 0 48% 52% / 0 0 10% 10%;
-            pointer-events: none;
-            visibility: hidden;
-            transform: translateY(0);
-        }
-
-        .page-transition.active {
-            visibility: visible;
-            animation: waveCover .9s cubic-bezier(.77, 0, .18, 1) forwards;
-        }
-
-        @keyframes waveCover {
-            0% {
-                transform: translateY(0);
-                border-radius: 0 0 48% 52% / 0 0 10% 10%;
-            }
-
-            45% {
-                border-radius: 0 0 42% 58% / 0 0 22% 18%;
-            }
-
-            100% {
-                transform: translateY(120vh);
-                border-radius: 0 0 50% 50% / 0 0 8% 8%;
-            }
-        }
-
-        /* =========================
-           FOOTER
-        ========================= */
+        /* FOOTER */
 
         .register-text {
             margin-top: 25px;
@@ -708,9 +619,7 @@
             outline-offset: 3px;
         }
 
-        /* =========================
-           ANIMATIONS
-        ========================= */
+        /* ANIMATIONS */
 
         @keyframes formReveal {
             from {
@@ -748,9 +657,7 @@
             }
         }
 
-        /* =========================
-           TABLET
-        ========================= */
+        /* TABLET */
 
         @media (max-width: 1024px) {
             .login-page {
@@ -775,9 +682,7 @@
             }
         }
 
-        /* =========================
-           TABLET KECIL / MOBILE
-        ========================= */
+        /* MOBILE */
 
         @media (max-width: 850px) {
             .login-page {
@@ -848,10 +753,6 @@
                 min-height: 50px;
             }
 
-            .login-button.is-loading {
-                min-height: 43px;
-            }
-
             .back-home {
                 margin-top: 27px;
             }
@@ -890,9 +791,7 @@
             }
         }
 
-        /* =========================
-           REDUCED MOTION
-        ========================= */
+        /* REDUCED MOTION */
 
         @media (prefers-reduced-motion: reduce) {
             *,
@@ -917,6 +816,7 @@
         <img
             src="{{ asset('image/gambar utama navbar.jpeg') }}"
             alt="Hunian nyaman KosHaven"
+            fetchpriority="high"
         >
 
         <div class="visual-content">
@@ -940,7 +840,6 @@
 
         </div>
 
-        <!-- PEMBATAS GELOMBANG VERTIKAL -->
         <div class="wave-divider" aria-hidden="true">
             <svg
                 viewBox="0 0 100 1000"
@@ -961,7 +860,6 @@
         </div>
 
     </section>
-
 
     <!-- PANEL FORM -->
     <main class="login-content">
@@ -991,7 +889,6 @@
                 </p>
             </div>
 
-
             <!-- SUCCESS MESSAGE -->
             @if (session('status'))
                 <div
@@ -1003,7 +900,6 @@
                     {{ session('status') }}
                 </div>
             @endif
-
 
             <!-- ERROR MESSAGE -->
             @if ($errors->any())
@@ -1025,7 +921,6 @@
                 </div>
             @endif
 
-
             <!-- FORM LOGIN -->
             <form
                 id="loginForm"
@@ -1033,7 +928,6 @@
                 action="{{ route('login.authenticate') }}"
             >
                 @csrf
-
 
                 <!-- EMAIL -->
                 <div class="form-group">
@@ -1068,7 +962,6 @@
                     @enderror
 
                 </div>
-
 
                 <!-- PASSWORD -->
                 <div class="form-group">
@@ -1111,7 +1004,6 @@
 
                 </div>
 
-
                 <!-- FORM OPTIONS -->
                 <div class="form-options">
 
@@ -1136,7 +1028,6 @@
 
                 </div>
 
-
                 <!-- LOGIN BUTTON -->
                 <button
                     type="submit"
@@ -1149,7 +1040,6 @@
                         Masuk ke Akun
                     </span>
 
-                    <!-- DUA TITIK LOADING -->
                     <span class="loading-dots" aria-hidden="true">
                         <span></span>
                         <span></span>
@@ -1161,13 +1051,11 @@
 
             </form>
 
-
             <!-- REGISTER LINK -->
             <p class="register-text">
                 Belum memiliki akun?
                 <a href="{{ route('register') }}">Daftar sekarang</a>
             </p>
-
 
             <!-- BACK HOME -->
             <a href="{{ url('/') }}" class="back-home">
@@ -1181,15 +1069,6 @@
 
 </div>
 
-
-<!-- OVERLAY TRANSISI GELOMBANG -->
-<div
-    class="page-transition"
-    id="pageTransition"
-    aria-hidden="true"
-></div>
-
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -1202,14 +1081,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const emailInput = document.getElementById('email');
 
     const forgotLink = document.getElementById('forgotLink');
-    const pageTransition = document.getElementById('pageTransition');
 
     let isSubmitting = false;
 
-
-    /* =========================
-       SHAKE PER INPUT CARD
-    ========================= */
+    /* SHAKE INPUT */
 
     function triggerFieldShake(input) {
 
@@ -1219,21 +1094,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!inputWrapper) return;
 
-        // Hapus animasi sebelumnya agar bisa diputar ulang.
         inputWrapper.classList.remove('shake');
 
-        // Paksa browser membaca ulang posisi elemen.
         void inputWrapper.offsetWidth;
 
-        // Jalankan animasi hanya pada input yang bermasalah.
         inputWrapper.classList.add('shake');
-
     }
-
-
-    /* =========================
-       HAPUS CLASS SHAKE
-    ========================= */
 
     document.querySelectorAll('.input-wrapper').forEach(function (wrapper) {
 
@@ -1247,10 +1113,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
-
-    /* =========================
-       TOGGLE PASSWORD
-    ========================= */
+    /* TOGGLE PASSWORD */
 
     if (passwordInput && togglePassword) {
 
@@ -1280,10 +1143,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
-    /* =========================
-       FORGOT PASSWORD
-    ========================= */
+    /* FORGOT PASSWORD */
 
     if (forgotLink) {
 
@@ -1300,10 +1160,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
-    /* =========================
-       VALIDASI EMAIL
-    ========================= */
+    /* VALIDASI EMAIL */
 
     if (emailInput) {
 
@@ -1319,7 +1176,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             } else if (this.validity.typeMismatch) {
 
-                this.setCustomValidity('Masukkan alamat email dengan format yang benar.');
+                this.setCustomValidity(
+                    'Masukkan alamat email dengan format yang benar.'
+                );
 
             } else {
 
@@ -1331,10 +1190,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
-    /* =========================
-       VALIDASI PASSWORD
-    ========================= */
+    /* VALIDASI PASSWORD */
 
     if (passwordInput) {
 
@@ -1358,32 +1214,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
-    /* =========================
-       SHAKE SAAT INPUT TIDAK VALID
-    ========================= */
+    /* SHAKE SAAT INVALID */
 
     if (loginForm) {
 
         loginForm.addEventListener('invalid', function (event) {
 
-            // Hanya card dari input yang tidak valid yang bergerak.
             triggerFieldShake(event.target);
 
         }, true);
 
     }
 
-
-    /* =========================
-       LOGIN + LOADING + WAVE
-    ========================= */
+    /* PROSES LOGIN */
 
     if (loginForm && loginButton) {
 
         loginForm.addEventListener('submit', function (event) {
 
-            // Cegah pengiriman form berkali-kali.
             if (isSubmitting) {
 
                 event.preventDefault();
@@ -1392,12 +1240,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             }
 
+            if (emailInput) {
+                emailInput.value = emailInput.value.trim();
+            }
 
-            // Rapikan spasi email di awal dan akhir.
-            emailInput.value = emailInput.value.trim();
-
-
-            // Validasi sebelum memulai animasi.
             if (!loginForm.checkValidity()) {
 
                 event.preventDefault();
@@ -1408,50 +1254,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
             }
 
-
-            /*
-             * Validasi berhasil.
-             * Tahan submit agar loading dan wave terlihat.
-             */
-
-            event.preventDefault();
-
+            // Aktifkan loading tanpa menunda pengiriman form.
             isSubmitting = true;
 
-
-            // Ubah tombol menjadi loading pill.
             loginButton.disabled = true;
 
             loginButton.classList.add('is-loading');
 
             loginButton.setAttribute('aria-busy', 'true');
 
-            document.body.classList.add('transition-active');
-
-
-            /*
-             * Mulai transisi wave setelah loading terlihat.
-             */
-
-            setTimeout(function () {
-
-                if (pageTransition) {
-                    pageTransition.classList.add('active');
-                }
-
-            }, 450);
-
-
-            /*
-             * Kirim form ke Laravel setelah animasi dimulai.
-             */
-
-            setTimeout(function () {
-
-                HTMLFormElement.prototype.submit.call(loginForm);
-
-            }, 1050);
-
+            // Browser langsung mengirim form ke Laravel.
+            // Tidak ada setTimeout atau penundaan animasi.
         });
 
     }
