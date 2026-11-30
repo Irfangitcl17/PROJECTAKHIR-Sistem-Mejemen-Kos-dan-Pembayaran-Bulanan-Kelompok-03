@@ -17,11 +17,16 @@ class PembayaranController extends Controller
         protected PembayaranService $pembayaranService
     ) {}
 
+    /**
+     * Menampilkan daftar pembayaran untuk diverifikasi petugas.
+     */
     public function index(Request $request): View
     {
         $user = $request->user();
 
-        $inisial = collect(preg_split('/\s+/', trim($user->name ?: 'PT')))
+        $inisial = collect(
+            preg_split('/\s+/', trim($user->name ?: 'PT'))
+        )
             ->filter()
             ->take(2)
             ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
@@ -45,15 +50,44 @@ class PembayaranController extends Controller
         ];
 
         $payments = Pembayaran::query()
-            ->with(['user', 'booking.kamar', 'tagihan.booking.kamar', 'verifikator'])
+            ->select([
+                'id',
+                'tagihan_id',
+                'booking_id',
+                'user_id',
+                'metode_pembayaran',
+                'jumlah_bayar',
+                'tanggal_pembayaran',
+                'bukti_pembayaran',
+                'referensi_gateway',
+                'nomor_kuitansi',
+                'tanggal_kuitansi',
+                'status',
+                'diverifikasi_oleh',
+                'tanggal_verifikasi',
+                'catatan',
+            ])
+            ->with([
+                'user:id,name',
+                'booking:id,kamar_id',
+                'booking.kamar:id,nomor_kamar',
+                'tagihan:id,booking_id,nomor_invoice,periode',
+                'tagihan.booking:id,kamar_id',
+                'tagihan.booking.kamar:id,nomor_kamar',
+                'verifikator:id,name',
+            ])
             ->latest('tanggal_pembayaran')
             ->latest('id')
             ->get()
-            ->map(function (Pembayaran $pembayaran) use ($statusMap, $methodMap) {
+            ->map(function (Pembayaran $pembayaran) use (
+                $statusMap,
+                $methodMap
+            ): array {
                 $monthKey = $pembayaran->tagihan?->periode
                     ?: ($pembayaran->tanggal_pembayaran?->format('Y-m') ?? '');
 
                 $periodLabel = '-';
+
                 if ($monthKey && preg_match('/^\d{4}-\d{2}$/', $monthKey)) {
                     $periodLabel = Carbon::createFromFormat('Y-m', $monthKey)
                         ->locale('id')
@@ -68,34 +102,63 @@ class PembayaranController extends Controller
                     ?? $pembayaran->booking?->kamar?->nomor_kamar
                     ?? '-';
 
-                $rawMethod = strtolower((string) $pembayaran->metode_pembayaran);
+                $rawMethod = strtolower(
+                    (string) $pembayaran->metode_pembayaran
+                );
 
                 return [
                     'id' => $pembayaran->id,
+
                     'name' => $pembayaran->user?->name ?? 'Penghuni',
+
                     'room' => $room,
+
                     'period' => $periodLabel,
+
                     'amount' => (int) $pembayaran->jumlah_bayar,
-                    'date' => $pembayaran->tanggal_pembayaran?->toDateString() ?? '',
-                    'method' => $methodMap[$rawMethod] ?? ucfirst((string) $pembayaran->metode_pembayaran),
+
+                    'date' => $pembayaran->tanggal_pembayaran
+                        ?->toDateString() ?? '',
+
+                    'method' => $methodMap[$rawMethod]
+                        ?? ucfirst((string) $pembayaran->metode_pembayaran),
+
                     'reference' => $pembayaran->referensi_gateway
                         ?: ($pembayaran->tagihan?->nomor_invoice
-                            ?: ('PAY-' . str_pad((string) $pembayaran->id, 4, '0', STR_PAD_LEFT))),
-                    'status' => $statusMap[$pembayaran->status] ?? 'Menunggu',
+                            ?: 'PAY-' . str_pad(
+                                (string) $pembayaran->id,
+                                4,
+                                '0',
+                                STR_PAD_LEFT
+                            )),
+
+                    'status' => $statusMap[$pembayaran->status]
+                        ?? 'Menunggu',
+
                     'reason' => $pembayaran->status === 'ditolak'
                         ? ($pembayaran->catatan ?? '')
                         : '',
+
                     'note' => $pembayaran->catatan ?? '',
-                    'receiptNumber' => $pembayaran->status === 'disetujui' ? $pembayaran->terbitkanKuitansi() : '',
+
+                    // Hanya membaca nomor kuitansi yang sudah tersedia.
+                    // Tidak menerbitkan kuitansi saat halaman daftar dibuka.
+                    'receiptNumber' => $pembayaran->status === 'disetujui'
+                        ? ($pembayaran->nomor_kuitansi ?? '')
+                        : '',
+
                     'receiptUrl' => $pembayaran->status === 'disetujui'
                         ? route('kuitansi.show', $pembayaran)
                         : '',
+
                     'proofName' => $pembayaran->bukti_pembayaran
                         ? basename($pembayaran->bukti_pembayaran)
                         : '',
+
                     'proofUrl' => $pembayaran->bukti_pembayaran
                         ? route('pembayaran.bukti', $pembayaran)
                         : '',
+
                     'verifikator' => $pembayaran->verifikator?->name ?? '',
                 ];
             })
@@ -107,12 +170,22 @@ class PembayaranController extends Controller
         ]);
     }
 
-    public function verifikasi(Request $request, Pembayaran $pembayaran): JsonResponse
-    {
-        $hasil = $this->pembayaranService->verifikasiPembayaran($pembayaran, $request->user());
+    /**
+     * Menyetujui pembayaran.
+     */
+    public function verifikasi(
+        Request $request,
+        Pembayaran $pembayaran
+    ): JsonResponse {
+        $hasil = $this->pembayaranService->verifikasiPembayaran(
+            $pembayaran,
+            $request->user()
+        );
 
         if (! $hasil['ok']) {
-            return response()->json(['message' => $hasil['message']], 422);
+            return response()->json([
+                'message' => $hasil['message'],
+            ], 422);
         }
 
         return response()->json([
@@ -121,8 +194,13 @@ class PembayaranController extends Controller
         ]);
     }
 
-    public function tolak(TolakPembayaranRequest $request, Pembayaran $pembayaran): JsonResponse
-    {
+    /**
+     * Menolak pembayaran.
+     */
+    public function tolak(
+        TolakPembayaranRequest $request,
+        Pembayaran $pembayaran
+    ): JsonResponse {
         $hasil = $this->pembayaranService->tolakPembayaran(
             $pembayaran,
             $request->user(),
@@ -130,7 +208,9 @@ class PembayaranController extends Controller
         );
 
         if (! $hasil['ok']) {
-            return response()->json(['message' => $hasil['message']], 422);
+            return response()->json([
+                'message' => $hasil['message'],
+            ], 422);
         }
 
         return response()->json([
@@ -140,4 +220,3 @@ class PembayaranController extends Controller
         ]);
     }
 }
-

@@ -15,12 +15,20 @@ class PetugasController extends Controller
      */
     public function index(Request $request)
     {
-        $query = User::where('role', 'petugas');
+        $search = trim((string) $request->input('search', ''));
+
+        // Ambil hanya kolom yang digunakan pada tabel Data Petugas.
+        $query = User::query()
+            ->select([
+                'id',
+                'name',
+                'email',
+                'phone',
+            ])
+            ->where('role', 'petugas');
 
         // Pencarian nama, email, atau nomor telepon.
-        if ($request->filled('search')) {
-            $search = trim($request->search);
-
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
@@ -33,7 +41,10 @@ class PetugasController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $totalPetugas = User::where('role', 'petugas')->count();
+        // Total seluruh petugas, tidak terpengaruh pencarian.
+        $totalPetugas = User::query()
+            ->where('role', 'petugas')
+            ->count();
 
         return view('admin.petugas.index', compact(
             'petugas',

@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TagihanController extends Controller
@@ -29,39 +30,148 @@ class TagihanController extends Controller
     {
         $user = $request->user();
 
+        // Ambil pengaturan denda sekaligus.
+        $pengaturanDenda = Setting::query()
+            ->whereIn('key', ['masa_tenggang_hari', 'denda_harian'])
+            ->pluck('value', 'key');
+
+        $masaTenggang = (int) ($pengaturanDenda['masa_tenggang_hari'] ?? 3);
+        $dendaHarian = (int) ($pengaturanDenda['denda_harian'] ?? 25000);
+        $hariIni = today();
+
+        // Agregasi pembayaran disetujui untuk seluruh tagihan.
+        $totalPembayaranDisetujui = DB::table('pembayarans')
+            ->select('tagihan_id')
+            ->selectRaw('SUM(jumlah_bayar) as total_terbayar')
+            ->where('status', 'disetujui')
+            ->whereNotNull('tagihan_id')
+            ->groupBy('tagihan_id');
+
         $tagihanModels = Tagihan::query()
-            ->with([
-                'booking.kamar',
-                'pembayarans' => fn ($query) => $query->latest('tanggal_pembayaran')->latest('id'),
+            ->select([
+                'id',
+                'booking_id',
+                'nomor_invoice',
+                'periode',
+                'jumlah',
+                'denda',
+                'tanggal_terbit',
+                'tanggal_jatuh_tempo',
+                'status',
+                'keterangan',
             ])
-            ->whereHas('booking', fn ($query) => $query->where('user_id', $user->id))
+            ->with([
+                'booking' => fn ($query) => $query->select([
+                    'id',
+                    'user_id',
+                    'kamar_id',
+                ]),
+                'booking.kamar' => fn ($query) => $query->select([
+                    'id',
+                    'nomor_kamar',
+                ]),
+                'pembayarans' => fn ($query) => $query
+                    ->select([
+                        'id',
+                        'tagihan_id',
+                        'metode_pembayaran',
+                        'jumlah_bayar',
+                        'tanggal_pembayaran',
+                        'bukti_pembayaran',
+                        'status',
+                        'nomor_kuitansi',
+                        'catatan',
+                    ])
+                    ->latest('tanggal_pembayaran')
+                    ->latest('id'),
+            ])
+            ->leftJoinSub(
+                $totalPembayaranDisetujui,
+                'pembayaran_disetujui',
+                function ($join) {
+                    $join->on(
+                        'pembayaran_disetujui.tagihan_id',
+                        '=',
+                        'tagihans.id'
+                    );
+                }
+            )
+            ->addSelect(
+                DB::raw(
+                    'COALESCE(pembayaran_disetujui.total_terbayar, 0) as total_terbayar_agregat'
+                )
+            )
+            ->whereHas(
+                'booking',
+                fn ($query) => $query->where('user_id', $user->id)
+            )
             ->orderByDesc('tanggal_terbit')
-            ->orderByDesc('id')
+            ->orderByDesc('tagihans.id')
             ->get();
 
-        $tagihans = $tagihanModels->map(function (Tagihan $tagihan) {
-            $adaMenunggu = $tagihan->pembayarans->contains('status', 'menunggu_verifikasi');
+        // Terapkan denda tanpa query berulang untuk setiap tagihan.
+        foreach ($tagihanModels as $tagihan) {
+            $adaMenunggu = $tagihan->pembayarans->contains(
+                'status',
+                'menunggu_verifikasi'
+            );
 
-            if (! in_array($tagihan->status, ['lunas', 'menunggu_verifikasi'], true) && ! $adaMenunggu) {
-                $tagihan = $this->kosService->hitungDendaKeterlambatan($tagihan);
-                $tagihan->loadMissing('booking.kamar', 'pembayarans');
+            if (
+                in_array($tagihan->status, ['lunas', 'menunggu_verifikasi'], true)
+                || $adaMenunggu
+                || $tagihan->status === 'dibatalkan'
+                || ! $tagihan->tanggal_jatuh_tempo
+            ) {
+                continue;
             }
 
+            $batasDenda = $tagihan->tanggal_jatuh_tempo
+                ->copy()
+                ->addDays($masaTenggang);
+
+            if ($hariIni->gt($batasDenda)) {
+                $hariTerlambat = (int) $batasDenda->diffInDays($hariIni);
+                $totalDenda = $hariTerlambat * $dendaHarian;
+
+                $statusBaru = (int) $tagihan->total_terbayar_agregat > 0
+                    ? 'dibayar_sebagian'
+                    : 'terlambat';
+
+                $tagihan->update([
+                    'denda' => $totalDenda,
+                    'status' => $statusBaru,
+                ]);
+
+                $tagihan->denda = $totalDenda;
+                $tagihan->status = $statusBaru;
+            }
+        }
+
+        $tagihans = $tagihanModels->map(function (Tagihan $tagihan) {
+            $adaMenunggu = $tagihan->pembayarans->contains(
+                'status',
+                'menunggu_verifikasi'
+            );
+
             $totalTagihan = (int) $tagihan->jumlah + (int) $tagihan->denda;
-            $totalTerbayar = (int) $tagihan->pembayarans
-                ->where('status', 'disetujui')
-                ->sum('jumlah_bayar');
+            $totalTerbayar = (int) $tagihan->total_terbayar_agregat;
             $sisaTagihan = max(0, $totalTagihan - $totalTerbayar);
 
             $pembayaranTerakhir = $tagihan->pembayarans->first();
 
-            if ($tagihan->status === 'lunas' || ($totalTerbayar >= $totalTagihan && $totalTagihan > 0)) {
+            if (
+                $tagihan->status === 'lunas'
+                || ($totalTerbayar >= $totalTagihan && $totalTagihan > 0)
+            ) {
                 $statusTampilan = 'lunas';
             } elseif ($adaMenunggu) {
                 $statusTampilan = 'menunggu_verifikasi';
             } elseif ($totalTerbayar > 0) {
                 $statusTampilan = 'dibayar_sebagian';
-            } elseif ($tagihan->tanggal_jatuh_tempo && $tagihan->tanggal_jatuh_tempo->lt(today())) {
+            } elseif (
+                $tagihan->tanggal_jatuh_tempo
+                && $tagihan->tanggal_jatuh_tempo->lt(today())
+            ) {
                 $statusTampilan = 'terlambat';
             } else {
                 $statusTampilan = 'belum_dibayar';
@@ -69,12 +179,23 @@ class TagihanController extends Controller
 
             $bulan = '-';
             $tahun = '';
-            if ($tagihan->periode && preg_match('/^\d{4}-\d{2}$/', $tagihan->periode)) {
-                $parsedPeriode = Carbon::createFromFormat('Y-m', $tagihan->periode)->locale('id');
+
+            if (
+                $tagihan->periode
+                && preg_match('/^\d{4}-\d{2}$/', $tagihan->periode)
+            ) {
+                $parsedPeriode = Carbon::createFromFormat(
+                    'Y-m',
+                    $tagihan->periode
+                )->locale('id');
+
                 $bulan = $parsedPeriode->translatedFormat('F');
                 $tahun = $parsedPeriode->format('Y');
             } elseif ($tagihan->tanggal_jatuh_tempo) {
-                $bulan = $tagihan->tanggal_jatuh_tempo->locale('id')->translatedFormat('F');
+                $bulan = $tagihan->tanggal_jatuh_tempo
+                    ->locale('id')
+                    ->translatedFormat('F');
+
                 $tahun = $tagihan->tanggal_jatuh_tempo->format('Y');
             }
 
@@ -90,19 +211,32 @@ class TagihanController extends Controller
                 'ditolak' => 'Ditolak',
             ];
 
-            $rawMethod = strtolower((string) ($pembayaranTerakhir?->metode_pembayaran ?? ''));
+            $rawMethod = strtolower(
+                (string) ($pembayaranTerakhir?->metode_pembayaran ?? '')
+            );
 
             $riwayatCicilan = $tagihan->pembayarans
-                ->map(function ($pembayaran) use ($metodeMap, $statusPembayaranMap) {
-                    $metodeKey = strtolower((string) $pembayaran->metode_pembayaran);
+                ->map(function ($pembayaran) use (
+                    $metodeMap,
+                    $statusPembayaranMap
+                ) {
+                    $metodeKey = strtolower(
+                        (string) $pembayaran->metode_pembayaran
+                    );
 
                     return [
                         'id' => $pembayaran->id,
                         'tanggal' => $pembayaran->tanggal_pembayaran?->toDateString(),
-                        'metode' => $metodeMap[$metodeKey] ?? ($pembayaran->metode_pembayaran ? ucfirst($pembayaran->metode_pembayaran) : '-'),
+                        'metode' => $metodeMap[$metodeKey]
+                            ?? (
+                                $pembayaran->metode_pembayaran
+                                    ? ucfirst($pembayaran->metode_pembayaran)
+                                    : '-'
+                            ),
                         'jumlah' => (int) $pembayaran->jumlah_bayar,
                         'status' => $pembayaran->status,
-                        'status_label' => $statusPembayaranMap[$pembayaran->status] ?? ucfirst((string) $pembayaran->status),
+                        'status_label' => $statusPembayaranMap[$pembayaran->status]
+                            ?? ucfirst((string) $pembayaran->status),
                         'bukti_url' => $pembayaran->bukti_pembayaran
                             ? route('pembayaran.bukti', $pembayaran)
                             : null,
@@ -117,7 +251,15 @@ class TagihanController extends Controller
 
             return [
                 'id' => $tagihan->id,
-                'kode' => $tagihan->nomor_invoice ?: ('KH-' . str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT)),
+                'kode' => $tagihan->nomor_invoice
+                    ?: (
+                        'KH-' . str_pad(
+                            (string) $tagihan->id,
+                            4,
+                            '0',
+                            STR_PAD_LEFT
+                        )
+                    ),
                 'periode' => $tagihan->periode,
                 'bulan' => $bulan,
                 'tahun' => $tahun,
@@ -131,9 +273,16 @@ class TagihanController extends Controller
                 'tanggal_bayar' => $pembayaranTerakhir?->tanggal_pembayaran?->toDateString(),
                 'status' => $statusTampilan,
                 'ada_menunggu' => $adaMenunggu,
-                'bisa_bayar' => $sisaTagihan > 0 && ! $adaMenunggu && $statusTampilan !== 'lunas',
+                'bisa_bayar' => $sisaTagihan > 0
+                    && ! $adaMenunggu
+                    && $statusTampilan !== 'lunas',
                 'keterangan' => $tagihan->keterangan ?: '-',
-                'metode' => $metodeMap[$rawMethod] ?? ($pembayaranTerakhir?->metode_pembayaran ? ucfirst($pembayaranTerakhir->metode_pembayaran) : '-'),
+                'metode' => $metodeMap[$rawMethod]
+                    ?? (
+                        $pembayaranTerakhir?->metode_pembayaran
+                            ? ucfirst($pembayaranTerakhir->metode_pembayaran)
+                            : '-'
+                    ),
                 'bukti_url' => $pembayaranTerakhir?->bukti_pembayaran
                     ? route('pembayaran.bukti', $pembayaranTerakhir)
                     : null,
@@ -150,8 +299,12 @@ class TagihanController extends Controller
 
         $ringkasan = [
             'total' => $tagihans->count(),
-            'belum_dibayar' => $tagihans->whereIn('status', ['belum_dibayar', 'dibayar_sebagian'])->count(),
-            'menunggu_verifikasi' => $tagihans->where('status', 'menunggu_verifikasi')->count(),
+            'belum_dibayar' => $tagihans
+                ->whereIn('status', ['belum_dibayar', 'dibayar_sebagian'])
+                ->count(),
+            'menunggu_verifikasi' => $tagihans
+                ->where('status', 'menunggu_verifikasi')
+                ->count(),
             'lunas' => $tagihans->where('status', 'lunas')->count(),
             'terlambat' => $tagihans->where('status', 'terlambat')->count(),
             'total_nominal' => $tagihans->sum('jumlah'),
@@ -160,6 +313,12 @@ class TagihanController extends Controller
         ];
 
         $bankAccounts = BankAccount::query()
+            ->select([
+                'id',
+                'nama_bank',
+                'nomor_rekening',
+                'atas_nama',
+            ])
             ->where('is_aktif', true)
             ->orderBy('nama_bank')
             ->get()
@@ -171,10 +330,22 @@ class TagihanController extends Controller
             ])
             ->values();
 
+        // Ambil informasi kos dalam satu query.
+        $settingKos = Setting::query()
+            ->whereIn('key', [
+                'nama_kos',
+                'slogan_kos',
+                'whatsapp_pengelola',
+            ])
+            ->pluck('value', 'key');
+
         $kosInfo = [
-            'nama_kos' => Setting::getVal('nama_kos', 'KosHaven - Hunian Nyaman'),
-            'slogan_kos' => Setting::getVal('slogan_kos', 'Hunian Nyaman, Hidup Lebih Tenang.'),
-            'whatsapp' => Setting::getVal('whatsapp_pengelola', '628815693992'),
+            'nama_kos' => $settingKos['nama_kos']
+                ?? 'KosHaven - Hunian Nyaman',
+            'slogan_kos' => $settingKos['slogan_kos']
+                ?? 'Hunian Nyaman, Hidup Lebih Tenang.',
+            'whatsapp' => $settingKos['whatsapp_pengelola']
+                ?? '628815693992',
         ];
 
         return view('penghuni.tagihan', [
@@ -188,8 +359,10 @@ class TagihanController extends Controller
     /**
      * Memproses pengajuan pembayaran tagihan oleh penghuni.
      */
-    public function bayar(StorePembayaranRequest $request, Tagihan $tagihan): JsonResponse|RedirectResponse
-    {
+    public function bayar(
+        StorePembayaranRequest $request,
+        Tagihan $tagihan
+    ): JsonResponse|RedirectResponse {
         $hasil = $this->pembayaranService->ajukanPembayaranTagihan(
             $request->user(),
             $tagihan,

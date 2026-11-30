@@ -15,11 +15,24 @@ class RiwayatPembayaranController extends Controller
     {
         $user = $request->user();
 
+        // Ambil hanya kolom booking dan kamar yang ditampilkan di halaman.
         $bookingAktif = Booking::query()
-            ->with('kamar')
+            ->select([
+                'id',
+                'user_id',
+                'kamar_id',
+                'status',
+                'tanggal_masuk',
+                'tanggal_keluar',
+            ])
+            ->with([
+                'kamar' => function ($query): void {
+                    $query->select(['id', 'nomor_kamar', 'harga']);
+                },
+            ])
             ->where('user_id', $user->id)
             ->where('status', 'disetujui')
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNull('tanggal_keluar')
                     ->orWhereDate('tanggal_keluar', '>=', today());
             })
@@ -41,14 +54,56 @@ class RiwayatPembayaranController extends Controller
             'biaya_sewa' => (int) ($kamarAktif?->harga ?? 0),
         ];
 
+        // Batasi kolom yang diambil. bukti_data tidak diperlukan oleh halaman.
         $pembayarans = Pembayaran::query()
-            ->with(['tagihan.booking.kamar', 'booking.kamar', 'verifikator'])
-            ->where(function ($query) use ($user) {
+            ->select([
+                'id',
+                'tagihan_id',
+                'booking_id',
+                'user_id',
+                'metode_pembayaran',
+                'jumlah_bayar',
+                'tanggal_pembayaran',
+                'bukti_pembayaran',
+                'referensi_gateway',
+                'nomor_kuitansi',
+                'tanggal_kuitansi',
+                'status',
+                'diverifikasi_oleh',
+                'tanggal_verifikasi',
+                'catatan',
+            ])
+            ->with([
+                'tagihan' => function ($query): void {
+                    $query->select([
+                        'id',
+                        'booking_id',
+                        'nomor_invoice',
+                        'periode',
+                    ]);
+                },
+                'tagihan.booking' => function ($query): void {
+                    $query->select(['id', 'user_id', 'kamar_id']);
+                },
+                'tagihan.booking.kamar' => function ($query): void {
+                    $query->select(['id', 'nomor_kamar']);
+                },
+                'booking' => function ($query): void {
+                    $query->select(['id', 'user_id', 'kamar_id']);
+                },
+                'booking.kamar' => function ($query): void {
+                    $query->select(['id', 'nomor_kamar']);
+                },
+                'verifikator' => function ($query): void {
+                    $query->select(['id', 'name']);
+                },
+            ])
+            ->where(function ($query) use ($user): void {
                 $query->where('user_id', $user->id)
-                    ->orWhereHas('tagihan.booking', function ($bookingQuery) use ($user) {
+                    ->orWhereHas('tagihan.booking', function ($bookingQuery) use ($user): void {
                         $bookingQuery->where('user_id', $user->id);
                     })
-                    ->orWhereHas('booking', function ($bookingQuery) use ($user) {
+                    ->orWhereHas('booking', function ($bookingQuery) use ($user): void {
                         $bookingQuery->where('user_id', $user->id);
                     });
             })
@@ -68,11 +123,16 @@ class RiwayatPembayaranController extends Controller
             'tunai' => 'Tunai',
         ];
 
-        $transactions = $pembayarans->map(function (Pembayaran $pembayaran) use ($statusMap, $methodMap, $akunInfo) {
+        $transactions = $pembayarans->map(function (Pembayaran $pembayaran) use (
+            $statusMap,
+            $methodMap,
+            $akunInfo
+        ): array {
             $monthKey = $pembayaran->tagihan?->periode
                 ?: ($pembayaran->tanggal_pembayaran?->format('Y-m') ?? '');
 
             $periodLabel = '-';
+
             if ($monthKey && preg_match('/^\d{4}-\d{2}$/', $monthKey)) {
                 $periodLabel = Carbon::createFromFormat('Y-m', $monthKey)
                     ->locale('id')
@@ -89,7 +149,11 @@ class RiwayatPembayaranController extends Controller
 
             $rawMethod = strtolower((string) $pembayaran->metode_pembayaran);
             $methodLabel = $methodMap[$rawMethod]
-                ?? ($pembayaran->metode_pembayaran ? ucfirst($pembayaran->metode_pembayaran) : '-');
+                ?? (
+                    $pembayaran->metode_pembayaran
+                        ? ucfirst($pembayaran->metode_pembayaran)
+                        : '-'
+                );
 
             return [
                 'id' => $pembayaran->id,
@@ -109,7 +173,9 @@ class RiwayatPembayaranController extends Controller
                     ? route('pembayaran.bukti', $pembayaran)
                     : '',
                 'note' => $pembayaran->catatan ?? '',
-                'receiptNumber' => $pembayaran->status === 'disetujui' ? $pembayaran->terbitkanKuitansi() : '',
+                'receiptNumber' => $pembayaran->status === 'disetujui'
+                    ? $pembayaran->terbitkanKuitansi()
+                    : '',
                 'receiptUrl' => $pembayaran->status === 'disetujui'
                     ? route('kuitansi.show', $pembayaran)
                     : '',
@@ -123,6 +189,7 @@ class RiwayatPembayaranController extends Controller
             ];
         })->values();
 
+        // Opsi bulan tetap disediakan untuk filter JavaScript di halaman.
         $monthOptions = $transactions
             ->filter(fn (array $item) => ! empty($item['month']))
             ->unique('month')
@@ -137,4 +204,3 @@ class RiwayatPembayaranController extends Controller
         ]);
     }
 }
-

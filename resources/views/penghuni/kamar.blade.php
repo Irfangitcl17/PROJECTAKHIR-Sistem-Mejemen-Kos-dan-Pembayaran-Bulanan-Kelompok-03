@@ -1669,6 +1669,105 @@
             {{-- PRIORITAS: BOOKING MENUNGGU HARUS DITAMPILKAN AGAR BISA DIBATALKAN --}}
             @if($bookingMenunggu)
 
+                @php
+                    $kamarMenunggu = $bookingMenunggu->kamar;
+
+                    $fotoMenunggu = $kamarMenunggu?->foto
+                        ? asset('storage/' . $kamarMenunggu->foto)
+                        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+                @endphp
+
+                <div class="pending-card">
+                    <div class="pending-banner">
+                        <div class="pending-banner-icon">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div>
+                            <h3>Booking Sedang Ditinjau</h3>
+                            <p>Pengajuanmu sudah diterima dan sedang menunggu persetujuan Admin.</p>
+                        </div>
+                    </div>
+
+                    <div class="pending-content">
+                        <img
+                            src="{{ $fotoMenunggu }}"
+                            class="pending-image"
+                            alt="Foto kamar yang diajukan"
+                            loading="lazy"
+                            onerror="this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85'"
+                        >
+
+                        <div class="pending-info">
+                            <span class="status-badge status-pending">
+                                <i class="bi bi-clock"></i>
+                                Menunggu Persetujuan
+                            </span>
+
+                            <h2 style="margin-top:12px;">
+                                Kamar {{ $kamarMenunggu?->nomor_kamar ?? '-' }}
+                            </h2>
+
+                            <p>
+                                {{ $namaTipeKamar($kamarMenunggu?->tipe ?? '-') }}
+                                · Lantai {{ $kamarMenunggu?->lantai ?? 1 }}
+                                · {{ $jenisKamarMandi($kamarMenunggu?->jenis_kamar_mandi ?? '-') }}
+                            </p>
+
+                            <div class="pending-details">
+                                <div class="pending-detail">
+                                    Harga per Bulan
+                                    <strong>
+                                        {{ $formatRupiah($kamarMenunggu?->harga ?? 0) }}
+                                    </strong>
+                                </div>
+
+                                <div class="pending-detail">
+                                    Tanggal Booking
+                                    <strong>
+                                        {{ $bookingMenunggu->tanggal_booking?->locale('id')->translatedFormat('d F Y') ?? '-' }}
+                                    </strong>
+                                </div>
+
+                                <div class="pending-detail">
+                                    Rencana Masuk
+                                    <strong>
+                                        {{ $bookingMenunggu->tanggal_masuk?->locale('id')->translatedFormat('d F Y') ?? '-' }}
+                                    </strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pending-actions" style="padding:0 22px 22px;">
+                        <form
+                            action="{{ route('penghuni.kamar.booking.batalkan', $bookingMenunggu) }}"
+                            method="POST"
+                            onsubmit="return confirm('Yakin ingin membatalkan booking ini? Jika DP sudah diverifikasi, DP akan hangus sesuai kebijakan. Jika DP belum diverifikasi, pengajuan pembayarannya akan ditolak otomatis.');"
+                        >
+                            @csrf
+                            <button type="submit" class="button button-outline" style="border-color:rgba(213,143,143,.35); color:var(--danger);">
+                                <i class="bi bi-x-circle"></i>
+                                Batalkan Booking
+                            </button>
+                        </form>
+                        <p style="margin-top:10px; color:var(--muted); font-size:11px; line-height:1.6;">
+                            Pembatalan hanya tersedia selama booking masih menunggu persetujuan Admin.
+                            DP yang sudah diverifikasi akan tercatat hangus sesuai kebijakan.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="alert alert-info" style="margin-top:20px;">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <div>
+                        Kamu belum bisa mengajukan booking kamar lain selama pengajuan ini
+                        masih menunggu keputusan Admin. Silakan tunggu informasi selanjutnya.
+                    </div>
+                </div>
+
+            {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
+            @elseif($bookingAktif && $kamar)
+
                 <section class="active-hero">
                     <div class="active-hero-inner">
                         <img
@@ -1897,105 +1996,6 @@
                             </tr>
                         </tbody>
                     </table>
-                </div>
-
-            {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
-            @elseif($bookingAktif && $kamar)
-
-                @php
-                    $kamarMenunggu = $bookingMenunggu->kamar;
-
-                    $fotoMenunggu = $kamarMenunggu?->foto
-                        ? asset('storage/' . $kamarMenunggu->foto)
-                        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
-                @endphp
-
-                <div class="pending-card">
-                    <div class="pending-banner">
-                        <div class="pending-banner-icon">
-                            <i class="bi bi-hourglass-split"></i>
-                        </div>
-                        <div>
-                            <h3>Booking Sedang Ditinjau</h3>
-                            <p>Pengajuanmu sudah diterima dan sedang menunggu persetujuan Admin.</p>
-                        </div>
-                    </div>
-
-                    <div class="pending-content">
-                        <img
-                            src="{{ $fotoMenunggu }}"
-                            class="pending-image"
-                            alt="Foto kamar yang diajukan"
-                            loading="lazy"
-                            onerror="this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85'"
-                        >
-
-                        <div class="pending-info">
-                            <span class="status-badge status-pending">
-                                <i class="bi bi-clock"></i>
-                                Menunggu Persetujuan
-                            </span>
-
-                            <h2 style="margin-top:12px;">
-                                Kamar {{ $kamarMenunggu?->nomor_kamar ?? '-' }}
-                            </h2>
-
-                            <p>
-                                {{ $namaTipeKamar($kamarMenunggu?->tipe ?? '-') }}
-                                · Lantai {{ $kamarMenunggu?->lantai ?? 1 }}
-                                · {{ $jenisKamarMandi($kamarMenunggu?->jenis_kamar_mandi ?? '-') }}
-                            </p>
-
-                            <div class="pending-details">
-                                <div class="pending-detail">
-                                    Harga per Bulan
-                                    <strong>
-                                        {{ $formatRupiah($kamarMenunggu?->harga ?? 0) }}
-                                    </strong>
-                                </div>
-
-                                <div class="pending-detail">
-                                    Tanggal Booking
-                                    <strong>
-                                        {{ $bookingMenunggu->tanggal_booking?->locale('id')->translatedFormat('d F Y') ?? '-' }}
-                                    </strong>
-                                </div>
-
-                                <div class="pending-detail">
-                                    Rencana Masuk
-                                    <strong>
-                                        {{ $bookingMenunggu->tanggal_masuk?->locale('id')->translatedFormat('d F Y') ?? '-' }}
-                                    </strong>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="pending-actions" style="padding:0 22px 22px;">
-                        <form
-                            action="{{ route('penghuni.kamar.booking.batalkan', $bookingMenunggu) }}"
-                            method="POST"
-                            onsubmit="return confirm('Yakin ingin membatalkan booking ini? Jika DP sudah diverifikasi, DP akan hangus sesuai kebijakan. Jika DP belum diverifikasi, pengajuan pembayarannya akan ditolak otomatis.');"
-                        >
-                            @csrf
-                            <button type="submit" class="button button-outline" style="border-color:rgba(213,143,143,.35); color:var(--danger);">
-                                <i class="bi bi-x-circle"></i>
-                                Batalkan Booking
-                            </button>
-                        </form>
-                        <p style="margin-top:10px; color:var(--muted); font-size:11px; line-height:1.6;">
-                            Pembatalan hanya tersedia selama booking masih menunggu persetujuan Admin.
-                            DP yang sudah diverifikasi akan tercatat hangus sesuai kebijakan.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="alert alert-info" style="margin-top:20px;">
-                    <i class="bi bi-info-circle-fill"></i>
-                    <div>
-                        Kamu belum bisa mengajukan booking kamar lain selama pengajuan ini
-                        masih menunggu keputusan Admin. Silakan tunggu informasi selanjutnya.
-                    </div>
                 </div>
 
             {{-- KONDISI 3: BELUM PUNYA KAMAR DAN BELUM BOOKING --}}

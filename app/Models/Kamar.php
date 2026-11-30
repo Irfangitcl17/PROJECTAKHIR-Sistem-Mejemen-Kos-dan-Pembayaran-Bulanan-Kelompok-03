@@ -57,7 +57,17 @@ class Kamar extends Model
      */
     public function perbaruiStatusOtomatis(): void
     {
-        if (in_array($this->status, ['maintenance', 'booked_dp'], true)) {
+        if ($this->status === 'maintenance') {
+            return;
+        }
+
+        // Kamar tetap ditahan selama masih ada booking yang menunggu proses.
+        // Setelah booking dibatalkan/ditolak, status booked_dp harus dilepas.
+        $masihAdaBookingMenunggu = $this->bookings()
+            ->where('status', 'menunggu')
+            ->exists();
+
+        if ($this->status === 'booked_dp' && $masihAdaBookingMenunggu) {
             return;
         }
 

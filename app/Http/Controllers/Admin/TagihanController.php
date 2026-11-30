@@ -23,14 +23,28 @@ class TagihanController extends Controller
      */
     public function index(Request $request): View
     {
-        $semuaTagihan = Tagihan::with([
-            'booking.user',
-            'booking.kamar',
-            'contract',
-            'items',
-            'pembayarans.user',
-            'pembayarans.verifikator',
-        ])
+        $semuaTagihan = Tagihan::query()
+            ->with([
+                'booking' => function ($query): void {
+                    $query->select(['id', 'user_id', 'kamar_id']);
+                },
+                'booking.user' => function ($query): void {
+                    $query->select(['id', 'name', 'email']);
+                },
+                'booking.kamar' => function ($query): void {
+                    $query->select(['id', 'nomor_kamar']);
+                },
+                'pembayarans' => function ($query): void {
+                    $query->select([
+                        'id',
+                        'tagihan_id',
+                        'jumlah_bayar',
+                        'metode_pembayaran',
+                        'tanggal_pembayaran',
+                        'status',
+                    ]);
+                },
+            ])
             ->orderByDesc('periode')
             ->orderByDesc('id')
             ->get();
@@ -190,14 +204,28 @@ class TagihanController extends Controller
 
         // Data penghuni untuk form tambah tagihan.
         $penghuni = User::query()
+            ->select(['id', 'name', 'role'])
             ->where('role', 'penghuni')
             ->whereHas('bookings', function ($query): void {
                 $query->where('status', 'disetujui');
             })
             ->with([
                 'bookings' => function ($query): void {
-                    $query->where('status', 'disetujui')
-                        ->with('kamar')
+                    $query->select([
+                        'id',
+                        'user_id',
+                        'kamar_id',
+                        'status',
+                    ])
+                        ->where('status', 'disetujui')
+                        ->with([
+                            'kamar' => function ($kamarQuery): void {
+                                $kamarQuery->select([
+                                    'id',
+                                    'nomor_kamar',
+                                ]);
+                            },
+                        ])
                         ->orderByDesc('id');
                 },
             ])

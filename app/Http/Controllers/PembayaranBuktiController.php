@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Pembayaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,43 +12,77 @@ class PembayaranBuktiController extends Controller
     {
         $user = $request->user();
 
-        $role = strtolower((string) ($user->role ?? ''));
+        abort_unless($user, 401);
 
-        $bolehMelihat =
-            (int) $pembayaran->user_id === (int) $user->id
-            || in_array($role, ['admin', 'petugas'], true);
+        $isAdmin = method_exists($user, 'isAdmin') && $user->isAdmin();
+        $isPetugas = method_exists($user, 'isPetugas') && $user->isPetugas();
+        $isOwner = (int) $pembayaran->user_id === (int) $user->id;
 
-        abort_unless($bolehMelihat, 403);
+        abort_unless(
+            $isAdmin || $isPetugas || $isOwner,
+            403,
+            'Kamu tidak memiliki akses ke bukti pembayaran ini.'
+        );
 
-        // Bukti tersimpan dalam database (base64).
-        if (!empty($pembayaran->bukti_data)) {
-            $data = base64_decode(
-                $pembayaran->bukti_data,
-                true
-            );
+        // Bukti dalam format Base64
+        $buktiData = $pembayaran->bukti_data;
 
-            abort_if($data === false, 404);
+        if (is_string($buktiData) && $buktiData !== '') {
+            if (preg_match(
+                '/^data:(image\/(?:jpeg|png|webp|gif)|application\/pdf);base64,(.+)$/s',
+                $buktiData,
+                $matches
+            )) {
+                $decoded = base64_decode($matches[2], true);
 
-            return response($data, 200, [
-                'Content-Type' => $pembayaran->bukti_mime
-                    ?: 'application/octet-stream',
-                'Content-Disposition' => 'inline; filename="' .
-                    addslashes($pembayaran->bukti_nama ?: 'bukti-pembayaran') . '"',
-                'X-Content-Type-Options' => 'nosniff',
-            ]);
+                abort_unless($decoded !== false, 404);
+
+                return response($decoded, 200, [
+                    'Content-Type' => $matches[1],
+                    'Content-Disposition' => 'inline',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'private, no-store',
+                ]);
+            }
         }
 
-        // Bukti tersimpan di public storage.
+        // Bukti dari Storage
         $path = $pembayaran->bukti_pembayaran;
 
-        abort_if(empty($path), 404);
+        abort_unless(
+            is_string($path) && $path !== '',
+            404,
+            'Bukti pembayaran tidak ditemukan.'
+        );
 
         $disk = Storage::disk('public');
 
         abort_unless($disk->exists($path), 404);
 
-        return response()->file($disk->path($path), [
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        $mimeType = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
+            'pdf' => 'application/pdf',
+            default => 'application/octet-stream',
+        };
+
+        abort_unless(
+            str_starts_with($mimeType, 'image/')
+                || $mimeType === 'application/pdf',
+            415,
+            'Format bukti pembayaran tidak didukung.'
+        );
+
+        return response()->file(
+            $disk->path($path),
+            [
+                'Content-Type' => $mimeType,
+                'Content-Disposition' => 'inline',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ]
+        );
     }
 }

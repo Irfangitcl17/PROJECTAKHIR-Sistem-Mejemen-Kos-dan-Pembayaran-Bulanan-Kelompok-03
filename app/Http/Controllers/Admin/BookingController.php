@@ -36,7 +36,24 @@ class BookingController extends Controller
         // QUERY TABEL BOOKING
         // ==========================================
 
-        $query = Booking::with(['user', 'kamar'])
+        $query = Booking::query()
+            ->select([
+                'id',
+                'user_id',
+                'kamar_id',
+                'tanggal_booking',
+                'tanggal_masuk',
+                'tanggal_keluar',
+                'status',
+                'catatan',
+                'alasan_penolakan',
+                'created_at',
+            ])
+            ->with([
+                // Ambil hanya kolom yang digunakan pada tabel.
+                'user:id,name,email,phone',
+                'kamar:id,nomor_kamar,tipe,harga',
+            ])
             ->latest('created_at');
 
         if ($request->filled('search')) {
@@ -64,11 +81,9 @@ class BookingController extends Controller
         // STATISTIK BOOKING LANGSUNG DARI DATABASE
         // ==========================================
 
-        // Query ini tidak menggunakan filter pencarian,
-        // pagination, maupun filter status tabel.
+        // Seluruh statistik dihitung dalam satu query.
         $statistikBooking = DB::table('bookings')
             ->selectRaw('COUNT(*) AS total_booking')
-
             ->selectRaw("
                 COUNT(
                     CASE
@@ -77,7 +92,6 @@ class BookingController extends Controller
                     END
                 ) AS waiting_booking
             ")
-
             ->selectRaw("
                 COUNT(
                     CASE
@@ -86,7 +100,6 @@ class BookingController extends Controller
                     END
                 ) AS approved_booking
             ")
-
             ->selectRaw("
                 COUNT(
                     CASE
@@ -95,7 +108,6 @@ class BookingController extends Controller
                     END
                 ) AS rejected_booking
             ")
-
             ->selectRaw("
                 COUNT(
                     CASE
@@ -104,7 +116,6 @@ class BookingController extends Controller
                     END
                 ) AS cancelled_booking
             ")
-
             ->selectRaw("
                 COUNT(
                     CASE
@@ -113,29 +124,36 @@ class BookingController extends Controller
                     END
                 ) AS completed_booking
             ")
-
             ->first();
 
-        // Konversi hasil database menjadi integer.
         $totalBooking = (int) ($statistikBooking->total_booking ?? 0);
-
         $waitingBooking = (int) ($statistikBooking->waiting_booking ?? 0);
-
         $approvedBooking = (int) ($statistikBooking->approved_booking ?? 0);
-
         $rejectedBooking = (int) ($statistikBooking->rejected_booking ?? 0);
-
         $cancelledBooking = (int) ($statistikBooking->cancelled_booking ?? 0);
-
         $completedBooking = (int) ($statistikBooking->completed_booking ?? 0);
 
         // ==========================================
         // DATA KAMAR DAN PENGHUNI
         // ==========================================
 
-        $kamars = Kamar::orderBy('nomor_kamar')->get();
+        // Batasi kolom yang diperlukan untuk dropdown.
+        $kamars = Kamar::query()
+            ->select([
+                'id',
+                'nomor_kamar',
+                'tipe',
+                'harga',
+                'status',
+                'jumlah_penghuni',
+                'kapasitas',
+            ])
+            ->orderBy('nomor_kamar')
+            ->get();
 
-        $penghunis = User::where('role', 'penghuni')
+        $penghunis = User::query()
+            ->select(['id', 'name', 'email', 'phone'])
+            ->where('role', 'penghuni')
             ->orderBy('name')
             ->get();
 
@@ -163,7 +181,10 @@ class BookingController extends Controller
      */
     public function show(Booking $booking)
     {
-        $booking->load(['user', 'kamar']);
+        $booking->load([
+            'user:id,name,email,phone',
+            'kamar:id,nomor_kamar,tipe,harga',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -267,8 +288,8 @@ class BookingController extends Controller
                 ];
             }
 
-            // Booking menunggu juga diperhitungkan
-            // agar kapasitas kamar tidak berlebih.
+            // Booking menunggu juga diperhitungkan agar kapasitas
+            // kamar tidak dialokasikan melebihi batas.
             $bookingMenunggu = Booking::where('kamar_id', $kamar->id)
                 ->where('status', 'menunggu')
                 ->count();

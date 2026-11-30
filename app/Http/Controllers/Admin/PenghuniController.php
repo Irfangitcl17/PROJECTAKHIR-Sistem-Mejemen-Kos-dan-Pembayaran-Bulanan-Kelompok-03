@@ -18,50 +18,76 @@ class PenghuniController extends Controller
 {
     /**
      * Menampilkan data penghuni dan statistik.
+     *
+     * Optimasi:
+     * - Mengambil booking terbaru seluruh penghuni dalam satu query.
+     * - Menghindari N+1 query booking.
+     * - Tetap mempertahankan format data yang digunakan Blade.
      */
     public function index()
     {
-        $users = DB::table('users')
-            ->where('role', 'penghuni')
-            ->orderBy('name')
+        $bookingTerbaru = DB::table('bookings')
+            ->select(
+                'user_id',
+                DB::raw('MAX(id) as latest_booking_id')
+            )
+            ->groupBy('user_id');
+
+        $users = DB::table('users as u')
+            ->leftJoinSub(
+                $bookingTerbaru,
+                'latest_bookings',
+                function ($join) {
+                    $join->on('latest_bookings.user_id', '=', 'u.id');
+                }
+            )
+            ->leftJoin(
+                'bookings as b',
+                'b.id',
+                '=',
+                'latest_bookings.latest_booking_id'
+            )
+            ->leftJoin('kamars as k', 'k.id', '=', 'b.kamar_id')
+            ->where('u.role', 'penghuni')
+            ->orderBy('u.name')
+            ->select([
+                'u.id',
+                'u.name',
+                'u.email',
+                'u.phone',
+                'b.id as booking_id',
+                'b.tanggal_masuk',
+                'b.tanggal_keluar',
+                'b.alasan_keluar',
+                'b.status as booking_status',
+                'k.nomor_kamar',
+                'k.tipe as tipe_kamar',
+            ])
             ->get();
 
         $penghuni = $users->map(function ($user) {
-            $booking = DB::table('bookings')
-                ->leftJoin('kamars', 'bookings.kamar_id', '=', 'kamars.id')
-                ->where('bookings.user_id', $user->id)
-                ->orderByDesc('bookings.id')
-                ->select(
-                    'bookings.id',
-                    'bookings.tanggal_masuk',
-                    'bookings.tanggal_keluar',
-                    'bookings.alasan_keluar',
-                    'bookings.status',
-                    'kamars.nomor_kamar',
-                    'kamars.tipe'
-                )
-                ->first();
-
-            $statusAktif = $booking && $booking->status === 'disetujui';
+            $statusAktif = $user->booking_status === 'disetujui';
 
             return (object) [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
-                'nomor_kamar' => $booking->nomor_kamar ?? '-',
-                'tipe_kamar' => $booking->tipe ?? '-',
-                'tanggal_masuk' => $booking->tanggal_masuk ?? null,
-                'tanggal_keluar' => $booking->tanggal_keluar ?? null,
-                'alasan_keluar' => $booking->alasan_keluar ?? null,
-                'booking_id' => $booking->id ?? null,
-                'booking_status' => $booking->status ?? null,
+                'nomor_kamar' => $user->nomor_kamar ?? '-',
+                'tipe_kamar' => $user->tipe_kamar ?? '-',
+                'tanggal_masuk' => $user->tanggal_masuk,
+                'tanggal_keluar' => $user->tanggal_keluar,
+                'alasan_keluar' => $user->alasan_keluar,
+                'booking_id' => $user->booking_id,
+                'booking_status' => $user->booking_status,
                 'status' => $statusAktif ? 'aktif' : 'nonaktif',
                 'status_label' => $statusAktif
                     ? 'Aktif'
-                    : ($booking?->status === 'selesai'
+                    : ($user->booking_status === 'selesai'
                         ? 'Selesai / Keluar'
-                        : ($booking ? 'Nonaktif' : 'Belum memiliki booking')),
+                        : ($user->booking_id
+                            ? 'Nonaktif'
+                            : 'Belum memiliki booking')),
             ];
         });
 
@@ -329,7 +355,7 @@ class PenghuniController extends Controller
             ->where('role', 'penghuni')
             ->first();
 
-        if (! $user) {
+        if (!$user) {
             abort(404, 'Data penghuni tidak ditemukan.');
         }
 
@@ -350,7 +376,7 @@ class PenghuniController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (! $booking) {
+            if (!$booking) {
                 return [
                     'ok' => false,
                     'message' => 'Penghuni ini tidak memiliki kontrak hunian aktif untuk di-check-out.',
@@ -373,9 +399,10 @@ class PenghuniController extends Controller
                 ];
             }
 
-            $alasan = isset($validated['alasan_keluar']) && trim((string) $validated['alasan_keluar']) !== ''
-                ? trim((string) $validated['alasan_keluar'])
-                : null;
+            $alasan = isset($validated['alasan_keluar'])
+                && trim((string) $validated['alasan_keluar']) !== ''
+                    ? trim((string) $validated['alasan_keluar'])
+                    : null;
 
             $booking->update([
                 'status' => 'selesai',
@@ -393,7 +420,9 @@ class PenghuniController extends Controller
 
             TenantProfile::query()
                 ->where('user_id', $id)
-                ->update(['status_penghuni' => 'keluar']);
+                ->update([
+                    'status_penghuni' => 'keluar',
+                ]);
 
             $kamar = Kamar::query()
                 ->whereKey($booking->kamar_id)
@@ -410,7 +439,11 @@ class PenghuniController extends Controller
                     'jumlah_penghuni' => $penghuniAktifDiKamar,
                     'status' => $kamar->status === 'maintenance'
                         ? 'maintenance'
-                        : ($penghuniAktifDiKamar >= $kamar->kapasitas ? 'terisi' : 'tersedia'),
+                        : (
+                            $penghuniAktifDiKamar >= $kamar->kapasitas
+                                ? 'terisi'
+                                : 'tersedia'
+                        ),
                 ]);
             }
 
@@ -422,7 +455,10 @@ class PenghuniController extends Controller
 
         return redirect()
             ->route('admin.penghuni.index')
-            ->with($hasil['ok'] ? 'success' : 'error', $hasil['message']);
+            ->with(
+                $hasil['ok'] ? 'success' : 'error',
+                $hasil['message']
+            );
     }
 
     /**
@@ -446,7 +482,10 @@ class PenghuniController extends Controller
         if ($memilikiBooking) {
             return redirect()
                 ->route('admin.penghuni.index')
-                ->with('error', 'Akun tidak dapat dihapus karena memiliki riwayat booking. Riwayat penghuni harus tetap tersimpan.');
+                ->with(
+                    'error',
+                    'Akun tidak dapat dihapus karena memiliki riwayat booking. Riwayat penghuni harus tetap tersimpan.'
+                );
         }
 
         DB::table('users')

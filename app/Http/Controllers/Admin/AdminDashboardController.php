@@ -11,16 +11,30 @@ class AdminDashboardController extends Controller
 {
     public function index()
     {
-        $sekarang = Carbon::now();
-        $hariIni = $sekarang->copy()->startOfDay();
+        $hariIni = Carbon::today();
 
         // ==========================================
-        // STATISTIK UTAMA
+        // STATISTIK KAMAR
         // ==========================================
 
-        $totalKamar = DB::table('kamars')->count();
+        // Mengambil seluruh jumlah kamar berdasarkan status
+        // dalam satu query, bukan tiga query terpisah.
+        $statistikKamar = DB::table('kamars')
+            ->select('status')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
-        // Menghitung booking aktif pada kamar yang sedang terisi.
+        $totalKamar = (int) $statistikKamar->sum();
+
+        $kamarTerisi = (int) ($statistikKamar['terisi'] ?? 0);
+        $kamarTersedia = (int) ($statistikKamar['tersedia'] ?? 0);
+        $kamarMaintenance = (int) ($statistikKamar['maintenance'] ?? 0);
+
+        // ==========================================
+        // TOTAL PENGHUNI AKTIF
+        // ==========================================
+
         $totalPenghuni = DB::table('bookings as b')
             ->join('kamars as k', 'k.id', '=', 'b.kamar_id')
             ->where('b.status', 'disetujui')
@@ -30,11 +44,13 @@ class AdminDashboardController extends Controller
                 $query->whereNull('b.tanggal_keluar')
                     ->orWhereDate('b.tanggal_keluar', '>=', $hariIni);
             })
-            ->distinct()
             ->count('b.id');
 
-        // Mengambil data tagihan beserta status aktualnya.
-        $dataTagihan = $this->ambilDataTagihan($hariIni);
+        // ==========================================
+        // DATA TAGIHAN
+        // ==========================================
+
+        $dataTagihan = $this->ambilDataTagihan();
 
         $totalTagihan = $dataTagihan->count();
 
@@ -42,33 +58,25 @@ class AdminDashboardController extends Controller
             ->where('status_tampilan', '!=', 'lunas')
             ->count();
 
-        $totalPembayaranDiterima = DB::table('pembayarans')
+        // ==========================================
+        // STATISTIK PEMBAYARAN
+        // ==========================================
+
+        // Jumlah pembayaran disetujui dan total pendapatan
+        // dihitung sekaligus dalam satu query.
+        $statistikPembayaran = DB::table('pembayarans')
             ->where('status', 'disetujui')
-            ->count();
+            ->selectRaw('COUNT(*) as total_pembayaran')
+            ->selectRaw('COALESCE(SUM(jumlah_bayar), 0) as total_pendapatan')
+            ->first();
 
-        // ==========================================
-        // RINGKASAN STATUS KAMAR
-        // ==========================================
+        $totalPembayaranDiterima = (int) (
+            $statistikPembayaran->total_pembayaran ?? 0
+        );
 
-        $kamarTerisi = DB::table('kamars')
-            ->where('status', 'terisi')
-            ->count();
-
-        $kamarTersedia = DB::table('kamars')
-            ->where('status', 'tersedia')
-            ->count();
-
-        $kamarMaintenance = DB::table('kamars')
-            ->where('status', 'maintenance')
-            ->count();
-
-        // ==========================================
-        // TOTAL PENDAPATAN
-        // ==========================================
-
-        $totalPendapatan = DB::table('pembayarans')
-            ->where('status', 'disetujui')
-            ->sum('jumlah_bayar');
+        $totalPendapatan = (float) (
+            $statistikPembayaran->total_pendapatan ?? 0
+        );
 
         // ==========================================
         // PEMBAYARAN TERBARU
@@ -152,60 +160,16 @@ class AdminDashboardController extends Controller
             ->values();
 
         // ==========================================
-        // DATA GRAFIK 6 DAN 12 BULAN
+        // DATA GRAFIK
         // ==========================================
 
-        $tanggalAwalGrafik = $sekarang->copy()
-            ->startOfMonth()
-            ->subMonths(11);
-
-        // Menyesuaikan fungsi tanggal dengan database.
-        $driverDatabase = DB::connection()->getDriverName();
-
-        if ($driverDatabase === 'pgsql') {
-            $ekspresiTahun = 'EXTRACT(YEAR FROM tanggal_pembayaran)::int';
-            $ekspresiBulan = 'EXTRACT(MONTH FROM tanggal_pembayaran)::int';
-        } else {
-            $ekspresiTahun = 'YEAR(tanggal_pembayaran)';
-            $ekspresiBulan = 'MONTH(tanggal_pembayaran)';
-        }
-
-        // Satu query untuk mengambil pembayaran per bulan.
-        $pembayaranPerBulan = DB::table('pembayarans')
-            ->selectRaw(
-                "{$ekspresiTahun} as tahun, {$ekspresiBulan} as bulan, COUNT(*) as total"
-            )
-            ->where('status', 'disetujui')
-            ->where('tanggal_pembayaran', '>=', $tanggalAwalGrafik)
-            ->where('tanggal_pembayaran', '<=', $sekarang->copy()->endOfMonth())
-            ->groupByRaw("{$ekspresiTahun}, {$ekspresiBulan}")
-            ->get()
-            ->mapWithKeys(function ($item) {
-                $key = sprintf(
-                    '%04d-%02d',
-                    $item->tahun,
-                    $item->bulan
-                );
-
-                return [$key => (int) $item->total];
-            });
-
-        $chart6Bulan = $this->buatDataGrafik(
-            6,
-            $dataTagihan,
-            $pembayaranPerBulan,
-            $sekarang
-        );
-
-        $chart12Bulan = $this->buatDataGrafik(
-            12,
-            $dataTagihan,
-            $pembayaranPerBulan,
-            $sekarang
-        );
+        // Data pembayaran bulanan diambil sekaligus.
+        // Tidak lagi menjalankan query berulang untuk setiap bulan.
+        $chart6Bulan = $this->buatDataGrafik(6, $dataTagihan);
+        $chart12Bulan = $this->buatDataGrafik(12, $dataTagihan);
 
         // ==========================================
-        // KIRIM DATA KE DASHBOARD
+        // TAMPILKAN DASHBOARD
         // ==========================================
 
         return view('admin.dashboard', compact(
@@ -226,9 +190,10 @@ class AdminDashboardController extends Controller
     }
 
     /**
-     * Mengambil seluruh tagihan beserta total pembayaran.
+     * Mengambil tagihan beserta total pembayaran yang disetujui
+     * dan jumlah pembayaran yang menunggu verifikasi.
      */
-    private function ambilDataTagihan(Carbon $hariIni): Collection
+    private function ambilDataTagihan(): Collection
     {
         $pembayaranDisetujui = DB::table('pembayarans')
             ->select('tagihan_id')
@@ -260,10 +225,9 @@ class AdminDashboardController extends Controller
             ->selectRaw('COALESCE(pd.total_terbayar, 0) as total_terbayar')
             ->selectRaw('COALESCE(pm.jumlah_menunggu, 0) as jumlah_menunggu')
             ->get()
-            ->map(function ($tagihan) use ($hariIni) {
+            ->map(function ($tagihan) {
                 $tagihan->status_tampilan = $this->tentukanStatusTagihan(
-                    $tagihan,
-                    $hariIni
+                    $tagihan
                 );
 
                 return $tagihan;
@@ -272,11 +236,16 @@ class AdminDashboardController extends Controller
 
     /**
      * Menentukan status tagihan berdasarkan pembayaran sebenarnya.
+     *
+     * Urutan:
+     * 1. Lunas
+     * 2. Menunggu verifikasi
+     * 3. Terlambat
+     * 4. Dibayar sebagian
+     * 5. Belum dibayar
      */
-    private function tentukanStatusTagihan(
-        object $tagihan,
-        Carbon $hariIni
-    ): string {
+    private function tentukanStatusTagihan(object $tagihan): string
+    {
         $totalKewajiban = (int) $tagihan->jumlah + (int) $tagihan->denda;
         $totalTerbayar = (int) $tagihan->total_terbayar;
 
@@ -298,7 +267,7 @@ class AdminDashboardController extends Controller
             !empty($tagihan->tanggal_jatuh_tempo) &&
             Carbon::parse($tagihan->tanggal_jatuh_tempo)
                 ->startOfDay()
-                ->lt($hariIni)
+                ->lt(Carbon::today())
         ) {
             return 'terlambat';
         }
@@ -315,42 +284,77 @@ class AdminDashboardController extends Controller
      */
     private function buatDataGrafik(
         int $jumlahBulan,
-        Collection $dataTagihan,
-        Collection $pembayaranPerBulan,
-        Carbon $sekarang
+        Collection $dataTagihan
     ): array {
         $labels = [];
         $pembayaranLunas = [];
         $tagihanBelumLunas = [];
 
-        $tanggalAwal = $sekarang->copy()
+        $tanggalAwal = Carbon::now()
             ->startOfMonth()
             ->subMonths($jumlahBulan - 1);
 
+        $tanggalAkhir = Carbon::now()->endOfMonth();
+
+        // Siapkan label bulan dan nilai awal grafik.
+        $bulanGrafik = [];
+
         for ($i = 0; $i < $jumlahBulan; $i++) {
             $tanggal = $tanggalAwal->copy()->addMonths($i);
+            $key = $tanggal->format('Y-m');
 
             $labels[] = $tanggal->format('m/Y');
+            $pembayaranLunas[] = 0;
+            $tagihanBelumLunas[] = 0;
 
-            $keyBulan = $tanggal->format('Y-m');
+            $bulanGrafik[$key] = $i;
+        }
 
-            $pembayaranLunas[] = $pembayaranPerBulan->get($keyBulan, 0);
+        // Satu query untuk seluruh pembayaran pada rentang grafik.
+        $dataPembayaranBulanan = DB::table('pembayarans')
+            ->where('status', 'disetujui')
+            ->whereNotNull('tanggal_pembayaran')
+            ->whereBetween('tanggal_pembayaran', [
+                $tanggalAwal->toDateString(),
+                $tanggalAkhir->toDateString(),
+            ])
+            ->selectRaw('YEAR(tanggal_pembayaran) as tahun')
+            ->selectRaw('MONTH(tanggal_pembayaran) as bulan')
+            ->selectRaw('COUNT(*) as total')
+            ->groupByRaw(
+                'YEAR(tanggal_pembayaran), MONTH(tanggal_pembayaran)'
+            )
+            ->get();
 
-            $tagihanBelumLunas[] = $dataTagihan
-                ->filter(function ($tagihan) use ($tanggal) {
-                    if (
-                        empty($tagihan->tanggal_terbit) ||
-                        $tagihan->status_tampilan === 'lunas'
-                    ) {
-                        return false;
-                    }
+        foreach ($dataPembayaranBulanan as $item) {
+            $key = sprintf(
+                '%04d-%02d',
+                $item->tahun,
+                $item->bulan
+            );
 
-                    $tanggalTerbit = Carbon::parse($tagihan->tanggal_terbit);
+            if (isset($bulanGrafik[$key])) {
+                $index = $bulanGrafik[$key];
+                $pembayaranLunas[$index] = (int) $item->total;
+            }
+        }
 
-                    return $tanggalTerbit->year === $tanggal->year
-                        && $tanggalTerbit->month === $tanggal->month;
-                })
-                ->count();
+        // Hitung tagihan belum lunas di memori, tanpa query tambahan.
+        foreach ($dataTagihan as $tagihan) {
+            if (
+                empty($tagihan->tanggal_terbit) ||
+                $tagihan->status_tampilan === 'lunas'
+            ) {
+                continue;
+            }
+
+            $tanggalTerbit = Carbon::parse($tagihan->tanggal_terbit);
+            $key = $tanggalTerbit->format('Y-m');
+
+            if (isset($bulanGrafik[$key])) {
+                $index = $bulanGrafik[$key];
+                $tagihanBelumLunas[$index]++;
+            }
         }
 
         return [

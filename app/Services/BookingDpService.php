@@ -212,6 +212,20 @@ class BookingDpService
                 ];
             }
 
+            $dpTerverifikasi = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'disetujui')
+                ->exists();
+
+            if (! $dpTerverifikasi) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'message' => 'Check-in belum dapat diproses karena pembayaran DP belum diverifikasi dan disetujui Admin.',
+                ];
+            }
+
             $tagihan = Tagihan::query()
                 ->where('booking_id', $booking->id)
                 ->latest('id')
@@ -300,10 +314,36 @@ class BookingDpService
                 ->lockForUpdate()
                 ->first();
 
+            $dpHangus = 0;
+
             if ($booking) {
+                $pembayaranDp = Pembayaran::query()
+                    ->where('booking_id', $booking->id)
+                    ->where('jenis_pembayaran', 'dp_booking')
+                    ->lockForUpdate()
+                    ->get();
+
+                // DP yang sudah disetujui mengikuti kebijakan hangus.
+                $dpHangus = (int) $pembayaranDp
+                    ->where('status', 'disetujui')
+                    ->sum('jumlah_bayar');
+
+                // DP yang belum diverifikasi ditolak otomatis dan tidak dihitung hangus.
+                foreach ($pembayaranDp->where('status', 'menunggu_verifikasi') as $pembayaran) {
+                    $pembayaran->update([
+                        'status' => 'ditolak',
+                        'tanggal_verifikasi' => now(),
+                        'catatan' => 'Pengajuan DP ditolak otomatis karena booking dibatalkan oleh Admin.',
+                    ]);
+                }
+
                 $booking->update([
                     'status' => 'dibatalkan',
-                    'alasan_penolakan' => $alasan ? trim($alasan) : ('Booking DP dibatalkan oleh ' . $admin->name),
+                    'dp_hangus' => $dpHangus,
+                    'dibatalkan_at' => now(),
+                    'alasan_penolakan' => $alasan
+                        ? trim($alasan)
+                        : ('Booking DP dibatalkan oleh ' . $admin->name),
                 ]);
 
                 Tagihan::query()
@@ -312,14 +352,15 @@ class BookingDpService
                     ->update(['status' => 'dibatalkan']);
             }
 
-            $lockedKamar->update([
-                'status' => 'tersedia',
-            ]);
+            // Perbarui status berdasarkan kapasitas dan booking lain yang masih menunggu.
+            $lockedKamar->perbaruiStatusOtomatis();
 
             return [
                 'ok' => true,
                 'status' => 200,
-                'message' => 'Booking DP berhasil dibatalkan. Kamar ' . $lockedKamar->nomor_kamar . ' kembali berstatus Tersedia.',
+                'message' => 'Booking DP berhasil dibatalkan. DP terverifikasi yang hangus: Rp '
+                    . number_format($dpHangus, 0, ',', '.')
+                    . '. Status kamar telah diperbarui.',
                 'kamar' => $lockedKamar->fresh('facilities'),
                 'booking' => $booking?->fresh(),
             ];

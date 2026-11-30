@@ -914,6 +914,28 @@
                 right: 12px;
                 bottom: 12px;
             }
+
+            .payment-pagination {
+                display: flex;
+                justify-content: flex-end;
+                padding: 18px 0;
+                overflow-x: auto;
+            }
+
+            .payment-pagination nav {
+                display: flex;
+                justify-content: flex-end;
+            }
+
+            .payment-pagination svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .payment-pagination a,
+            .payment-pagination span {
+                color: var(--text);
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1099,8 +1121,17 @@
             </div>
 
             <div class="table-footer">
-                <span id="tableInfo">Menampilkan 0 transaksi</span>
+                <span id="tableInfo">
+                    Menampilkan {{ $payments->firstItem() ?? 0 }}
+                    sampai {{ $payments->lastItem() ?? 0 }}
+                    dari {{ $payments->total() }} transaksi
+                </span>
+
                 <span>Data pembayaran KosHaven</span>
+            </div>
+
+            <div class="payment-pagination">
+                {{ $payments->links() }}
             </div>
         </section>
     </main>
@@ -1209,7 +1240,8 @@
             const reasonInput = $('#rejectionReason');
             const reasonError = $('#reasonError');
 
-            let payments = @json($payments ?? []);
+            let payments = @json($payments->items() ?? []);
+            const paymentStats = @json($paymentStats ?? []);
             let selectedPaymentId = null;
             let toastTimeout = null;
 
@@ -1258,16 +1290,10 @@
             }
 
             function renderStats() {
-                $('#totalPayments').textContent = payments.length;
-
-                $('#pendingPayments').textContent =
-                    payments.filter(item => item.status === 'Menunggu').length;
-
-                $('#approvedPayments').textContent =
-                    payments.filter(item => item.status === 'Disetujui').length;
-
-                $('#rejectedPayments').textContent =
-                    payments.filter(item => item.status === 'Ditolak').length;
+                $('#totalPayments').textContent = paymentStats.total ?? 0;
+                $('#pendingPayments').textContent = paymentStats.pending ?? 0;
+                $('#approvedPayments').textContent = paymentStats.approved ?? 0;
+                $('#rejectedPayments').textContent = paymentStats.rejected ?? 0;
             }
 
             function renderTable() {
