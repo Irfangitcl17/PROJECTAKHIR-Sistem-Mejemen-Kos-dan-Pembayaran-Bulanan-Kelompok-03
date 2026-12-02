@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Kamar;
 use App\Models\Tagihan;
+use App\Models\Pembayaran;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,10 +34,6 @@ class BookingController extends Controller
             ],
         ]);
 
-        // ==========================================
-        // QUERY TABEL BOOKING
-        // ==========================================
-
         $query = Booking::query()
             ->select([
                 'id',
@@ -44,15 +42,16 @@ class BookingController extends Controller
                 'tanggal_booking',
                 'tanggal_masuk',
                 'tanggal_keluar',
+                'nominal_dp',
                 'status',
                 'catatan',
                 'alasan_penolakan',
                 'created_at',
             ])
             ->with([
-                // Ambil hanya kolom yang digunakan pada tabel.
-                'user:id,name,email,phone',
-                'kamar:id,nomor_kamar,tipe,harga',
+                'user',
+                'kamar',
+                'pembayarans:id,booking_id,jenis_pembayaran,jumlah_bayar,status,metode_pembayaran,tanggal_pembayaran',
             ])
             ->latest('created_at');
 
@@ -77,52 +76,27 @@ class BookingController extends Controller
             $query->where('status', $request->input('status'));
         }
 
-        // ==========================================
-        // STATISTIK BOOKING LANGSUNG DARI DATABASE
-        // ==========================================
-
-        // Seluruh statistik dihitung dalam satu query.
         $statistikBooking = DB::table('bookings')
             ->selectRaw('COUNT(*) AS total_booking')
             ->selectRaw("
-                COUNT(
-                    CASE
-                        WHEN LOWER(TRIM(COALESCE(status, ''))) = 'menunggu'
-                        THEN 1
-                    END
-                ) AS waiting_booking
+                COUNT(CASE WHEN status = 'menunggu' THEN 1 END)
+                AS waiting_booking
             ")
             ->selectRaw("
-                COUNT(
-                    CASE
-                        WHEN LOWER(TRIM(COALESCE(status, ''))) = 'disetujui'
-                        THEN 1
-                    END
-                ) AS approved_booking
+                COUNT(CASE WHEN status = 'disetujui' THEN 1 END)
+                AS approved_booking
             ")
             ->selectRaw("
-                COUNT(
-                    CASE
-                        WHEN LOWER(TRIM(COALESCE(status, ''))) = 'ditolak'
-                        THEN 1
-                    END
-                ) AS rejected_booking
+                COUNT(CASE WHEN status = 'ditolak' THEN 1 END)
+                AS rejected_booking
             ")
             ->selectRaw("
-                COUNT(
-                    CASE
-                        WHEN LOWER(TRIM(COALESCE(status, ''))) = 'dibatalkan'
-                        THEN 1
-                    END
-                ) AS cancelled_booking
+                COUNT(CASE WHEN status = 'dibatalkan' THEN 1 END)
+                AS cancelled_booking
             ")
             ->selectRaw("
-                COUNT(
-                    CASE
-                        WHEN LOWER(TRIM(COALESCE(status, ''))) = 'selesai'
-                        THEN 1
-                    END
-                ) AS completed_booking
+                COUNT(CASE WHEN status = 'selesai' THEN 1 END)
+                AS completed_booking
             ")
             ->first();
 
@@ -133,11 +107,6 @@ class BookingController extends Controller
         $cancelledBooking = (int) ($statistikBooking->cancelled_booking ?? 0);
         $completedBooking = (int) ($statistikBooking->completed_booking ?? 0);
 
-        // ==========================================
-        // DATA KAMAR DAN PENGHUNI
-        // ==========================================
-
-        // Batasi kolom yang diperlukan untuk dropdown.
         $kamars = Kamar::query()
             ->select([
                 'id',
@@ -153,13 +122,9 @@ class BookingController extends Controller
 
         $penghunis = User::query()
             ->select(['id', 'name', 'email', 'phone'])
-            ->where('role', 'penghuni')
+            ->where('role', 'user')
             ->orderBy('name')
             ->get();
-
-        // ==========================================
-        // DATA TABEL BOOKING
-        // ==========================================
 
         $bookings = $query->paginate(10)->withQueryString();
 
@@ -177,14 +142,20 @@ class BookingController extends Controller
     }
 
     /**
-     * Menampilkan detail booking dalam bentuk JSON.
+     * Menampilkan detail booking.
      */
     public function show(Booking $booking)
     {
         $booking->load([
             'user:id,name,email,phone',
             'kamar:id,nomor_kamar,tipe,harga',
+            'pembayarans',
         ]);
+
+        $dp = $booking->pembayarans
+            ->where('jenis_pembayaran', 'dp_booking')
+            ->sortByDesc('created_at')
+            ->first();
 
         return response()->json([
             'success' => true,
@@ -201,6 +172,10 @@ class BookingController extends Controller
                 'tanggal_booking' => $booking->tanggal_booking?->format('Y-m-d'),
                 'tanggal_masuk' => $booking->tanggal_masuk?->format('Y-m-d'),
                 'tanggal_keluar' => $booking->tanggal_keluar?->format('Y-m-d'),
+                'nominal_dp' => $booking->nominal_dp,
+                'dp_status' => $dp?->status,
+                'dp_metode' => $dp?->metode_pembayaran,
+                'dp_tanggal' => $dp?->tanggal_pembayaran?->format('Y-m-d'),
                 'status' => $booking->status,
                 'catatan' => $booking->catatan,
                 'alasan_penolakan' => $booking->alasan_penolakan,
@@ -210,7 +185,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Menambahkan booking baru.
+     * Membuat booking sekaligus mencatat DP.
      */
     public function store(Request $request)
     {
@@ -218,7 +193,7 @@ class BookingController extends Controller
             'user_id' => [
                 'required',
                 'integer',
-                Rule::exists('users', 'id')->where('role', 'penghuni'),
+                Rule::exists('users', 'id')->where('role', 'user'),
             ],
             'kamar_id' => [
                 'required',
@@ -235,6 +210,20 @@ class BookingController extends Controller
                 'date',
                 'after_or_equal:tanggal_booking',
             ],
+            'nominal_dp' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+            'tanggal_bayar_dp' => [
+                'required',
+                'date',
+                'before_or_equal:today',
+            ],
+            'metode_pembayaran' => [
+                'required',
+                Rule::in(['transfer', 'tunai', 'qris']),
+            ],
             'catatan' => [
                 'nullable',
                 'string',
@@ -244,29 +233,36 @@ class BookingController extends Controller
             'user_id.required' => 'Penghuni wajib dipilih.',
             'user_id.exists' => 'Akun penghuni tidak valid.',
             'kamar_id.required' => 'Kamar wajib dipilih.',
-            'kamar_id.exists' => 'Kamar yang dipilih tidak ditemukan.',
+            'kamar_id.exists' => 'Kamar tidak ditemukan.',
             'tanggal_booking.required' => 'Tanggal booking wajib diisi.',
             'tanggal_booking.before_or_equal' => 'Tanggal booking tidak boleh di masa depan.',
             'tanggal_masuk.required' => 'Tanggal masuk wajib diisi.',
             'tanggal_masuk.after_or_equal' => 'Tanggal masuk tidak boleh sebelum tanggal booking.',
+            'nominal_dp.required' => 'Nominal DP wajib diisi.',
+            'nominal_dp.integer' => 'Nominal DP harus berupa angka.',
+            'nominal_dp.min' => 'Nominal DP harus lebih dari nol.',
+            'tanggal_bayar_dp.required' => 'Tanggal pembayaran DP wajib diisi.',
+            'tanggal_bayar_dp.before_or_equal' => 'Tanggal pembayaran tidak boleh di masa depan.',
+            'metode_pembayaran.required' => 'Metode pembayaran wajib dipilih.',
+            'metode_pembayaran.in' => 'Metode pembayaran tidak valid.',
             'catatan.max' => 'Catatan maksimal 500 karakter.',
         ]);
 
         $result = DB::transaction(function () use ($validated) {
-            $user = User::where('role', 'penghuni')
+            $user = User::where('role', 'user')
                 ->whereKey($validated['user_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Satu penghuni hanya boleh memiliki satu booking aktif.
             $bookingAktif = Booking::where('user_id', $user->id)
                 ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
                 ->exists();
 
             if ($bookingAktif) {
                 return [
                     'success' => false,
-                    'message' => 'Penghuni tersebut masih memiliki booking aktif.',
+                    'message' => 'Penghuni masih memiliki booking aktif.',
                 ];
             }
 
@@ -277,7 +273,7 @@ class BookingController extends Controller
             if ($kamar->status === 'maintenance') {
                 return [
                     'success' => false,
-                    'message' => 'Kamar sedang dalam perbaikan dan tidak dapat dipesan.',
+                    'message' => 'Kamar sedang dalam perbaikan.',
                 ];
             }
 
@@ -288,35 +284,114 @@ class BookingController extends Controller
                 ];
             }
 
-            // Booking menunggu juga diperhitungkan agar kapasitas
-            // kamar tidak dialokasikan melebihi batas.
-            $bookingMenunggu = Booking::where('kamar_id', $kamar->id)
-                ->where('status', 'menunggu')
+            $bookingAktifKamar = Booking::where('kamar_id', $kamar->id)
+                ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
                 ->count();
 
             $sisaKapasitas = $kamar->kapasitas
                 - $kamar->jumlah_penghuni
-                - $bookingMenunggu;
+                - $bookingAktifKamar;
 
             if ($sisaKapasitas <= 0) {
                 return [
                     'success' => false,
-                    'message' => 'Sisa kapasitas kamar sudah dialokasikan untuk booking lain.',
+                    'message' => 'Sisa kapasitas kamar sudah dialokasikan.',
                 ];
             }
 
-            Booking::create([
+            /*
+             * Samakan perhitungan DP dengan
+             * KosBusinessService::hitungDanSiapkanDp().
+             *
+             * Service menggunakan round() untuk persentase.
+             * Jika dp_tipe bukan "persentase", dp_nilai dianggap
+             * nominal rupiah.
+             */
+            $dpTipe = Setting::getVal('dp_tipe', 'persentase');
+            $dpNilai = max(0, (int) Setting::getVal('dp_nilai', 30));
+
+            $dpWajib = $dpTipe === 'persentase'
+                ? (int) round(($dpNilai / 100) * (int) $kamar->harga)
+                : $dpNilai;
+
+            if ($dpWajib <= 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Pengaturan DP tidak valid. Periksa pengaturan DP terlebih dahulu.',
+                ];
+            }
+
+            if ($dpWajib > (int) $kamar->harga) {
+                return [
+                    'success' => false,
+                    'message' => 'Nominal DP pada pengaturan tidak boleh melebihi harga sewa kamar.',
+                ];
+            }
+
+            if ((int) $validated['nominal_dp'] !== $dpWajib) {
+                return [
+                    'success' => false,
+                    'message' => 'Nominal DP harus Rp'
+                        . number_format($dpWajib, 0, ',', '.')
+                        . ' sesuai pengaturan DP kos.',
+                ];
+            }
+
+            if ($validated['nominal_dp'] > $kamar->harga) {
+                return [
+                    'success' => false,
+                    'message' => 'Nominal DP tidak boleh melebihi harga sewa kamar.',
+                ];
+            }
+
+            $booking = Booking::create([
                 'user_id' => $user->id,
                 'kamar_id' => $kamar->id,
                 'tanggal_booking' => $validated['tanggal_booking'],
                 'tanggal_masuk' => $validated['tanggal_masuk'],
+                'nominal_dp' => $validated['nominal_dp'],
                 'status' => 'menunggu',
                 'catatan' => $validated['catatan'] ?? null,
             ]);
 
+            $tagihan = Tagihan::create([
+                'booking_id' => $booking->id,
+                'periode' => \Carbon\Carbon::parse(
+                    $validated['tanggal_masuk']
+                )->format('Y-m'),
+                'jumlah' => $kamar->harga,
+                'denda' => 0,
+                'tanggal_terbit' => today(),
+                'tanggal_jatuh_tempo' => today()->addDays(7),
+                'status' => 'menunggu_verifikasi',
+                'keterangan' => 'Tagihan sewa awal booking. DP dicatat secara terpisah.',
+            ]);
+
+            Pembayaran::create([
+                'tagihan_id' => $tagihan->id,
+                'booking_id' => $booking->id,
+                'jenis_pembayaran' => 'dp_booking',
+                'user_id' => $user->id,
+                'metode_pembayaran' => $validated['metode_pembayaran'],
+                'jumlah_bayar' => $validated['nominal_dp'],
+                'tanggal_pembayaran' => $validated['tanggal_bayar_dp'],
+                'status' => 'menunggu_verifikasi',
+                'diverifikasi_oleh' => null,
+                'tanggal_verifikasi' => null,
+                'catatan' => 'DP booking dibuat oleh Owner/Petugas. Menunggu verifikasi.',
+            ]);
+
+            // Tandai kamar sebagai booking DP tanpa menambah penghuni.
+            if ((int) $kamar->jumlah_penghuni === 0) {
+                $kamar->update([
+                    'status' => 'booked_dp',
+                ]);
+            }
+
             return [
                 'success' => true,
-                'message' => 'Booking berhasil ditambahkan.',
+                'message' => 'Booking dan pencatatan DP berhasil dibuat. DP menunggu verifikasi.',
             ];
         }, 3);
 
@@ -329,7 +404,7 @@ class BookingController extends Controller
     }
 
     /**
-     * Menyetujui booking.
+     * Menyetujui booking hanya setelah DP diverifikasi.
      */
     public function approve(Booking $booking)
     {
@@ -345,19 +420,32 @@ class BookingController extends Controller
                 ];
             }
 
+            $dpTerverifikasi = Pembayaran::where('booking_id', $data->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'disetujui')
+                ->exists();
+
+            if (!$dpTerverifikasi) {
+                return [
+                    'success' => false,
+                    'message' => 'Booking belum dapat disetujui karena pembayaran DP belum diverifikasi.',
+                ];
+            }
+
             $user = User::whereKey($data->user_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $bookingLain = Booking::where('user_id', $user->id)
                 ->where('id', '!=', $data->id)
-                ->where('status', 'disetujui')
+                ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
                 ->exists();
 
             if ($bookingLain) {
                 return [
                     'success' => false,
-                    'message' => 'Penghuni sudah memiliki booking yang disetujui.',
+                    'message' => 'Penghuni memiliki booking aktif lainnya.',
                 ];
             }
 
@@ -368,27 +456,20 @@ class BookingController extends Controller
             if ($kamar->status === 'maintenance') {
                 return [
                     'success' => false,
-                    'message' => 'Booking tidak dapat disetujui karena kamar sedang maintenance.',
+                    'message' => 'Kamar sedang dalam perbaikan.',
                 ];
             }
 
-            if ($kamar->jumlah_penghuni >= $kamar->kapasitas) {
-                return [
-                    'success' => false,
-                    'message' => 'Booking tidak dapat disetujui karena kapasitas kamar sudah penuh.',
-                ];
-            }
-
-            $bookingMenungguLain = Booking::where('kamar_id', $kamar->id)
-                ->where('status', 'menunggu')
+            $bookingLainKamar = Booking::where('kamar_id', $kamar->id)
                 ->where('id', '!=', $data->id)
+                ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
                 ->count();
 
-            $sisaKapasitas = $kamar->kapasitas
-                - $kamar->jumlah_penghuni
-                - $bookingMenungguLain;
-
-            if ($sisaKapasitas <= 0) {
+            if (
+                $kamar->jumlah_penghuni + $bookingLainKamar
+                >= $kamar->kapasitas
+            ) {
                 return [
                     'success' => false,
                     'message' => 'Kapasitas kamar tidak mencukupi untuk menyetujui booking ini.',
@@ -400,34 +481,12 @@ class BookingController extends Controller
                 'alasan_penolakan' => null,
             ]);
 
-            $jumlahPenghuniBaru = $kamar->jumlah_penghuni + 1;
-
-            $kamar->update([
-                'jumlah_penghuni' => $jumlahPenghuniBaru,
-                'status' => $jumlahPenghuniBaru >= $kamar->kapasitas
-                    ? 'terisi'
-                    : 'tersedia',
-            ]);
-
-            $periode = $data->tanggal_masuk->format('Y-m');
-
-            Tagihan::firstOrCreate(
-                [
-                    'booking_id' => $data->id,
-                    'periode' => $periode,
-                ],
-                [
-                    'jumlah' => $kamar->harga,
-                    'tanggal_terbit' => today(),
-                    'tanggal_jatuh_tempo' => today()->addDays(7),
-                    'status' => 'belum_dibayar',
-                    'keterangan' => 'Tagihan awal setelah booking disetujui.',
-                ]
-            );
+            // Tidak menambah jumlah penghuni di tahap persetujuan.
+            // Check-in akan dilakukan melalui proses kontrak.
 
             return [
                 'success' => true,
-                'message' => 'Booking berhasil disetujui dan tagihan awal telah dibuat.',
+                'message' => 'Booking berhasil disetujui. Silakan lanjutkan proses check-in saat penghuni masuk.',
             ];
         }, 3);
 
@@ -463,7 +522,22 @@ class BookingController extends Controller
                 ->firstOrFail();
 
             if ($data->status !== 'menunggu') {
-                return false;
+                return [
+                    'success' => false,
+                    'message' => 'Booking ini sudah diproses sebelumnya.',
+                ];
+            }
+
+            $dpDisetujui = Pembayaran::where('booking_id', $data->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'disetujui')
+                ->exists();
+
+            if ($dpDisetujui) {
+                return [
+                    'success' => false,
+                    'message' => 'DP sudah diverifikasi. Gunakan proses pembatalan agar riwayat pembayaran tetap tercatat.',
+                ];
             }
 
             $data->update([
@@ -471,21 +545,38 @@ class BookingController extends Controller
                 'alasan_penolakan' => trim($validated['alasan_penolakan']),
             ]);
 
-            return true;
+            Pembayaran::where('booking_id', $data->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'menunggu_verifikasi')
+                ->update([
+                    'status' => 'ditolak',
+                    'diverifikasi_oleh' => auth()->id(),
+                    'tanggal_verifikasi' => now(),
+                    'catatan' => 'Pembayaran DP ditolak karena booking ditolak.',
+                ]);
+
+            $kamar = Kamar::find($data->kamar_id);
+
+            if ($kamar) {
+                $kamar->perbaruiStatusOtomatis();
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Booking berhasil ditolak.',
+            ];
         }, 3);
 
         return redirect()
             ->route('admin.booking.index')
             ->with(
-                $result ? 'success' : 'error',
-                $result
-                    ? 'Booking berhasil ditolak.'
-                    : 'Booking ini sudah diproses sebelumnya.'
+                $result['success'] ? 'success' : 'error',
+                $result['message']
             );
     }
 
     /**
-     * Menghapus booking yang belum memiliki tagihan.
+     * Menghapus booking yang belum memiliki catatan keuangan.
      */
     public function destroy(Booking $booking)
     {
@@ -501,21 +592,32 @@ class BookingController extends Controller
             ], true)) {
                 return [
                     'success' => false,
-                    'message' => 'Booking yang sudah disetujui atau selesai tidak dapat dihapus melalui menu ini.',
+                    'message' => 'Booking yang sudah disetujui atau selesai tidak dapat dihapus.',
                 ];
             }
+
+            $hasPayment = Pembayaran::where('booking_id', $data->id)
+                ->exists();
 
             $hasInvoice = Tagihan::where('booking_id', $data->id)
                 ->exists();
 
-            if ($hasInvoice) {
+            if ($hasPayment || $hasInvoice) {
                 return [
                     'success' => false,
-                    'message' => 'Booking tidak dapat dihapus karena sudah memiliki tagihan.',
+                    'message' => 'Booking tidak dapat dihapus karena sudah memiliki riwayat tagihan atau pembayaran. Gunakan pembatalan agar riwayat keuangan tetap aman.',
                 ];
             }
 
+            $kamarId = $data->kamar_id;
+
             $data->delete();
+
+            $kamar = Kamar::find($kamarId);
+
+            if ($kamar) {
+                $kamar->perbaruiStatusOtomatis();
+            }
 
             return [
                 'success' => true,
