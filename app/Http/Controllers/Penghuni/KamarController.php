@@ -84,6 +84,9 @@ class KamarController extends Controller
                 'tanggal_booking',
                 'tanggal_masuk',
                 'tanggal_keluar',
+                'nominal_dp',
+                'tenggat_dp',
+                'kebijakan_dp',
                 'status',
             ])
             ->where('user_id', $user->id)
@@ -102,7 +105,23 @@ class KamarController extends Controller
                         'foto',
                         'deskripsi',
                         'fasilitas',
+                        'status',
                     ]);
+                },
+                'tagihans:id,booking_id,nomor_invoice,periode,jumlah,denda,status,tanggal_jatuh_tempo',
+                'pembayarans' => function ($query): void {
+                    $query->select([
+                        'id',
+                        'tagihan_id',
+                        'booking_id',
+                        'jenis_pembayaran',
+                        'metode_pembayaran',
+                        'jumlah_bayar',
+                        'tanggal_pembayaran',
+                        'status',
+                    ])
+                        ->where('jenis_pembayaran', 'dp_booking')
+                        ->latest('id');
                 },
             ])
             ->latest('created_at')
