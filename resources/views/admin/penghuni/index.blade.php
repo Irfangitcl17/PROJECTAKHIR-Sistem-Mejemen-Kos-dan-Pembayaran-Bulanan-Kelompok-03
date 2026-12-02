@@ -1,1881 +1,1386 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Data Penghuni - KosHaven</title>
+@extends('layouts.admin')
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@section('page-title', 'Data Penghuni')
+@section('page-subtitle', 'Kelola informasi akun dan tempat tinggal seluruh penghuni KosHaven')
 
-    <style>
-        :root {
-            --primary: #191D22;
-            --primary-light: #242A31;
-            --primary-deep: #12161B;
-            --surface: #242A31;
-            --surface-light: #2D343D;
-            --surface-hover: #323B45;
-            --gold: #C6A477;
-            --gold-light: #E0C49B;
-            --silver: #929DA8;
-            --silver-light: #BBC4CD;
-            --background: #171B20;
-            --white: #F1F0EC;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: rgba(187,196,205,.13);
-            --green: #91AE9B;
-            --red: #D58F8F;
-            --orange: #D9B77F;
-            --blue: #9CB8D1;
-            --shadow: 0 12px 35px rgba(0,0,0,.16);
+@push('styles')
+<style>
+    /* =========================================
+       DATA PENGHUNI - KOSHAVEN
+       ========================================= */
+
+    .resident-page {
+        width: 100%;
+        min-width: 0;
+        color: var(--kh-ink);
+    }
+
+    .resident-page *,
+    .resident-page *::before,
+    .resident-page *::after {
+        box-sizing: border-box;
+    }
+
+    .resident-page button,
+    .resident-page input,
+    .resident-page select,
+    .resident-page textarea {
+        font: inherit;
+    }
+
+    .resident-page button {
+        cursor: pointer;
+    }
+
+    .resident-page button:focus-visible,
+    .resident-page a:focus-visible,
+    .resident-page input:focus-visible,
+    .resident-page select:focus-visible,
+    .resident-page textarea:focus-visible {
+        outline: 2px solid var(--kh-gold);
+        outline-offset: 3px;
+    }
+
+    /* WELCOME */
+
+    .resident-welcome {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        overflow: hidden;
+        padding: 29px 30px;
+        margin-bottom: 29px;
+        color: var(--kh-white);
+        background:
+            radial-gradient(circle at 88% 10%, rgba(198,155,98,.20), transparent 27%),
+            linear-gradient(115deg, var(--kh-green), var(--kh-green-dark));
+        border: 1px solid rgba(198,155,98,.3);
+        border-radius: 17px;
+        box-shadow: var(--kh-shadow);
+    }
+
+    .resident-welcome::before,
+    .resident-welcome::after {
+        position: absolute;
+        content: "";
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .resident-welcome::before {
+        width: 230px;
+        height: 230px;
+        right: 65px;
+        top: -135px;
+    }
+
+    .resident-welcome::after {
+        width: 145px;
+        height: 145px;
+        right: 15px;
+        bottom: -105px;
+    }
+
+    .resident-welcome-text {
+        position: relative;
+        z-index: 1;
+    }
+
+    .resident-welcome-text small {
+        color: #E5C89F;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+    }
+
+    .resident-welcome-text h2 {
+        margin: 8px 0;
+        color: #fff;
+        font-family: 'Playfair Display', serif;
+        font-size: 28px;
+        font-weight: 600;
+    }
+
+    .resident-welcome-text p {
+        max-width: 570px;
+        margin: 0;
+        color: rgba(255,255,255,.78);
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .resident-welcome-icon {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        width: 65px;
+        height: 65px;
+        flex-shrink: 0;
+        place-items: center;
+        color: #E5C89F;
+        background: rgba(255,255,255,.10);
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 16px;
+        font-size: 30px;
+    }
+
+    /* ALERT */
+
+    .resident-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px 16px;
+        margin-bottom: 18px;
+        border-radius: 10px;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .resident-alert.success {
+        color: #286347;
+        background: #EAF4EC;
+        border: 1px solid #CFE4D3;
+    }
+
+    .resident-alert.error {
+        color: #A94F49;
+        background: #FBEEEE;
+        border: 1px solid #F0D4D1;
+    }
+
+    .resident-alert > i {
+        margin-top: 2px;
+    }
+
+    .resident-alert-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .resident-alert ul {
+        padding-left: 18px;
+        margin: 5px 0 0;
+    }
+
+    .resident-alert-close {
+        flex-shrink: 0;
+        padding: 0;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        font-size: 18px;
+    }
+
+    .resident-password-info {
+        padding: 12px;
+        margin-top: 10px;
+        overflow-wrap: anywhere;
+        background: rgba(255,255,255,.7);
+        border: 1px solid currentColor;
+        border-radius: 8px;
+    }
+
+    /* SECTION HEADING */
+
+    .resident-section-heading {
+        margin-bottom: 17px;
+    }
+
+    .resident-section-heading h3 {
+        margin: 0;
+        color: var(--kh-ink);
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    .resident-section-heading p {
+        margin: 5px 0 0;
+        color: var(--kh-muted);
+        font-size: 11px;
+    }
+
+    /* STATISTICS */
+
+    .resident-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 29px;
+    }
+
+    .resident-stat-card {
+        min-width: 0;
+        padding: 19px;
+        background: var(--kh-white);
+        border: 1px solid var(--kh-line);
+        border-radius: 13px;
+        box-shadow: 0 8px 24px rgba(28,55,44,.045);
+        transition: transform .2s ease, border-color .2s ease;
+    }
+
+    .resident-stat-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(198,155,98,.55);
+    }
+
+    .resident-stat-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .resident-stat-label {
+        color: var(--kh-muted);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .resident-stat-icon {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        place-items: center;
+        border-radius: 10px;
+        font-size: 17px;
+    }
+
+    .resident-stat-icon.gold {
+        color: #A77A42;
+        background: #F8F0E5;
+    }
+
+    .resident-stat-icon.green {
+        color: #347653;
+        background: #EAF4EC;
+    }
+
+    .resident-stat-icon.red {
+        color: #B65C55;
+        background: #FBEEEE;
+    }
+
+    .resident-stat-icon.blue {
+        color: #507D9D;
+        background: #EDF4F8;
+    }
+
+    .resident-stat-number {
+        margin-top: 13px;
+        color: var(--kh-green);
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: -.5px;
+    }
+
+    .resident-stat-description {
+        margin-top: 4px;
+        color: var(--kh-muted);
+        font-size: 10px;
+    }
+
+    /* TABLE CARD */
+
+    .resident-table-card {
+        overflow: hidden;
+        background: var(--kh-white);
+        border: 1px solid var(--kh-line);
+        border-radius: 15px;
+        box-shadow: 0 8px 25px rgba(28,55,44,.045);
+    }
+
+    .resident-table-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        flex-wrap: wrap;
+        padding: 21px 23px;
+        border-bottom: 1px solid var(--kh-line);
+    }
+
+    .resident-table-title h3 {
+        margin: 0;
+        color: var(--kh-ink);
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    .resident-table-title p {
+        margin: 5px 0 0;
+        color: var(--kh-muted);
+        font-size: 11px;
+    }
+
+    .resident-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 16px;
+        color: var(--kh-white);
+        background: var(--kh-green);
+        border: 1px solid var(--kh-green);
+        border-radius: 9px;
+        font-size: 11px;
+        font-weight: 800;
+        box-shadow: 0 5px 14px rgba(36,72,61,.12);
+        transition: .2s ease;
+    }
+
+    .resident-btn-primary:hover {
+        color: #fff;
+        background: var(--kh-green-dark);
+        border-color: var(--kh-green-dark);
+        transform: translateY(-1px);
+    }
+
+    .resident-btn-primary:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    /* SEARCH AND FILTER */
+
+    .resident-table-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 17px 23px;
+        border-bottom: 1px solid var(--kh-line);
+    }
+
+    .resident-search {
+        position: relative;
+        flex: 1;
+        max-width: 340px;
+    }
+
+    .resident-search i {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        color: var(--kh-muted);
+        font-size: 14px;
+        transform: translateY(-50%);
+    }
+
+    .resident-search input,
+    .resident-filter,
+    .resident-form-control {
+        width: 100%;
+        height: 41px;
+        padding: 0 12px;
+        color: var(--kh-ink);
+        background: #fff;
+        border: 1px solid var(--kh-line);
+        border-radius: 8px;
+        outline: none;
+        font-size: 11px;
+        transition: .2s ease;
+    }
+
+    .resident-search input {
+        padding-left: 36px;
+    }
+
+    .resident-search input::placeholder,
+    .resident-form-control::placeholder {
+        color: #9AA59D;
+    }
+
+    .resident-search input:focus,
+    .resident-filter:focus,
+    .resident-form-control:focus {
+        border-color: var(--kh-green-soft);
+        box-shadow: 0 0 0 3px rgba(82,118,101,.12);
+    }
+
+    .resident-filter {
+        width: auto;
+        min-width: 150px;
+        cursor: pointer;
+    }
+
+    .resident-filter option,
+    .resident-form-control option {
+        color: var(--kh-ink);
+        background: #fff;
+    }
+
+    /* TABLE */
+
+    .resident-table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .resident-table {
+        width: 100%;
+        min-width: 850px;
+        border-collapse: collapse;
+    }
+
+    .resident-table thead {
+        background: #F4F7F3;
+    }
+
+    .resident-table th {
+        padding: 15px 16px;
+        color: #607268;
+        text-align: left;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .6px;
+        white-space: nowrap;
+    }
+
+    .resident-table td {
+        padding: 15px 16px;
+        color: var(--kh-muted);
+        border-top: 1px solid var(--kh-line);
+        font-size: 11px;
+        vertical-align: middle;
+    }
+
+    .resident-table tbody tr {
+        transition: background .2s ease;
+    }
+
+    .resident-table tbody tr:hover {
+        background: #FAFBF8;
+    }
+
+    .resident-number-cell {
+        width: 45px;
+        color: #98A39B !important;
+    }
+
+    .resident-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 190px;
+    }
+
+    .resident-avatar {
+        display: grid;
+        width: 37px;
+        height: 37px;
+        flex-shrink: 0;
+        place-items: center;
+        color: var(--kh-green);
+        background: var(--kh-green-pale);
+        border: 1px solid #DCE8DE;
+        border-radius: 50%;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .resident-info strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--kh-ink);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .resident-info span {
+        display: block;
+        color: var(--kh-muted);
+        font-size: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .resident-room-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 9px;
+        color: var(--kh-green);
+        background: var(--kh-green-pale);
+        border: 1px solid #DCE8DE;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .resident-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 9px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .resident-status::before {
+        width: 6px;
+        height: 6px;
+        content: "";
+        background: currentColor;
+        border-radius: 50%;
+    }
+
+    .resident-status.active {
+        color: #347653;
+        background: #EAF4EC;
+    }
+
+    .resident-status.inactive {
+        color: #B65C55;
+        background: #FBEEEE;
+    }
+
+    .resident-status.pending {
+        color: #A77A42;
+        background: #F8F0E5;
+    }
+
+    /* ACTION BUTTONS */
+
+    .resident-action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .resident-action-buttons form {
+        margin: 0;
+    }
+
+    .resident-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        color: var(--kh-green);
+        background: #F4F7F3;
+        border: 1px solid var(--kh-line);
+        border-radius: 7px;
+        font-size: 13px;
+        transition: .2s ease;
+    }
+
+    .resident-action-btn.edit:hover {
+        color: #fff;
+        background: #507D9D;
+        border-color: #507D9D;
+    }
+
+    .resident-action-btn.delete {
+        color: #B65C55;
+    }
+
+    .resident-action-btn.delete:hover {
+        color: #fff;
+        background: #B65C55;
+        border-color: #B65C55;
+    }
+
+    .resident-action-btn.checkout {
+        width: auto;
+        padding: 0 10px;
+        color: #986B36;
+        background: #F8F0E5;
+        border-color: #EBD9BD;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .resident-action-btn.checkout:hover {
+        color: #fff;
+        background: #A77A42;
+        border-color: #A77A42;
+    }
+
+    /* EMPTY STATE */
+
+    .resident-empty-state {
+        padding: 45px 15px;
+        color: var(--kh-muted);
+        text-align: center;
+    }
+
+    .resident-empty-state i {
+        display: block;
+        margin-bottom: 12px;
+        color: var(--kh-green-soft);
+        font-size: 31px;
+    }
+
+    .resident-empty-state strong {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--kh-ink);
+        font-size: 13px;
+    }
+
+    .resident-empty-state span {
+        color: var(--kh-muted);
+        font-size: 11px;
+    }
+
+    .resident-table-footer {
+        padding: 14px 22px;
+        color: var(--kh-muted);
+        border-top: 1px solid var(--kh-line);
+        font-size: 10px;
+    }
+
+    /* MODAL */
+
+    .resident-modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        overflow-y: auto;
+        background: rgba(20,38,30,.58);
+        backdrop-filter: blur(5px);
+    }
+
+    .resident-modal-overlay.show {
+        display: flex;
+    }
+
+    .resident-modal {
+        width: 100%;
+        max-width: 570px;
+        max-height: 92vh;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid var(--kh-line);
+        border-radius: 15px;
+        box-shadow: 0 25px 70px rgba(20,38,30,.22);
+        animation: residentModalIn .2s ease;
+    }
+
+    .resident-modal.checkout-size {
+        max-width: 480px;
+    }
+
+    @keyframes residentModalIn {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .resident-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 21px 24px;
+        border-bottom: 1px solid var(--kh-line);
+    }
+
+    .resident-modal-header h3 {
+        margin: 0;
+        color: var(--kh-green);
+        font-family: 'Playfair Display', serif;
+        font-size: 21px;
+    }
+
+    .resident-modal-header p {
+        margin: 5px 0 0;
+        color: var(--kh-muted);
+        font-size: 10px;
+        line-height: 1.6;
+    }
+
+    .resident-modal-close {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        place-items: center;
+        color: var(--kh-muted);
+        background: #F5F7F4;
+        border: 1px solid var(--kh-line);
+        border-radius: 50%;
+        font-size: 14px;
+        transition: .2s ease;
+    }
+
+    .resident-modal-close:hover {
+        color: #B65C55;
+        background: #FBEEEE;
+    }
+
+    .resident-modal-body {
+        padding: 22px 24px;
+    }
+
+    .resident-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .resident-form-group {
+        min-width: 0;
+    }
+
+    .resident-form-group.full {
+        grid-column: 1 / -1;
+    }
+
+    .resident-form-group label {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--kh-ink);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .resident-required {
+        color: #B65C55;
+    }
+
+    .resident-form-control {
+        display: block;
+    }
+
+    .resident-form-control:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    textarea.resident-form-control {
+        height: auto;
+        min-height: 90px;
+        padding: 10px 12px;
+        resize: vertical;
+    }
+
+    .resident-form-help {
+        margin-top: 6px;
+        color: var(--kh-muted);
+        font-size: 10px;
+        line-height: 1.6;
+    }
+
+    .resident-room-note {
+        padding: 11px 13px;
+        margin-top: 17px;
+        color: #80613A;
+        background: #FBF6ED;
+        border: 1px solid #EEDFC6;
+        border-radius: 8px;
+        font-size: 10px;
+        line-height: 1.7;
+    }
+
+    .resident-room-note i {
+        margin-right: 5px;
+    }
+
+    .resident-checkout-note {
+        margin-bottom: 16px;
+    }
+
+    .resident-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        padding: 17px 24px;
+        border-top: 1px solid var(--kh-line);
+    }
+
+    .resident-btn-secondary {
+        padding: 10px 16px;
+        color: var(--kh-ink);
+        background: #fff;
+        border: 1px solid var(--kh-line);
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 700;
+        transition: .2s ease;
+    }
+
+    .resident-btn-secondary:hover {
+        background: #F4F7F3;
+    }
+
+    .resident-btn-danger {
+        padding: 10px 16px;
+        color: #fff;
+        background: #B65C55;
+        border: 1px solid #B65C55;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    /* RESPONSIVE */
+
+    @media (max-width: 1100px) {
+        .resident-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 768px) {
+        .resident-welcome {
+            padding: 23px 20px;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            font-family: 'DM Sans', sans-serif;
-            background: var(--background);
-            color: var(--text);
-            min-height: 100vh;
-        }
-
-        button, input, select {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        button:focus-visible,
-        a:focus-visible,
-        input:focus-visible,
-        select:focus-visible {
-            outline: 2px solid var(--gold);
-            outline-offset: 3px;
-        }
-
-        .app {
-            min-height: 100vh;
-        }
-
-        /* SIDEBAR */
-
-        .sidebar {
-            width: 255px;
-            height: 100vh;
-            position: fixed;
-            top: 0;
-            left: 0;
-            z-index: 100;
-            background: var(--primary-deep);
-            color: white;
-            padding: 22px 14px 14px;
-            display: flex;
-            flex-direction: column;
-            transition: transform .3s ease;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.2) transparent;
-            border-right: 1px solid var(--border);
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 0 7px 20px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .brand-icon {
-            width: 39px;
-            height: 39px;
-            flex-shrink: 0;
-            border-radius: 11px;
-            background: linear-gradient(145deg, var(--gold-light), var(--gold));
-            display: grid;
-            place-items: center;
-            font-size: 19px;
-            color: var(--primary-deep);
-            box-shadow: 0 5px 16px rgba(198,164,119,.17);
-        }
-
-        .brand-name {
-            font-family: 'Playfair Display', serif;
-            font-size: 21px;
-            font-weight: 700;
-            letter-spacing: .3px;
-            color: var(--white);
-        }
-
-        .brand-subtitle {
-            color: var(--gold);
-            font-size: 8px;
-            letter-spacing: 2px;
-            margin-top: 2px;
-        }
-
-        .menu-label {
-            color: var(--muted-dark);
-            font-size: 9px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            padding: 22px 10px 10px;
-        }
-
-        .sidebar-menu {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .sidebar-menu a {
-            color: rgba(241,240,236,.7);
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 11px 12px;
-            border-radius: 9px;
-            font-size: 12px;
-            font-weight: 500;
-            border-left: 3px solid transparent;
-            transition: .2s;
-        }
-
-        .sidebar-menu a i {
-            font-size: 15px;
-            width: 17px;
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .sidebar-menu a:hover {
-            background: rgba(255,255,255,.06);
-            color: var(--white);
-        }
-
-        .sidebar-menu a.active {
-            background: rgba(198,164,119,.12);
-            border-left-color: var(--gold);
-            color: var(--gold-light);
-            font-weight: 700;
-        }
-
-        .sidebar-bottom {
-            margin-top: auto;
-            padding-top: 13px;
-            border-top: 1px solid var(--border);
-        }
-
-        .sidebar-profile {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 7px 13px;
-        }
-
-        .sidebar-profile-avatar {
-            width: 35px;
-            height: 35px;
-            flex-shrink: 0;
-            border-radius: 50%;
-            background: linear-gradient(145deg, var(--gold-light), var(--gold));
-            color: var(--primary-deep);
-            display: grid;
-            place-items: center;
-            font-size: 13px;
-            font-weight: 800;
-        }
-
-        .sidebar-profile-name {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--white);
-        }
-
-        .sidebar-profile-role {
-            font-size: 9px;
-            color: var(--muted-dark);
-            margin-top: 3px;
-        }
-
-        .sidebar-bottom .logout-link {
-            width: 100%;
-            color: rgba(241,240,236,.75);
-            text-decoration: none;
-            display: flex;
-            gap: 11px;
-            align-items: center;
-            padding: 11px 12px;
-            font-size: 11px;
-            border-radius: 8px;
-            background: rgba(255,255,255,.06);
-            border: 1px solid transparent;
-            transition: .2s;
-        }
-
-        .sidebar-bottom .logout-link:hover {
-            background: rgba(213,143,143,.1);
-            border-color: rgba(213,143,143,.2);
-            color: var(--red);
-        }
-
-        /* MAIN */
-
-        .main {
-            margin-left: 255px;
-            min-height: 100vh;
-        }
-
-        .topbar {
-            min-height: 76px;
-            padding: 0 35px;
-            background: rgba(25,29,34,.94);
-            backdrop-filter: blur(14px);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-        }
-
-        .topbar-left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .page-location {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .page-location strong {
-            color: var(--gold-light);
-            font-weight: 700;
-        }
-
-        .page-location span {
-            color: var(--muted-dark);
-            margin: 0 5px;
-        }
-
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-        }
-
-        .date-display {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .profile-mini {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border-left: 1px solid var(--border);
-            padding-left: 16px;
-        }
-
-        .profile-avatar {
-            width: 37px;
-            height: 37px;
-            border-radius: 50%;
-            background: var(--surface-light);
-            border: 1px solid rgba(198,164,119,.35);
-            color: var(--gold-light);
-            display: grid;
-            place-items: center;
-            font-weight: 700;
-            font-size: 14px;
-        }
-
-        .profile-info strong {
-            display: block;
-            font-size: 12px;
-            color: var(--white);
-        }
-
-        .profile-info span {
-            display: block;
-            font-size: 10px;
-            color: var(--muted);
-            margin-top: 2px;
-        }
-
-        .menu-toggle {
-            display: none;
-            background: none;
-            border: none;
-            color: var(--gold-light);
+        .resident-welcome-text h2 {
             font-size: 24px;
         }
 
-        .overlay {
-            display: none;
+        .resident-welcome-icon {
+            width: 52px;
+            height: 52px;
+            font-size: 24px;
         }
 
-        /* CONTENT */
-
-        .content {
-            padding: 32px 35px 45px;
-            max-width: 1600px;
-            margin: auto;
+        .resident-table-header,
+        .resident-table-tools {
+            padding: 16px;
         }
 
-        .welcome {
-            background:
-                radial-gradient(circle at 88% 10%, rgba(198,164,119,.13), transparent 27%),
-                linear-gradient(115deg, #242A31, #191D22 75%);
-            border: 1px solid rgba(198,164,119,.22);
-            border-radius: 15px;
-            padding: 29px 30px;
-            color: white;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            margin-bottom: 29px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: var(--shadow);
+        .resident-search {
+            max-width: none;
+            flex-basis: 100%;
         }
 
-        .welcome::after {
-            content: "";
-            position: absolute;
-            width: 230px;
-            height: 230px;
-            border: 1px solid rgba(198,164,119,.15);
-            border-radius: 50%;
-            right: 65px;
-            top: -135px;
-            pointer-events: none;
+        .resident-filter {
+            flex: 1;
         }
+    }
 
-        .welcome::before {
-            content: "";
-            position: absolute;
-            width: 145px;
-            height: 145px;
-            border: 1px solid rgba(198,164,119,.09);
-            border-radius: 50%;
-            right: 15px;
-            bottom: -105px;
-            pointer-events: none;
-        }
-
-        .welcome-text {
-            position: relative;
-            z-index: 1;
-        }
-
-        .welcome-text small {
-            color: var(--gold);
-            letter-spacing: 1.8px;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
-        .welcome-text h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: 28px;
-            font-weight: 600;
-            margin: 8px 0;
-            color: var(--white);
-        }
-
-        .welcome-text p {
-            font-size: 12px;
-            color: var(--muted);
-            line-height: 1.8;
-            max-width: 570px;
-        }
-
-        .welcome-icon {
-            position: relative;
-            z-index: 1;
-            width: 65px;
-            height: 65px;
-            flex-shrink: 0;
-            border-radius: 16px;
-            background: rgba(198,164,119,.1);
-            border: 1px solid rgba(198,164,119,.23);
-            color: var(--gold-light);
-            display: grid;
-            place-items: center;
-            font-size: 30px;
-        }
-
-        /* STATISTICS */
-
-        .section-heading {
-            margin-bottom: 17px;
-        }
-
-        .section-heading h2 {
-            font-size: 15px;
-            font-weight: 800;
-            color: var(--white);
-        }
-
-        .section-heading p {
-            color: var(--muted);
-            font-size: 11px;
-            margin-top: 5px;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 16px;
-            margin-bottom: 29px;
-        }
-
-        .stat-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 19px;
-            box-shadow: var(--shadow);
-            min-width: 0;
-            transition: transform .2s ease, border-color .2s ease;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-3px);
-            border-color: rgba(198,164,119,.35);
-        }
-
-        .stat-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+    @media (max-width: 480px) {
+        .resident-stats {
             gap: 10px;
         }
 
-        .stat-label {
-            font-size: 11px;
-            color: var(--muted);
-            font-weight: 600;
+        .resident-stat-card {
+            padding: 13px;
         }
 
-        .stat-icon {
-            width: 37px;
-            height: 37px;
-            display: grid;
-            place-items: center;
-            border-radius: 10px;
-            font-size: 17px;
-            flex-shrink: 0;
+        .resident-stat-number {
+            font-size: 22px;
         }
 
-        .stat-icon.gold {
-            color: var(--gold-light);
-            background: rgba(198,164,119,.13);
-        }
-
-        .stat-icon.green {
-            color: var(--green);
-            background: rgba(145,174,155,.12);
-        }
-
-        .stat-icon.red {
-            color: var(--red);
-            background: rgba(213,143,143,.12);
-        }
-
-        .stat-icon.blue {
-            color: var(--blue);
-            background: rgba(156,184,209,.12);
-        }
-
-        .stat-number {
-            font-size: 27px;
-            font-weight: 800;
-            margin-top: 13px;
-            letter-spacing: -.5px;
-            color: var(--white);
-        }
-
-        .stat-description {
+        .resident-stat-label {
             font-size: 10px;
-            color: var(--muted-dark);
-            margin-top: 4px;
         }
 
-        /* TABLE */
-
-        .table-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 13px;
-            box-shadow: var(--shadow);
-            overflow: hidden;
-        }
-
-        .table-header {
-            padding: 21px 23px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-
-        .table-title h2 {
-            font-size: 15px;
-            font-weight: 800;
-            color: var(--white);
-        }
-
-        .table-title p {
-            color: var(--muted);
-            font-size: 11px;
-            margin-top: 5px;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--gold-light), var(--gold));
-            border: 1px solid var(--gold);
-            color: #191D22;
-            padding: 11px 16px;
-            border-radius: 8px;
-            font-size: 11px;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: .2s;
-            box-shadow: 0 5px 14px rgba(198,164,119,.12);
-        }
-
-        .btn-primary:hover {
-            background: #E7CDA7;
-            transform: translateY(-1px);
-            box-shadow: 0 7px 18px rgba(198,164,119,.2);
-        }
-
-        .btn-primary:disabled {
-            opacity: .65;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .table-tools {
-            padding: 17px 23px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .search-box {
-            position: relative;
-            flex: 1;
-            max-width: 340px;
-        }
-
-        .search-box i {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--muted-dark);
+        .resident-stat-icon {
+            width: 31px;
+            height: 31px;
             font-size: 14px;
         }
 
-        .search-box input {
-            width: 100%;
-            height: 40px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 0 12px 0 36px;
-            font-size: 11px;
-            outline: none;
-            background: var(--primary);
-            color: var(--white);
-            transition: .2s;
-        }
-
-        .search-box input::placeholder {
-            color: var(--muted-dark);
-        }
-
-        .search-box input:focus,
-        .filter-select:focus,
-        .form-control:focus {
-            border-color: var(--gold);
-            box-shadow: 0 0 0 3px rgba(198,164,119,.12);
-        }
-
-        .filter-select {
-            height: 40px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 0 30px 0 12px;
-            font-size: 11px;
-            color: var(--white);
-            outline: none;
-            background: var(--primary);
-            min-width: 145px;
-            cursor: pointer;
-        }
-
-        .filter-select option,
-        .form-control option {
-            background: var(--surface);
-            color: var(--white);
-        }
-
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 850px;
-        }
-
-        thead {
-            background: #20262D;
-        }
-
-        th {
-            padding: 15px 16px;
-            color: var(--silver);
-            text-align: left;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: .6px;
-            white-space: nowrap;
-        }
-
-        td {
-            padding: 15px 16px;
-            border-top: 1px solid var(--border);
-            font-size: 11px;
-            vertical-align: middle;
-            color: var(--muted);
-        }
-
-        tbody tr {
-            transition: background .2s ease;
-        }
-
-        tbody tr:hover {
-            background: rgba(255,255,255,.025);
-        }
-
-        .number-cell {
-            color: var(--muted-dark);
-            width: 45px;
-        }
-
-        .resident-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 190px;
-        }
-
-        .resident-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: rgba(198,164,119,.13);
-            border: 1px solid rgba(198,164,119,.2);
-            color: var(--gold-light);
-            display: grid;
-            place-items: center;
-            font-size: 12px;
-            font-weight: 800;
-            flex-shrink: 0;
-        }
-
-        .resident-info strong {
-            display: block;
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--white);
-            margin-bottom: 4px;
-        }
-
-        .resident-info span {
-            display: block;
-            color: var(--muted-dark);
-            font-size: 10px;
-            word-break: break-word;
-        }
-
-        .room-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            background: rgba(198,164,119,.12);
-            border: 1px solid rgba(198,164,119,.17);
-            color: var(--gold-light);
-            border-radius: 5px;
-            padding: 6px 9px;
-            font-weight: 700;
-            font-size: 10px;
-            white-space: nowrap;
-        }
-
-        .status {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 9px;
-            border-radius: 20px;
-            font-size: 10px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .status::before {
-            content: "";
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: currentColor;
-        }
-
-        .status.active {
-            background: rgba(145,174,155,.13);
-            color: var(--green);
-        }
-
-        .status.inactive {
-            background: rgba(213,143,143,.13);
-            color: var(--red);
-        }
-
-        .status.pending {
-            background: rgba(217,183,127,.13);
-            color: var(--orange);
-        }
-
-        .action-buttons {
-            display: flex;
-            gap: 6px;
-        }
-
-        .action-btn {
-            width: 31px;
-            height: 31px;
-            border: 1px solid var(--border);
-            background: var(--primary);
-            border-radius: 7px;
-            display: grid;
-            place-items: center;
-            font-size: 13px;
-            transition: .2s;
-        }
-
-        .action-btn.edit {
-            color: var(--blue);
-        }
-
-        .action-btn.edit:hover {
-            background: rgba(156,184,209,.12);
-            border-color: rgba(156,184,209,.3);
-        }
-
-        .action-btn.delete {
-            color: var(--red);
-        }
-
-        .action-btn.delete:hover {
-            background: rgba(213,143,143,.12);
-            border-color: rgba(213,143,143,.3);
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 45px 15px;
-            color: var(--muted);
-        }
-
-        .empty-state i {
-            display: block;
-            font-size: 31px;
-            margin-bottom: 12px;
-            color: var(--gold);
-        }
-
-        .empty-state strong {
-            display: block;
-            color: var(--white);
-            font-size: 13px;
-            margin-bottom: 6px;
-        }
-
-        .empty-state span {
-            font-size: 11px;
-            color: var(--muted);
-        }
-
-        .table-footer {
-            padding: 14px 22px;
-            border-top: 1px solid var(--border);
-            font-size: 10px;
-            color: var(--muted);
-        }
-
-        /* ALERT */
-
-        .alert {
-            padding: 13px 16px;
-            border-radius: 9px;
-            margin-bottom: 18px;
-            font-size: 12px;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            line-height: 1.6;
-        }
-
-        .alert.success {
-            background: rgba(145,174,155,.1);
-            color: var(--green);
-            border: 1px solid rgba(145,174,155,.22);
-        }
-
-        .alert.error {
-            background: rgba(213,143,143,.1);
-            color: var(--red);
-            border: 1px solid rgba(213,143,143,.22);
-        }
-
-        .alert ul {
-            padding-left: 17px;
-            margin-top: 5px;
-        }
-
-        .alert-close {
-            margin-left: auto;
-            border: none;
-            background: transparent;
-            color: inherit;
-            font-size: 17px;
-            flex-shrink: 0;
-        }
-
-        .password-info {
-            margin-top: 10px;
-            padding: 12px;
-            background: rgba(0,0,0,.15);
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            overflow-wrap: anywhere;
-        }
-
-        /* MODAL */
-
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(5,8,11,.78);
-            backdrop-filter: blur(5px);
-            z-index: 200;
+        .resident-welcome-icon {
             display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 18px;
-            overflow-y: auto;
         }
 
-        .modal-overlay.show {
-            display: flex;
+        .resident-welcome-text h2 {
+            font-size: 22px;
         }
 
-        .modal {
+        .resident-welcome-text p {
+            font-size: 11px;
+        }
+
+        .resident-form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .resident-form-group.full {
+            grid-column: auto;
+        }
+
+        .resident-modal-overlay {
+            align-items: flex-start;
+            padding: 10px;
+        }
+
+        .resident-modal {
+            max-height: calc(100vh - 20px);
+            margin: auto 0;
+        }
+
+        .resident-modal-header,
+        .resident-modal-body,
+        .resident-modal-footer {
+            padding-right: 17px;
+            padding-left: 17px;
+        }
+
+        .resident-table-header {
+            align-items: flex-start;
+        }
+
+        .resident-table-header .resident-btn-primary {
             width: 100%;
-            max-width: 570px;
-            max-height: 92vh;
-            overflow-y: auto;
-            background: var(--surface);
-            border: 1px solid rgba(198,164,119,.2);
-            border-radius: 14px;
-            box-shadow: 0 25px 70px rgba(0,0,0,.4);
-            animation: modalIn .2s ease;
         }
 
-        @keyframes modalIn {
-            from {
-                opacity: 0;
-                transform: translateY(12px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        .resident-table-tools {
+            align-items: stretch;
         }
 
-        .modal-header {
-            padding: 21px 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid var(--border);
-            gap: 12px;
-        }
-
-        .modal-header h3 {
-            font-family: 'Playfair Display', serif;
-            font-size: 21px;
-            color: var(--white);
-        }
-
-        .modal-header p {
-            color: var(--muted);
-            font-size: 10px;
-            margin-top: 5px;
-            line-height: 1.6;
-        }
-
-        .modal-close {
-            width: 33px;
-            height: 33px;
-            flex-shrink: 0;
-            border: 1px solid var(--border);
-            border-radius: 50%;
-            background: var(--primary);
-            color: var(--silver-light);
-            font-size: 15px;
-            transition: .2s;
-        }
-
-        .modal-close:hover {
-            color: var(--red);
-            border-color: rgba(213,143,143,.3);
-        }
-
-        .modal-body {
-            padding: 22px 24px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        .form-group {
-            min-width: 0;
-        }
-
-        .form-group.full {
-            grid-column: 1 / -1;
-        }
-
-        .form-group label {
-            display: block;
-            font-size: 11px;
-            font-weight: 700;
-            margin-bottom: 7px;
-            color: var(--silver-light);
-        }
-
-        .required {
-            color: var(--red);
-        }
-
-        .form-control {
+        .resident-filter {
             width: 100%;
-            height: 41px;
-            border: 1px solid var(--border);
-            border-radius: 7px;
-            padding: 0 11px;
-            outline: none;
-            font-size: 11px;
-            background: var(--primary);
-            color: var(--white);
-            transition: .2s;
         }
+    }
 
-        .form-control::placeholder {
-            color: var(--muted-dark);
+    @media (prefers-reduced-motion: reduce) {
+        .resident-page *,
+        .resident-page *::before,
+        .resident-page *::after {
+            animation-duration: .01ms !important;
+            transition-duration: .01ms !important;
         }
+    }
+</style>
+@endpush
 
-        .form-control:disabled {
-            opacity: .6;
-            cursor: not-allowed;
-        }
 
-        .form-help {
-            font-size: 10px;
-            color: var(--muted);
-            line-height: 1.6;
-            margin-top: 6px;
-        }
+@section('content')
 
-        .form-error {
-            display: block;
-            color: var(--red);
-            font-size: 10px;
-            margin-top: 5px;
-        }
+<div class="resident-page">
 
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 9px;
-            padding: 17px 24px;
-            border-top: 1px solid var(--border);
-        }
+    {{-- NOTIFIKASI BERHASIL --}}
+    @if(session('success'))
+        <div class="resident-alert success" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
 
-        .btn-secondary {
-            border: 1px solid var(--border);
-            background: var(--primary);
-            color: var(--silver-light);
-            border-radius: 8px;
-            padding: 10px 16px;
-            font-size: 11px;
-            font-weight: 700;
-            transition: .2s;
-        }
+            <div class="resident-alert-content">
+                <strong>{{ session('success') }}</strong>
 
-        .btn-secondary:hover {
-            background: var(--surface-light);
-            color: var(--white);
-        }
+                @if(session('temporary_password'))
+                    <div class="resident-password-info">
+                        <strong>Informasi akun penghuni baru</strong>
 
-        .btn-danger {
-            border: 1px solid var(--red);
-            background: var(--red);
-            color: #191D22;
-            border-radius: 8px;
-            padding: 10px 16px;
-            font-size: 11px;
-            font-weight: 700;
-        }
+                        <p style="margin-top:7px;">
+                            Email:
+                            <strong>{{ session('temporary_email') }}</strong>
+                        </p>
 
-        .room-note {
-            background: rgba(198,164,119,.08);
-            border: 1px solid rgba(198,164,119,.2);
-            color: var(--gold-light);
-            padding: 11px 13px;
-            border-radius: 7px;
-            font-size: 10px;
-            line-height: 1.7;
-            margin-top: 17px;
-        }
+                        <p style="margin-top:5px;">
+                            Password sementara:
+                            <strong>{{ session('temporary_password') }}</strong>
+                        </p>
 
-        .room-note i {
-            margin-right: 5px;
-        }
-
-        /* RESPONSIVE */
-
-        @media (max-width: 1100px) {
-            .stats-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .content {
-                padding: 25px 23px 35px;
-            }
-
-            .topbar {
-                padding: 0 23px;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .sidebar {
-                transform: translateX(-100%);
-                z-index: 110;
-            }
-
-            .sidebar.open {
-                transform: translateX(0);
-            }
-
-            .overlay.show {
-                display: block;
-                position: fixed;
-                inset: 0;
-                z-index: 105;
-                background: rgba(0,0,0,.65);
-            }
-
-            .main {
-                margin-left: 0;
-            }
-
-            .menu-toggle {
-                display: block;
-            }
-
-            .topbar {
-                min-height: 65px;
-                padding: 0 17px;
-            }
-
-            .date-display {
-                display: none;
-            }
-
-            .content {
-                padding: 22px 16px 30px;
-            }
-
-            .welcome {
-                padding: 23px 20px;
-            }
-
-            .welcome-text h1 {
-                font-size: 24px;
-            }
-
-            .welcome-icon {
-                width: 52px;
-                height: 52px;
-                font-size: 24px;
-            }
-
-            .table-header,
-            .table-tools {
-                padding: 16px;
-            }
-
-            .search-box {
-                max-width: none;
-                flex-basis: 100%;
-            }
-
-            .filter-select {
-                flex: 1;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .stats-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px;
-            }
-
-            .stat-card {
-                padding: 13px;
-            }
-
-            .stat-number {
-                font-size: 22px;
-            }
-
-            .stat-label {
-                font-size: 10px;
-            }
-
-            .stat-icon {
-                width: 31px;
-                height: 31px;
-                font-size: 14px;
-            }
-
-            .welcome-icon {
-                display: none;
-            }
-
-            .welcome-text h1 {
-                font-size: 22px;
-            }
-
-            .welcome-text p {
-                font-size: 11px;
-            }
-
-            .profile-info {
-                display: none;
-            }
-
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .form-group.full {
-                grid-column: auto;
-            }
-
-            .modal-overlay {
-                padding: 10px;
-                align-items: flex-start;
-            }
-
-            .modal {
-                margin: auto 0;
-                max-height: calc(100vh - 20px);
-            }
-
-            .modal-header,
-            .modal-body,
-            .modal-footer {
-                padding-left: 17px;
-                padding-right: 17px;
-            }
-
-            .table-header {
-                align-items: flex-start;
-            }
-
-            .table-header .btn-primary {
-                width: 100%;
-            }
-
-            .table-tools {
-                align-items: stretch;
-            }
-
-            .filter-select {
-                width: 100%;
-            }
-
-            .topbar-right {
-                gap: 8px;
-            }
-
-            .page-location {
-                font-size: 11px;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                scroll-behavior: auto !important;
-                animation-duration: .01ms !important;
-                transition-duration: .01ms !important;
-            }
-        }
-
-        /* LOGOUT MODAL - SIDEBAR DATA PENGHUNI */
-        .sidebar-bottom .kh-logout-component-wrapper {
-            width: 100%;
-            margin-top: 0;
-        }
-
-        .sidebar-bottom .kh-logout-trigger {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 11px;
-            padding: 11px 12px;
-            border: 1px solid transparent;
-            border-radius: 8px;
-            background: rgba(255,255,255,.06);
-            color: rgba(241,240,236,.75);
-            text-align: left;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 11px;
-            cursor: pointer;
-            transition: .2s;
-        }
-
-        .sidebar-bottom .kh-logout-trigger:hover {
-            background: rgba(213,143,143,.1);
-            border-color: rgba(213,143,143,.2);
-            color: var(--red);
-        }
-
-        .sidebar-bottom .kh-logout-trigger i {
-            font-size: 15px;
-            flex-shrink: 0;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="app">
-
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-
-        <div class="brand">
-            <div class="brand-icon">
-                <i class="bi bi-house-heart-fill"></i>
+                        <p style="margin-top:7px;">
+                            Simpan informasi ini dan sampaikan kepada penghuni melalui cara yang aman.
+                        </p>
+                    </div>
+                @endif
             </div>
 
-            <div>
-                <div class="brand-name">KosHaven</div>
-                <div class="brand-subtitle">BOARDING HOUSE</div>
+            <button
+                type="button"
+                class="resident-alert-close"
+                onclick="this.parentElement.remove()"
+                aria-label="Tutup notifikasi">
+                <i class="bi bi-x"></i>
+            </button>
+        </div>
+    @endif
+
+    {{-- NOTIFIKASI ERROR --}}
+    @if(session('error'))
+        <div class="resident-alert error" role="alert">
+            <i class="bi bi-exclamation-circle-fill"></i>
+
+            <div class="resident-alert-content">
+                {{ session('error') }}
+            </div>
+
+            <button
+                type="button"
+                class="resident-alert-close"
+                onclick="this.parentElement.remove()"
+                aria-label="Tutup notifikasi">
+                <i class="bi bi-x"></i>
+            </button>
+        </div>
+    @endif
+
+    {{-- VALIDASI LARAVEL --}}
+    @if($errors->any())
+        <div class="resident-alert error" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+
+            <div class="resident-alert-content">
+                <strong>Periksa kembali data yang kamu masukkan:</strong>
+
+                <ul>
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
         </div>
+    @endif
 
-        <div class="menu-label">MENU UTAMA</div>
+    {{-- WELCOME --}}
+    <div class="resident-welcome">
+        <div class="resident-welcome-text">
+            <small>ADMINISTRATION / RESIDENTS</small>
 
-        <nav class="sidebar-menu">
+            <h2>Data Penghuni</h2>
 
-            <a href="{{ route('admin.dashboard') }}">
-                <i class="bi bi-grid-1x2"></i>
-                Dashboard
-            </a>
-
-            <a href="{{ route('admin.pengguna.index') }}">
-                <i class="bi bi-person-gear"></i>
-                Manajemen Pengguna
-            </a>
-
-            <a href="{{ route('admin.kamar.index') }}">
-                <i class="bi bi-door-open"></i>
-                Data Kamar
-            </a>
-
-            <a href="{{ route('admin.booking.index') }}">
-                <i class="bi bi-journal-check"></i>
-                Booking Kos
-            </a>
-
-            <a href="{{ route('admin.penghuni.index') }}" class="active" aria-current="page">
-                <i class="bi bi-people"></i>
-                Data Penghuni
-            </a>
-
-            <a href="{{ route('admin.petugas.index') }}">
-                <i class="bi bi-person-badge"></i>
-                Data Petugas
-            </a>
-
-        </nav>
-
-        <div class="menu-label">KEUANGAN</div>
-
-        <nav class="sidebar-menu">
-
-            <a href="{{ route('admin.tagihan.index') }}">
-                <i class="bi bi-receipt"></i>
-                Tagihan Bulanan
-            </a>
-
-            <a href="{{ route('admin.pembayaran.index') }}">
-                <i class="bi bi-wallet2"></i>
-                Pembayaran
-            </a>
-
-            <a href="{{ route('admin.laporan.index') }}">
-                <i class="bi bi-file-earmark-bar-graph"></i>
-                Laporan
-            </a>
-
-        </nav>
-
-        <div class="menu-label">PENGATURAN</div>
-
-        <nav class="sidebar-menu">
-            <a href="{{ route('admin.profil.index') }}">
-                <i class="bi bi-person-circle"></i>
-                Profil Admin
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="sidebar-profile">
-                <div class="sidebar-profile-avatar">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
-                </div>
-
-                <div>
-                    <div class="sidebar-profile-name">Administrator</div>
-                    <div class="sidebar-profile-role">Admin KosHaven</div>
-                </div>
-            </div>
-
-            <div class="kh-logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-
+            <p>
+                Kelola informasi penghuni, data kamar, dan status tinggal
+                seluruh penghuni KosHaven dengan lebih mudah.
+            </p>
         </div>
 
-    </aside>
+        <div class="resident-welcome-icon">
+            <i class="bi bi-people-fill"></i>
+        </div>
+    </div>
 
-    <div class="overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    {{-- STATISTIK --}}
+    <div class="resident-section-heading">
+        <h3>Ringkasan Penghuni</h3>
+        <p>Informasi keseluruhan data penghuni KosHaven.</p>
+    </div>
 
+    <div class="resident-stats">
 
-    <!-- MAIN -->
-    <main class="main">
-
-        <!-- TOPBAR -->
-        <header class="topbar">
-
-            <div class="topbar-left">
-
-                <button class="menu-toggle"
-                        type="button"
-                        onclick="toggleSidebar()"
-                        aria-label="Buka menu"
-                        aria-expanded="false"
-                        id="menuToggle">
-                    <i class="bi bi-list"></i>
-                </button>
-
-                <div class="page-location">
-                    Admin <span>/</span> <strong>Data Penghuni</strong>
-                </div>
-
-            </div>
-
-            <div class="topbar-right">
-
-                <div class="date-display" id="currentDate"></div>
-
-                <div class="profile-mini">
-                    <div class="profile-avatar">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
-                    </div>
-
-                    <div class="profile-info">
-                        <strong>{{ auth()->user()->name ?? 'Administrator' }}</strong>
-                        <span>Administrator</span>
-                    </div>
-                </div>
-
-            </div>
-
-        </header>
-
-
-        <!-- CONTENT -->
-        <section class="content">
-
-            @if(session('success'))
-                <div class="alert success">
-                    <i class="bi bi-check-circle-fill"></i>
-
-                    <div style="flex:1;">
-                        <strong>{{ session('success') }}</strong>
-
-                        @if(session('temporary_password'))
-                            <div class="password-info">
-                                <strong>Informasi akun penghuni baru</strong>
-                                <p style="margin-top:7px;">
-                                    Email:
-                                    <strong>{{ session('temporary_email') }}</strong>
-                                </p>
-                                <p style="margin-top:5px;">
-                                    Password sementara:
-                                    <strong>{{ session('temporary_password') }}</strong>
-                                </p>
-                                <p style="margin-top:7px;">
-                                    Simpan informasi ini dan sampaikan kepada penghuni melalui cara yang aman.
-                                </p>
-                            </div>
-                        @endif
-                    </div>
-
-                    <button type="button" class="alert-close"
-                            onclick="this.parentElement.remove()"
-                            aria-label="Tutup notifikasi">
-                        <i class="bi bi-x"></i>
-                    </button>
-                </div>
-            @endif
-
-
-            @if(session('error'))
-                <div class="alert error">
-                    <i class="bi bi-exclamation-circle-fill"></i>
-
-                    <div style="flex:1;">
-                        {{ session('error') }}
-                    </div>
-
-                    <button type="button" class="alert-close"
-                            onclick="this.parentElement.remove()"
-                            aria-label="Tutup notifikasi">
-                        <i class="bi bi-x"></i>
-                    </button>
-                </div>
-            @endif
-
-
-            @if($errors->any())
-                <div class="alert error">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-
-                    <div style="flex:1;">
-                        <strong>Periksa kembali data yang kamu masukkan:</strong>
-                        <ul>
-                            @foreach($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                </div>
-            @endif
-
-
-            <!-- WELCOME -->
-            <div class="welcome">
-
-                <div class="welcome-text">
-                    <small>ADMINISTRATION / RESIDENTS</small>
-
-                    <h1>Data Penghuni</h1>
-
-                    <p>
-                        Kelola informasi penghuni, data kamar, dan status tinggal
-                        seluruh penghuni KosHaven dengan lebih mudah.
-                    </p>
-                </div>
-
-                <div class="welcome-icon">
+        <div class="resident-stat-card">
+            <div class="resident-stat-top">
+                <span class="resident-stat-label">Total Penghuni</span>
+                <div class="resident-stat-icon gold">
                     <i class="bi bi-people-fill"></i>
                 </div>
-
             </div>
 
-
-            <!-- STATISTICS -->
-            <div class="section-heading">
-                <h2>Ringkasan Penghuni</h2>
-                <p>Informasi keseluruhan data penghuni KosHaven.</p>
+            <div class="resident-stat-number">
+                {{ number_format($totalPenghuni ?? 0, 0, ',', '.') }}
             </div>
 
-            <div class="stats-grid">
+            <div class="resident-stat-description">
+                Seluruh akun penghuni
+            </div>
+        </div>
 
-                <div class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Total Penghuni</span>
-                        <div class="stat-icon gold">
-                            <i class="bi bi-people-fill"></i>
-                        </div>
-                    </div>
-
-                    <div class="stat-number">
-                        {{ number_format($totalPenghuni ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Seluruh akun penghuni
-                    </div>
+        <div class="resident-stat-card">
+            <div class="resident-stat-top">
+                <span class="resident-stat-label">Penghuni Aktif</span>
+                <div class="resident-stat-icon green">
+                    <i class="bi bi-person-check-fill"></i>
                 </div>
-
-
-                <div class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Penghuni Aktif</span>
-                        <div class="stat-icon green">
-                            <i class="bi bi-person-check-fill"></i>
-                        </div>
-                    </div>
-
-                    <div class="stat-number">
-                        {{ number_format($penghuniAktif ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Memiliki booking disetujui
-                    </div>
-                </div>
-
-
-                <div class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Penghuni Nonaktif</span>
-                        <div class="stat-icon red">
-                            <i class="bi bi-person-x-fill"></i>
-                        </div>
-                    </div>
-
-                    <div class="stat-number">
-                        {{ number_format($penghuniNonaktif ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Tidak memiliki booking aktif
-                    </div>
-                </div>
-
-
-                <div class="stat-card">
-                    <div class="stat-top">
-                        <span class="stat-label">Kamar Terisi</span>
-                        <div class="stat-icon blue">
-                            <i class="bi bi-door-closed-fill"></i>
-                        </div>
-                    </div>
-
-                    <div class="stat-number">
-                        {{ number_format($kamarTerisi ?? 0, 0, ',', '.') }}
-                    </div>
-
-                    <div class="stat-description">
-                        Kamar dengan status terisi
-                    </div>
-                </div>
-
             </div>
 
+            <div class="resident-stat-number">
+                {{ number_format($penghuniAktif ?? 0, 0, ',', '.') }}
+            </div>
 
-            <!-- TABLE -->
-            <div class="table-card">
+            <div class="resident-stat-description">
+                Memiliki booking disetujui
+            </div>
+        </div>
 
-                <div class="table-header">
-
-                    <div class="table-title">
-                        <h2>Daftar Penghuni</h2>
-                        <p>Data akun dan informasi tempat tinggal penghuni.</p>
-                    </div>
-
-                    <button type="button" class="btn-primary" onclick="openAddModal()">
-                        <i class="bi bi-plus-lg"></i>
-                        Tambah Penghuni
-                    </button>
-
+        <div class="resident-stat-card">
+            <div class="resident-stat-top">
+                <span class="resident-stat-label">Penghuni Nonaktif</span>
+                <div class="resident-stat-icon red">
+                    <i class="bi bi-person-x-fill"></i>
                 </div>
+            </div>
 
+            <div class="resident-stat-number">
+                {{ number_format($penghuniNonaktif ?? 0, 0, ',', '.') }}
+            </div>
 
-                <!-- SEARCH & FILTER -->
-                <div class="table-tools">
+            <div class="resident-stat-description">
+                Tidak memiliki booking aktif
+            </div>
+        </div>
 
-                    <div class="search-box">
-                        <i class="bi bi-search"></i>
-
-                        <input
-                            type="search"
-                            id="searchInput"
-                            placeholder="Cari nama, email, nomor kamar..."
-                            autocomplete="off"
-                        >
-                    </div>
-
-                    <select id="statusFilter" class="filter-select">
-                        <option value="semua">Semua Status</option>
-                        <option value="aktif">Aktif</option>
-                        <option value="nonaktif">Nonaktif</option>
-                    </select>
-
+        <div class="resident-stat-card">
+            <div class="resident-stat-top">
+                <span class="resident-stat-label">Kamar Terisi</span>
+                <div class="resident-stat-icon blue">
+                    <i class="bi bi-door-closed-fill"></i>
                 </div>
+            </div>
 
+            <div class="resident-stat-number">
+                {{ number_format($kamarTerisi ?? 0, 0, ',', '.') }}
+            </div>
 
-                <!-- TABLE DATA -->
-                <div class="table-responsive">
+            <div class="resident-stat-description">
+                Kamar dengan status terisi
+            </div>
+        </div>
 
-                    <table id="residentTable">
+    </div>
 
-                        <thead>
-                            <tr>
-                                <th>NO</th>
-                                <th>INFORMASI PENGHUNI</th>
-                                <th>NO. TELEPON</th>
-                                <th>KAMAR</th>
-                                <th>TANGGAL MASUK</th>
-                                <th>STATUS</th>
-                                <th>AKSI</th>
-                            </tr>
-                        </thead>
+    {{-- DAFTAR PENGHUNI --}}
+    <div class="resident-table-card">
 
-                        <tbody id="residentTableBody">
+        <div class="resident-table-header">
+            <div class="resident-table-title">
+                <h3>Daftar Penghuni</h3>
+                <p>Data akun dan informasi tempat tinggal penghuni.</p>
+            </div>
 
-                            @forelse($penghuni as $index => $item)
+            <button
+                type="button"
+                class="resident-btn-primary"
+                onclick="openAddModal()">
+                <i class="bi bi-plus-lg"></i>
+                Tambah Penghuni
+            </button>
+        </div>
 
-                                @php
-                                    $statusClass = $item->status === 'aktif'
-                                        ? 'active'
-                                        : ($item->booking_status ? 'inactive' : 'pending');
+        {{-- PENCARIAN DAN FILTER --}}
+        <div class="resident-table-tools">
 
-                                    $initial = strtoupper(substr($item->name, 0, 1));
+            <div class="resident-search">
+                <i class="bi bi-search"></i>
 
-                                    $tanggalMasuk = $item->tanggal_masuk
-                                        ? \Carbon\Carbon::parse($item->tanggal_masuk)->translatedFormat('d M Y')
-                                        : '-';
-                                @endphp
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Cari nama, email, nomor kamar..."
+                    autocomplete="off"
+                    aria-label="Cari data penghuni">
+            </div>
 
-                                <tr
-                                    class="resident-row"
-                                    data-search="{{ strtolower($item->name . ' ' . $item->email . ' ' . ($item->phone ?? '') . ' ' . $item->nomor_kamar) }}"
-                                    data-status="{{ $item->status }}"
-                                >
+            <select
+                id="statusFilter"
+                class="resident-filter"
+                aria-label="Filter status penghuni">
+                <option value="semua">Semua Status</option>
+                <option value="aktif">Aktif</option>
+                <option value="nonaktif">Nonaktif</option>
+            </select>
 
-                                    <td class="number-cell">
-                                        {{ $index + 1 }}
-                                    </td>
+        </div>
 
-                                    <td>
-                                        <div class="resident-info">
+        {{-- TABEL DATA --}}
+        <div class="resident-table-responsive">
 
-                                            <div class="resident-avatar">
-                                                {{ $initial }}
-                                            </div>
+            <table class="resident-table" id="residentTable">
 
-                                            <div>
-                                                <strong>{{ $item->name }}</strong>
-                                                <span>{{ $item->email }}</span>
-                                            </div>
+                <thead>
+                    <tr>
+                        <th>NO</th>
+                        <th>INFORMASI PENGHUNI</th>
+                        <th>NO. TELEPON</th>
+                        <th>KAMAR</th>
+                        <th>TANGGAL MASUK</th>
+                        <th>STATUS</th>
+                        <th>AKSI</th>
+                    </tr>
+                </thead>
 
-                                        </div>
-                                    </td>
+                <tbody id="residentTableBody">
 
-                                    <td>
-                                        {{ $item->phone ?: '-' }}
-                                    </td>
+                    @forelse($penghuni as $index => $item)
 
-                                    <td>
-                                        @if($item->nomor_kamar !== '-')
-                                            <span class="room-badge">
-                                                <i class="bi bi-door-open"></i>
-                                                {{ $item->nomor_kamar }}
-                                            </span>
-                                        @else
-                                            <span style="color:var(--muted);">-</span>
-                                        @endif
-                                    </td>
+                        @php
+                            $nomorKamar = $item->nomor_kamar ?? '-';
 
-                                    <td>
-                                        {{ $tanggalMasuk }}
-                                    </td>
+                            $statusClass = $item->status === 'aktif'
+                                ? 'active'
+                                : ($item->booking_status ? 'inactive' : 'pending');
 
-                                    <td>
-                                        <span class="status {{ $statusClass }}">
-                                            {{ $item->status_label }}
-                                        </span>
-                                    </td>
+                            $initial = strtoupper(
+                                substr(trim($item->name ?? 'P'), 0, 1)
+                            );
 
-                                    <td>
-                                        <div class="action-buttons">
+                            $tanggalMasuk = $item->tanggal_masuk
+                                ? \Carbon\Carbon::parse($item->tanggal_masuk)->translatedFormat('d M Y')
+                                : '-';
+                        @endphp
 
-                                            <button
-                                                type="button"
-                                                class="action-btn edit"
-                                                title="Edit penghuni"
-                                                aria-label="Edit penghuni {{ $item->name }}"
-                                                data-id="{{ $item->id }}"
-                                                data-name="{{ $item->name }}"
-                                                data-email="{{ $item->email }}"
-                                                data-phone="{{ $item->phone }}"
-                                                data-room="{{ $item->nomor_kamar }}"
-                                                data-date="{{ $item->tanggal_masuk }}"
-                                                data-status="{{ $item->status }}"
-                                                onclick="openEditModal(this)"
-                                            >
-                                                <i class="bi bi-pencil-square"></i>
-                                            </button>
+                        <tr
+                            class="resident-row"
+                            data-search="{{ strtolower(($item->name ?? '') . ' ' . ($item->email ?? '') . ' ' . ($item->phone ?? '') . ' ' . $nomorKamar) }}"
+                            data-status="{{ $item->status }}">
 
-                                            @if($item->status === 'aktif')
-                                                <button
-                                                    type="button"
-                                                    class="action-btn checkout"
-                                                    style="background:rgba(198,164,119,.14);color:#E0C49B;border:1px solid rgba(198,164,119,.32);width:auto;padding:0 10px;gap:5px;font-size:11px;font-weight:600;"
-                                                    title="Check-out / Keluar Kos"
-                                                    aria-label="Check-out penghuni {{ $item->name }}"
-                                                    data-id="{{ $item->id }}"
-                                                    data-name="{{ $item->name }}"
-                                                    data-room="{{ $item->nomor_kamar }}"
-                                                    onclick="openCheckoutModal(this)"
-                                                >
-                                                    <i class="bi bi-box-arrow-right"></i>
-                                                    <span>Check-out</span>
-                                                </button>
-                                            @endif
+                            <td class="resident-number-cell">
+                                {{ $index + 1 }}
+                            </td>
 
-                                            <form
-                                                action="{{ route('admin.penghuni.destroy', $item->id) }}"
-                                                method="POST"
-                                                onsubmit="return confirmDelete(this)"
-                                            >
-                                                @csrf
-                                                @method('DELETE')
-
-                                                <button
-                                                    type="submit"
-                                                    class="action-btn delete"
-                                                    title="Hapus penghuni"
-                                                    aria-label="Hapus penghuni {{ $item->name }}"
-                                                >
-                                                    <i class="bi bi-trash3"></i>
-                                                </button>
-                                            </form>
-
-                                        </div>
-                                    </td>
-
-                                </tr>
-
-                            @empty
-
-                                <tr>
-                                    <td colspan="7">
-                                        <div class="empty-state">
-                                            <i class="bi bi-people"></i>
-                                            <strong>Belum ada data penghuni</strong>
-                                            <span>Data penghuni akan muncul setelah tersedia di database.</span>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                            @endforelse
-
-                            <tr id="searchEmpty" style="display:none;">
-                                <td colspan="7">
-                                    <div class="empty-state">
-                                        <i class="bi bi-search"></i>
-                                        <strong>Data tidak ditemukan</strong>
-                                        <span>Coba gunakan kata kunci atau filter status yang berbeda.</span>
+                            <td>
+                                <div class="resident-info">
+                                    <div class="resident-avatar">
+                                        {{ $initial }}
                                     </div>
-                                </td>
-                            </tr>
 
-                        </tbody>
+                                    <div>
+                                        <strong>{{ $item->name }}</strong>
+                                        <span>{{ $item->email }}</span>
+                                    </div>
+                                </div>
+                            </td>
 
-                    </table>
+                            <td>
+                                {{ $item->phone ?: '-' }}
+                            </td>
 
-                </div>
+                            <td>
+                                @if($nomorKamar !== '-')
+                                    <span class="resident-room-badge">
+                                        <i class="bi bi-door-open"></i>
+                                        {{ $nomorKamar }}
+                                    </span>
+                                @else
+                                    <span style="color:var(--kh-muted);">-</span>
+                                @endif
+                            </td>
 
-                <div class="table-footer" id="tableCount">
-                    Menampilkan {{ $penghuni->count() }} data penghuni.
-                </div>
+                            <td>
+                                {{ $tanggalMasuk }}
+                            </td>
 
-            </div>
+                            <td>
+                                <span class="resident-status {{ $statusClass }}">
+                                    {{ $item->status_label }}
+                                </span>
+                            </td>
 
-        </section>
+                            <td>
+                                <div class="resident-action-buttons">
 
-    </main>
+                                    {{-- EDIT --}}
+                                    <button
+                                        type="button"
+                                        class="resident-action-btn edit"
+                                        title="Edit penghuni"
+                                        aria-label="Edit penghuni {{ $item->name }}"
+                                        data-id="{{ $item->id }}"
+                                        data-name="{{ $item->name }}"
+                                        data-email="{{ $item->email }}"
+                                        data-phone="{{ $item->phone }}"
+                                        data-room="{{ $nomorKamar }}"
+                                        data-date="{{ $item->tanggal_masuk }}"
+                                        data-status="{{ $item->status }}"
+                                        onclick="openEditModal(this)">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+
+                                    {{-- CHECK-OUT --}}
+                                    @if($item->status === 'aktif')
+                                        <button
+                                            type="button"
+                                            class="resident-action-btn checkout"
+                                            title="Check-out / Keluar Kos"
+                                            aria-label="Check-out penghuni {{ $item->name }}"
+                                            data-id="{{ $item->id }}"
+                                            data-name="{{ $item->name }}"
+                                            data-room="{{ $nomorKamar }}"
+                                            onclick="openCheckoutModal(this)">
+                                            <i class="bi bi-box-arrow-right"></i>
+                                            <span>Check-out</span>
+                                        </button>
+                                    @endif
+
+                                    {{-- HAPUS --}}
+                                    <form
+                                        action="{{ route('admin.penghuni.destroy', $item->id) }}"
+                                        method="POST"
+                                        onsubmit="return confirmDelete(this)">
+
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button
+                                            type="submit"
+                                            class="resident-action-btn delete"
+                                            title="Hapus penghuni"
+                                            aria-label="Hapus penghuni {{ $item->name }}">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr id="noResidentData">
+                            <td colspan="7">
+                                <div class="resident-empty-state">
+                                    <i class="bi bi-people"></i>
+                                    <strong>Belum ada data penghuni</strong>
+                                    <span>Data penghuni akan muncul setelah tersedia di database.</span>
+                                </div>
+                            </td>
+                        </tr>
+
+                    @endforelse
+
+                    {{-- HASIL PENCARIAN KOSONG --}}
+                    <tr id="searchEmpty" style="display:none;">
+                        <td colspan="7">
+                            <div class="resident-empty-state">
+                                <i class="bi bi-search"></i>
+                                <strong>Data tidak ditemukan</strong>
+                                <span>Coba gunakan kata kunci atau filter status yang berbeda.</span>
+                            </div>
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="resident-table-footer" id="tableCount">
+            Menampilkan {{ $penghuni->count() }} data penghuni.
+        </div>
+
+    </div>
 
 </div>
 
 
-<!-- MODAL TAMBAH / EDIT PENGHUNI -->
+{{-- =========================================
+     MODAL TAMBAH / EDIT PENGHUNI
+========================================= --}}
 
-<div class="modal-overlay" id="residentModal">
+<div class="resident-modal-overlay" id="residentModal">
 
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="resident-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modalTitle">
 
         <form
             id="residentForm"
             action="{{ route('admin.penghuni.store') }}"
-            method="POST"
-        >
+            method="POST">
 
             @csrf
 
@@ -1884,10 +1389,9 @@
                 name="_method"
                 id="methodField"
                 value="PUT"
-                disabled
-            >
+                disabled>
 
-            <div class="modal-header">
+            <div class="resident-modal-header">
 
                 <div>
                     <h3 id="modalTitle">Tambah Penghuni</h3>
@@ -1899,99 +1403,90 @@
 
                 <button
                     type="button"
-                    class="modal-close"
+                    class="resident-modal-close"
                     onclick="closeModal()"
-                    aria-label="Tutup modal"
-                >
+                    aria-label="Tutup modal">
                     <i class="bi bi-x-lg"></i>
                 </button>
 
             </div>
 
+            <div class="resident-modal-body">
 
-            <div class="modal-body">
+                <div class="resident-form-grid">
 
-                <div class="form-grid">
-
-                    <div class="form-group full">
+                    <div class="resident-form-group full">
                         <label for="name">
-                            Nama Lengkap <span class="required">*</span>
+                            Nama Lengkap <span class="resident-required">*</span>
                         </label>
 
                         <input
                             type="text"
                             id="name"
                             name="name"
-                            class="form-control"
+                            class="resident-form-control"
                             placeholder="Masukkan nama lengkap"
                             maxlength="255"
                             minlength="3"
                             autocomplete="name"
-                            required
-                        >
+                            required>
                     </div>
 
-
-                    <div class="form-group">
+                    <div class="resident-form-group">
                         <label for="email">
-                            Alamat Email <span class="required">*</span>
+                            Alamat Email <span class="resident-required">*</span>
                         </label>
 
                         <input
                             type="email"
                             id="email"
                             name="email"
-                            class="form-control"
+                            class="resident-form-control"
                             placeholder="nama@email.com"
                             maxlength="255"
                             autocomplete="email"
-                            required
-                        >
+                            required>
                     </div>
 
-
-                    <div class="form-group">
-                        <label for="phone">
-                            Nomor Telepon
-                        </label>
+                    <div class="resident-form-group">
+                        <label for="phone">Nomor Telepon</label>
 
                         <input
                             type="tel"
                             id="phone"
                             name="phone"
-                            class="form-control"
+                            class="resident-form-control"
                             placeholder="08xxxxxxxxxx"
                             maxlength="20"
                             pattern="[0-9+() -]{8,20}"
                             title="Masukkan nomor telepon yang valid."
-                            autocomplete="tel"
-                        >
+                            autocomplete="tel">
                     </div>
 
-
-                    <div class="form-group full">
+                    <div class="resident-form-group full">
                         <label for="room">
-                            Nomor Kamar <span class="required">*</span>
+                            Nomor Kamar <span class="resident-required">*</span>
                         </label>
 
                         <select
                             id="room"
                             name="room"
-                            class="form-control"
-                            required
-                        >
+                            class="resident-form-control"
+                            required>
+
                             <option value="">Pilih kamar</option>
 
                             @foreach($kamars as $kamar)
                                 <option
                                     value="{{ $kamar->nomor_kamar }}"
-                                    data-status="{{ $kamar->status }}"
-                                >
+                                    data-status="{{ $kamar->status }}">
+
                                     {{ $kamar->nomor_kamar }}
                                     -
                                     {{ ucfirst($kamar->tipe) }}
                                     -
-                                    Rp{{ number_format($kamar->harga, 0, ',', '.') }}
+                                    Rp{{ number_format($kamar->harga ?? 0, 0, ',', '.') }}
+
                                     @if($kamar->status === 'maintenance')
                                         (Maintenance)
                                     @elseif($kamar->status === 'terisi')
@@ -1999,43 +1494,40 @@
                                     @else
                                         (Tersedia)
                                     @endif
+
                                 </option>
                             @endforeach
 
                         </select>
 
-                        <div class="form-help">
-                            Pilih kamar yang akan ditempati. Kapasitas kamar akan diperiksa oleh sistem.
+                        <div class="resident-form-help">
+                            Pilih kamar yang akan ditempati. Ketersediaan kamar tetap diperiksa oleh sistem.
                         </div>
                     </div>
 
-
-                    <div class="form-group">
+                    <div class="resident-form-group">
                         <label for="joinDate">
-                            Tanggal Masuk <span class="required">*</span>
+                            Tanggal Masuk <span class="resident-required">*</span>
                         </label>
 
                         <input
                             type="date"
                             id="joinDate"
                             name="joinDate"
-                            class="form-control"
-                            required
-                        >
+                            class="resident-form-control"
+                            required>
                     </div>
 
-
-                    <div class="form-group">
+                    <div class="resident-form-group">
                         <label for="status">
-                            Status Penghuni <span class="required">*</span>
+                            Status Penghuni <span class="resident-required">*</span>
                         </label>
 
                         <select
                             id="status"
                             name="status"
-                            class="form-control"
-                            required
-                        >
+                            class="resident-form-control"
+                            required>
                             <option value="aktif">Aktif</option>
                             <option value="nonaktif">Nonaktif</option>
                         </select>
@@ -2043,30 +1535,27 @@
 
                 </div>
 
-
-                <div class="room-note">
+                <div class="resident-room-note">
                     <i class="bi bi-info-circle"></i>
-                    Akun baru akan mendapatkan password sementara yang dibuat otomatis oleh sistem. Data login dapat disampaikan kepada penghuni secara aman.
+                    Akun baru akan mendapatkan password sementara yang dibuat otomatis oleh sistem.
+                    Pastikan informasi login disampaikan kepada penghuni melalui cara yang aman.
                 </div>
 
             </div>
 
-
-            <div class="modal-footer">
+            <div class="resident-modal-footer">
 
                 <button
                     type="button"
-                    class="btn-secondary"
-                    onclick="closeModal()"
-                >
+                    class="resident-btn-secondary"
+                    onclick="closeModal()">
                     Batal
                 </button>
 
                 <button
                     type="submit"
-                    class="btn-primary"
-                    id="submitButton"
-                >
+                    class="resident-btn-primary"
+                    id="submitButton">
                     <i class="bi bi-check-lg"></i>
                     Simpan Penghuni
                 </button>
@@ -2080,145 +1569,134 @@
 </div>
 
 
-<!-- MODAL CHECK-OUT / KELUAR KOS -->
+{{-- =========================================
+     MODAL CHECK-OUT / KELUAR KOS
+========================================= --}}
 
-<div class="modal-overlay" id="checkoutModal">
+<div class="resident-modal-overlay" id="checkoutModal">
 
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle" style="max-width:480px;">
+    <div class="resident-modal checkout-size"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="checkoutModalTitle">
 
         <form id="checkoutForm" method="POST" action="">
+
             @csrf
             @method('PATCH')
 
-            <div class="modal-header">
+            <div class="resident-modal-header">
+
                 <div>
-                    <h3 id="checkoutModalTitle" style="font-family:'Playfair Display',serif;">Check-out / Keluar Kos</h3>
-                    <p id="checkoutModalSubtitle">Konfirmasi penghentian sewa dan pengembalian status kamar.</p>
+                    <h3 id="checkoutModalTitle">
+                        Check-out / Keluar Kos
+                    </h3>
+
+                    <p>
+                        Konfirmasi penghentian sewa dan pengembalian status kamar.
+                    </p>
                 </div>
 
                 <button
                     type="button"
-                    class="modal-close"
+                    class="resident-modal-close"
                     onclick="closeCheckoutModal()"
-                    aria-label="Tutup modal check-out"
-                >
+                    aria-label="Tutup modal check-out">
                     <i class="bi bi-x-lg"></i>
                 </button>
+
             </div>
 
-            <div class="modal-body">
-                <div class="room-note" style="margin-bottom:16px;background:rgba(198,164,119,.1);border-color:rgba(198,164,119,.28);color:#E0C49B;">
+            <div class="resident-modal-body">
+
+                <div class="resident-room-note resident-checkout-note">
+
                     <i class="bi bi-door-open"></i>
-                    <span>Penghuni: <strong id="checkoutResidentName">-</strong> (Kamar <strong id="checkoutResidentRoom">-</strong>). Pastikan seluruh tagihan telah lunas sebelum check-out.</span>
+
+                    <span>
+                        Penghuni:
+                        <strong id="checkoutResidentName">-</strong>
+
+                        (Kamar
+                        <strong id="checkoutResidentRoom">-</strong>).
+
+                        Pastikan seluruh tagihan telah lunas sebelum check-out.
+                    </span>
+
                 </div>
 
-                <div class="form-grid" style="grid-template-columns:1fr;">
-                    <div class="form-group">
-                        <label for="checkoutDate">Tanggal Keluar <span style="color:#D58F8F;">*</span></label>
+                <div class="resident-form-grid" style="grid-template-columns:1fr;">
+
+                    <div class="resident-form-group">
+                        <label for="checkoutDate">
+                            Tanggal Keluar <span class="resident-required">*</span>
+                        </label>
+
                         <input
                             type="date"
                             id="checkoutDate"
                             name="tanggal_keluar"
-                            class="form-control"
+                            class="resident-form-control"
                             value="{{ now()->toDateString() }}"
-                            required
-                        >
+                            required>
                     </div>
 
-                    <div class="form-group">
-                        <label for="checkoutReason">Alasan Keluar (Opsional)</label>
+                    <div class="resident-form-group">
+                        <label for="checkoutReason">
+                            Alasan Keluar (Opsional)
+                        </label>
+
                         <textarea
                             id="checkoutReason"
                             name="alasan_keluar"
-                            class="form-control"
+                            class="resident-form-control"
                             rows="3"
                             maxlength="500"
-                            style="height:auto;padding:10px 12px;resize:vertical;"
-                            placeholder="Contoh: Masa studi selesai, pindah kerja, atau alasan lainnya..."
-                        ></textarea>
+                            placeholder="Contoh: Masa studi selesai, pindah kerja, atau alasan lainnya..."></textarea>
                     </div>
+
                 </div>
+
             </div>
 
-            <div class="modal-footer">
+            <div class="resident-modal-footer">
+
                 <button
                     type="button"
-                    class="btn-secondary"
-                    onclick="closeCheckoutModal()"
-                >
+                    class="resident-btn-secondary"
+                    onclick="closeCheckoutModal()">
                     Batal
                 </button>
 
                 <button
                     type="submit"
-                    class="btn-primary"
-                    id="checkoutSubmitBtn"
-                >
+                    class="resident-btn-primary"
+                    id="checkoutSubmitBtn">
                     <i class="bi bi-box-arrow-right"></i>
                     Konfirmasi Check-out
                 </button>
+
             </div>
+
         </form>
 
     </div>
 
 </div>
 
+@endsection
 
+
+@push('scripts')
 <script>
-    /* TANGGAL TOPBAR */
+document.addEventListener('DOMContentLoaded', function () {
 
-    const currentDateElement = document.getElementById('currentDate');
-
-    currentDateElement.textContent = new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-    }).format(new Date());
-
-
-    /* SIDEBAR RESPONSIVE */
-
-    const sidebar = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebarOverlay');
-    const menuToggle = document.getElementById('menuToggle');
-
-    function toggleSidebar() {
-        const isOpen = sidebar.classList.contains('open');
-
-        if (isOpen) {
-            closeSidebar();
-        } else {
-            sidebar.classList.add('open');
-            sidebarOverlay.classList.add('show');
-            menuToggle.setAttribute('aria-expanded', 'true');
-            document.body.style.overflow = 'hidden';
-        }
-    }
-
-    function closeSidebar() {
-        sidebar.classList.remove('open');
-        sidebarOverlay.classList.remove('show');
-        menuToggle.setAttribute('aria-expanded', 'false');
-
-        if (!modal.classList.contains('show')) {
-            document.body.style.overflow = '';
-        }
-    }
-
-    window.addEventListener('resize', function() {
-        if (window.innerWidth > 768) {
-            closeSidebar();
-        }
-    });
-
-
-    /* MODAL */
+    /* =========================================
+       ELEMENT
+    ========================================= */
 
     const modal = document.getElementById('residentModal');
     const residentForm = document.getElementById('residentForm');
-
     const methodField = document.getElementById('methodField');
 
     const modalTitle = document.getElementById('modalTitle');
@@ -2232,47 +1710,95 @@
     const dateInput = document.getElementById('joinDate');
     const statusInput = document.getElementById('status');
 
-    const storeUrl = @json(route('admin.penghuni.store'));
-    const updateUrl = @json(url('/admin/penghuni'));
     const checkoutModal = document.getElementById('checkoutModal');
     const checkoutForm = document.getElementById('checkoutForm');
     const checkoutResidentName = document.getElementById('checkoutResidentName');
     const checkoutResidentRoom = document.getElementById('checkoutResidentRoom');
     const checkoutDateInput = document.getElementById('checkoutDate');
     const checkoutReasonInput = document.getElementById('checkoutReason');
+    const checkoutSubmitBtn = document.getElementById('checkoutSubmitBtn');
 
-    function openCheckoutModal(button) {
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const residentRows = document.querySelectorAll('.resident-row');
+    const searchEmpty = document.getElementById('searchEmpty');
+    const tableCount = document.getElementById('tableCount');
+
+    const storeUrl = @json(route('admin.penghuni.store'));
+    const updateUrl = @json(url('/admin/penghuni'));
+    const today = @json(now()->toDateString());
+
+    /* =========================================
+       MODAL SCROLL CONTROL
+    ========================================= */
+
+    function updateBodyScroll() {
+        const modalOpen =
+            modal.classList.contains('show') ||
+            checkoutModal.classList.contains('show');
+
+        document.body.style.overflow = modalOpen ? 'hidden' : '';
+    }
+
+    /* =========================================
+       OPEN CHECKOUT MODAL
+    ========================================= */
+
+    window.openCheckoutModal = function (button) {
+
         const id = button.dataset.id;
-        checkoutForm.action = updateUrl + '/' + encodeURIComponent(id) + '/checkout';
-        checkoutResidentName.textContent = button.dataset.name || '-';
-        checkoutResidentRoom.textContent = button.dataset.room || '-';
-        checkoutDateInput.value = @json(now()->toDateString());
-        checkoutReasonInput.value = '';
-        checkoutModal.classList.add('show');
-        document.body.style.overflow = 'hidden';
-        setTimeout(() => checkoutDateInput.focus(), 100);
-    }
 
-    function closeCheckoutModal() {
-        checkoutModal.classList.remove('show');
-        if (!modal.classList.contains('show') && !sidebar.classList.contains('open')) {
-            document.body.style.overflow = '';
+        if (!id) {
+            alert('ID penghuni tidak ditemukan.');
+            return;
         }
-    }
 
-    checkoutModal.addEventListener('click', function(event) {
+        checkoutForm.action =
+            updateUrl + '/' + encodeURIComponent(id) + '/checkout';
+
+        checkoutResidentName.textContent =
+            button.dataset.name || '-';
+
+        checkoutResidentRoom.textContent =
+            button.dataset.room || '-';
+
+        checkoutDateInput.value = today;
+        checkoutReasonInput.value = '';
+
+        checkoutSubmitBtn.disabled = false;
+        checkoutSubmitBtn.innerHTML =
+            '<i class="bi bi-box-arrow-right"></i> Konfirmasi Check-out';
+
+        checkoutModal.classList.add('show');
+
+        updateBodyScroll();
+
+        setTimeout(function () {
+            checkoutDateInput.focus();
+        }, 100);
+    };
+
+    /* =========================================
+       CLOSE CHECKOUT MODAL
+    ========================================= */
+
+    window.closeCheckoutModal = function () {
+        checkoutModal.classList.remove('show');
+        updateBodyScroll();
+    };
+
+    checkoutModal.addEventListener('click', function (event) {
         if (event.target === checkoutModal) {
             closeCheckoutModal();
         }
     });
 
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape' && checkoutModal.classList.contains('show')) {
-            closeCheckoutModal();
-        }
-    });
+    /* =========================================
+       OPEN ADD MODAL
+    ========================================= */
 
-    function openAddModal() {
+    window.openAddModal = function () {
+
         residentForm.reset();
 
         residentForm.action = storeUrl;
@@ -2285,20 +1811,33 @@
             'Masukkan informasi akun dan tempat tinggal penghuni.';
 
         submitButton.disabled = false;
+
         submitButton.innerHTML =
             '<i class="bi bi-check-lg"></i> Simpan Penghuni';
 
         statusInput.value = 'aktif';
 
         modal.classList.add('show');
-        document.body.style.overflow = 'hidden';
 
-        setTimeout(() => nameInput.focus(), 100);
-    }
+        updateBodyScroll();
 
+        setTimeout(function () {
+            nameInput.focus();
+        }, 100);
+    };
 
-    function openEditModal(button) {
+    /* =========================================
+       OPEN EDIT MODAL
+    ========================================= */
+
+    window.openEditModal = function (button) {
+
         const id = button.dataset.id;
+
+        if (!id) {
+            alert('ID penghuni tidak ditemukan.');
+            return;
+        }
 
         residentForm.reset();
 
@@ -2312,110 +1851,138 @@
         modalSubtitle.textContent =
             'Perbarui informasi akun dan tempat tinggal penghuni.';
 
-        submitButton.disabled = false;
-        submitButton.innerHTML =
-            '<i class="bi bi-check-lg"></i> Simpan Perubahan';
-
         nameInput.value = button.dataset.name || '';
         emailInput.value = button.dataset.email || '';
         phoneInput.value = button.dataset.phone || '';
-        roomInput.value = button.dataset.room || '';
+        roomInput.value = button.dataset.room === '-'
+            ? ''
+            : (button.dataset.room || '');
+
         dateInput.value = button.dataset.date || '';
-        statusInput.value = button.dataset.status || 'nonaktif';
+        statusInput.value = button.dataset.status || 'aktif';
+
+        submitButton.disabled = false;
+
+        submitButton.innerHTML =
+            '<i class="bi bi-check-lg"></i> Simpan Perubahan';
 
         modal.classList.add('show');
-        document.body.style.overflow = 'hidden';
 
-        setTimeout(() => nameInput.focus(), 100);
-    }
+        updateBodyScroll();
 
+        setTimeout(function () {
+            nameInput.focus();
+        }, 100);
+    };
 
-    function closeModal() {
+    /* =========================================
+       CLOSE RESIDENT MODAL
+    ========================================= */
+
+    window.closeModal = function () {
         modal.classList.remove('show');
+        updateBodyScroll();
+    };
 
-        if (!sidebar.classList.contains('open')) {
-            document.body.style.overflow = '';
-        }
-    }
-
-
-    modal.addEventListener('click', function(event) {
+    modal.addEventListener('click', function (event) {
         if (event.target === modal) {
             closeModal();
         }
     });
 
-
-    /* PENCARIAN DAN FILTER */
-
-    const searchInput = document.getElementById('searchInput');
-    const statusFilter = document.getElementById('statusFilter');
-
-    const residentRows = Array.from(
-        document.querySelectorAll('.resident-row')
-    );
-
-    const searchEmpty = document.getElementById('searchEmpty');
-    const tableCount = document.getElementById('tableCount');
+    /* =========================================
+       SEARCH AND FILTER
+    ========================================= */
 
     function filterResidents() {
-        const keyword = searchInput.value.trim().toLowerCase();
+
+        const keyword = searchInput.value
+            .toLowerCase()
+            .trim();
+
         const selectedStatus = statusFilter.value;
 
         let visibleCount = 0;
 
-        residentRows.forEach(function(row) {
-            const searchText = row.dataset.search || '';
-            const rowStatus = row.dataset.status || '';
+        residentRows.forEach(function (row) {
 
-            const matchesSearch = searchText.includes(keyword);
+            const searchText =
+                (row.dataset.search || '').toLowerCase();
+
+            const rowStatus =
+                (row.dataset.status || '').toLowerCase();
+
+            const matchesSearch =
+                searchText.includes(keyword);
 
             const matchesStatus =
                 selectedStatus === 'semua' ||
-                selectedStatus === rowStatus;
+                rowStatus === selectedStatus;
 
-            const visible = matchesSearch && matchesStatus;
+            const isVisible =
+                matchesSearch && matchesStatus;
 
-            row.style.display = visible ? '' : 'none';
+            row.style.display = isVisible ? '' : 'none';
 
-            if (visible) {
+            if (isVisible) {
                 visibleCount++;
             }
         });
 
-        if (residentRows.length > 0) {
+        if (searchEmpty) {
             searchEmpty.style.display =
-                visibleCount === 0 ? '' : 'none';
+                residentRows.length > 0 && visibleCount === 0
+                    ? ''
+                    : 'none';
         }
 
-        tableCount.textContent =
-            'Menampilkan ' + visibleCount + ' dari ' +
-            residentRows.length + ' data penghuni.';
+        if (tableCount) {
+            tableCount.textContent =
+                'Menampilkan ' + visibleCount +
+                ' dari ' + residentRows.length +
+                ' data penghuni.';
+        }
     }
 
     searchInput.addEventListener('input', filterResidents);
     statusFilter.addEventListener('change', filterResidents);
 
+    /* =========================================
+       CONFIRM DELETE
+    ========================================= */
 
-    /* KONFIRMASI HAPUS */
+    window.confirmDelete = function (form) {
 
-    function confirmDelete(form) {
-        return confirm(
-            'Apakah kamu yakin ingin menghapus akun penghuni ini?\n\n' +
-            'Akun yang memiliki riwayat booking tidak dapat dihapus agar ' +
-            'riwayat transaksi tetap tersimpan.'
+        const confirmed = confirm(
+            'Apakah kamu yakin ingin menghapus data penghuni ini?\n\n' +
+            'Tindakan ini tidak dapat dibatalkan.'
         );
-    }
 
+        if (!confirmed) {
+            return false;
+        }
 
-    /* VALIDASI FORM TAMBAH / EDIT */
+        const button = form.querySelector('button[type="submit"]');
 
-    residentForm.addEventListener('submit', function(event) {
+        if (button) {
+            button.disabled = true;
+            button.innerHTML = '<i class="bi bi-hourglass-split"></i>';
+        }
+
+        return true;
+    };
+
+    /* =========================================
+       VALIDASI FORM PENGHUNI
+    ========================================= */
+
+    residentForm.addEventListener('submit', function (event) {
+
         const name = nameInput.value.trim();
         const email = emailInput.value.trim();
         const phone = phoneInput.value.trim();
-        const date = dateInput.value;
         const room = roomInput.value;
+        const date = dateInput.value;
 
         if (name.length < 3) {
             event.preventDefault();
@@ -2424,7 +1991,14 @@
             return;
         }
 
-        if (!emailInput.validity.valid || email === '') {
+        if (name.length > 255) {
+            event.preventDefault();
+            alert('Nama penghuni terlalu panjang.');
+            nameInput.focus();
+            return;
+        }
+
+        if (!emailInput.checkValidity()) {
             event.preventDefault();
             alert('Masukkan alamat email yang valid.');
             emailInput.focus();
@@ -2433,7 +2007,7 @@
 
         if (phone && !/^[0-9+() -]{8,20}$/.test(phone)) {
             event.preventDefault();
-            alert('Format nomor telepon tidak valid.');
+            alert('Nomor telepon harus berisi 8 sampai 20 karakter yang valid.');
             phoneInput.focus();
             return;
         }
@@ -2452,12 +2026,19 @@
             return;
         }
 
-        const selectedDate = new Date(date + 'T00:00:00');
+        const parsedDate = new Date(date + 'T00:00:00');
 
-        if (Number.isNaN(selectedDate.getTime())) {
+        if (Number.isNaN(parsedDate.getTime())) {
             event.preventDefault();
-            alert('Tanggal masuk tidak valid.');
+            alert('Format tanggal masuk tidak valid.');
             dateInput.focus();
+            return;
+        }
+
+        if (!statusInput.value) {
+            event.preventDefault();
+            alert('Silakan pilih status penghuni.');
+            statusInput.focus();
             return;
         }
 
@@ -2467,23 +2048,61 @@
             '<i class="bi bi-hourglass-split"></i> Menyimpan...';
     });
 
+    /* =========================================
+       VALIDASI FORM CHECKOUT
+    ========================================= */
 
-    /* TUTUP SIDEBAR DAN MODAL DENGAN ESCAPE */
+    checkoutForm.addEventListener('submit', function (event) {
 
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') {
-            if (modal.classList.contains('show')) {
-                closeModal();
-            } else {
-                closeSidebar();
-            }
+        if (!checkoutDateInput.value) {
+            event.preventDefault();
+            alert('Tanggal keluar wajib diisi.');
+            checkoutDateInput.focus();
+            return;
+        }
+
+        const parsedDate =
+            new Date(checkoutDateInput.value + 'T00:00:00');
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            event.preventDefault();
+            alert('Tanggal keluar tidak valid.');
+            checkoutDateInput.focus();
+            return;
+        }
+
+        checkoutSubmitBtn.disabled = true;
+
+        checkoutSubmitBtn.innerHTML =
+            '<i class="bi bi-hourglass-split"></i> Memproses...';
+    });
+
+    /* =========================================
+       ESCAPE KEY
+    ========================================= */
+
+    document.addEventListener('keydown', function (event) {
+
+        if (event.key !== 'Escape') {
+            return;
+        }
+
+        if (checkoutModal.classList.contains('show')) {
+            closeCheckoutModal();
+            return;
+        }
+
+        if (modal.classList.contains('show')) {
+            closeModal();
         }
     });
 
+    /* =========================================
+       RESTORE BUTTON AFTER BROWSER BACK
+    ========================================= */
 
-    /* CEGAH FORM TERKIRIM BERULANG */
+    window.addEventListener('pageshow', function () {
 
-    window.addEventListener('pageshow', function() {
         submitButton.disabled = false;
 
         if (methodField.disabled) {
@@ -2493,9 +2112,13 @@
             submitButton.innerHTML =
                 '<i class="bi bi-check-lg"></i> Simpan Perubahan';
         }
+
+        checkoutSubmitBtn.disabled = false;
+
+        checkoutSubmitBtn.innerHTML =
+            '<i class="bi bi-box-arrow-right"></i> Konfirmasi Check-out';
     });
 
+});
 </script>
-
-</body>
-</html>
+@endpush

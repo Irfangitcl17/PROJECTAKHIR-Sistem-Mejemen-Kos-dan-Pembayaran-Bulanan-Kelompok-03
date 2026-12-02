@@ -3,19 +3,30 @@
 namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
 use App\Models\Tagihan;
+use App\Models\User;
+use App\Notifications\UserActivityNotification;
+use App\Services\KosBusinessService;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TagihanController extends Controller
 {
-    public function index(Request $request): View
-    {
+    /**
+     * Menampilkan daftar tagihan.
+     */
+    public function index(
+        Request $request,
+        KosBusinessService $kosBusinessService
+    ): View {
         $user = $request->user();
 
-        $inisial = collect(preg_split('/\s+/', trim($user->name ?: 'PT')))
+        $inisial = collect(
+            preg_split('/\s+/', trim($user->name ?: 'PT'))
+        )
             ->filter()
             ->take(2)
             ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
@@ -26,16 +37,8 @@ class TagihanController extends Controller
             'inisial' => $inisial,
         ];
 
-        // Ambil pengaturan denda sekaligus.
-        $pengaturanDenda = Setting::query()
-            ->whereIn('key', ['masa_tenggang_hari', 'denda_harian'])
-            ->pluck('value', 'key');
-
-        $masaTenggang = (int) ($pengaturanDenda['masa_tenggang_hari'] ?? 3);
-        $dendaHarian = (int) ($pengaturanDenda['denda_harian'] ?? 25000);
         $hariIni = today();
 
-        // Ambil hanya kolom yang diperlukan oleh halaman petugas.
         $bills = Tagihan::query()
             ->select([
                 'id',
@@ -49,93 +52,91 @@ class TagihanController extends Controller
                 'status',
             ])
             ->with([
-                'booking' => function ($query): void {
-                    $query->select(['id', 'user_id', 'kamar_id']);
-                },
-                'booking.user' => function ($query): void {
-                    $query->select(['id', 'name']);
-                },
-                'booking.kamar' => function ($query): void {
-                    $query->select(['id', 'nomor_kamar']);
-                },
-                'pembayarans' => function ($query): void {
-                    $query->select([
-                        'id',
-                        'tagihan_id',
-                        'jumlah_bayar',
-                        'status',
-                    ]);
-                },
+                'booking' => fn ($query) => $query->select([
+                    'id',
+                    'user_id',
+                    'kamar_id',
+                ]),
+                'booking.user' => fn ($query) => $query->select([
+                    'id',
+                    'name',
+                ]),
+                'booking.kamar' => fn ($query) => $query->select([
+                    'id',
+                    'nomor_kamar',
+                ]),
+                'pembayarans' => fn ($query) => $query->select([
+                    'id',
+                    'tagihan_id',
+                    'jumlah_bayar',
+                    'status',
+                ]),
             ])
             ->orderByDesc('tanggal_terbit')
             ->orderByDesc('id')
             ->get()
             ->map(function (Tagihan $tagihan) use (
-                $masaTenggang,
-                $dendaHarian,
+                $kosBusinessService,
                 $hariIni
             ): array {
+                /*
+                 * Perbarui perhitungan denda menggunakan
+                 * satu sumber aturan, yaitu KosBusinessService.
+                 */
+                if (
+                    ! in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
+                    && $tagihan->tanggal_jatuh_tempo
+                ) {
+                    $kosBusinessService->hitungDendaKeterlambatan($tagihan);
+
+                    $tagihan->refresh();
+                }
+
                 $totalTerbayar = (int) $tagihan->pembayarans
                     ->where('status', 'disetujui')
                     ->sum('jumlah_bayar');
 
-                $adaMenunggu = $tagihan->pembayarans->contains(
-                    'status',
-                    'menunggu_verifikasi'
-                );
+                $adaMenunggu = $tagihan->pembayarans
+                    ->contains('status', 'menunggu_verifikasi');
 
-                // Hitung denda tanpa query pengaturan berulang.
-                if (
-                    ! in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
-                    && ! $adaMenunggu
-                    && $tagihan->tanggal_jatuh_tempo
-                ) {
-                    $batasDenda = $tagihan->tanggal_jatuh_tempo
-                        ->copy()
-                        ->addDays($masaTenggang);
-
-                    if ($hariIni->gt($batasDenda)) {
-                        $hariTerlambat = (int) $batasDenda->diffInDays($hariIni);
-                        $totalDenda = $hariTerlambat * $dendaHarian;
-
-                        $statusBaru = $totalTerbayar > 0
-                            ? 'dibayar_sebagian'
-                            : 'terlambat';
-
-                        if (
-                            (int) $tagihan->denda !== $totalDenda
-                            || $tagihan->status !== $statusBaru
-                        ) {
-                            $tagihan->update([
-                                'denda' => $totalDenda,
-                                'status' => $statusBaru,
-                            ]);
-                        }
-
-                        $tagihan->denda = $totalDenda;
-                        $tagihan->status = $statusBaru;
-                    }
-                }
-
-                $monthKey = preg_match('/^\d{4}-\d{2}$/', (string) $tagihan->periode)
+                $monthKey = preg_match(
+                    '/^\d{4}-\d{2}$/',
+                    (string) $tagihan->periode
+                )
                     ? $tagihan->periode
-                    : ($tagihan->tanggal_terbit?->format('Y-m') ?? $hariIni->format('Y-m'));
+                    : (
+                        $tagihan->tanggal_terbit?->format('Y-m')
+                        ?? $hariIni->format('Y-m')
+                    );
 
                 $periodLabel = Carbon::createFromFormat('Y-m', $monthKey)
                     ->locale('id')
                     ->translatedFormat('F Y');
 
-                $totalTagihan = (int) $tagihan->jumlah + (int) $tagihan->denda;
+                $jumlahPokok = (int) $tagihan->jumlah;
+                $totalDenda = (int) $tagihan->denda;
+                $totalTagihan = $jumlahPokok + $totalDenda;
 
+                /*
+                 * Status tampilan mengikuti status tagihan
+                 * dan pembayaran yang sudah tercatat.
+                 */
                 if (
                     $tagihan->status === 'lunas'
-                    || ($totalTerbayar >= $totalTagihan && $totalTagihan > 0)
+                    || (
+                        $totalTagihan > 0
+                        && $totalTerbayar >= $totalTagihan
+                    )
                 ) {
                     $statusLabel = 'Lunas';
+                } elseif ($tagihan->status === 'dibatalkan') {
+                    $statusLabel = 'Dibatalkan';
                 } elseif ($adaMenunggu) {
                     $statusLabel = 'Menunggu Verifikasi';
-                } elseif ($totalTerbayar > 0) {
-                    $statusLabel = 'Dicicil';
+                } elseif ($tagihan->status === 'terlambat') {
+                    $statusLabel = 'Terlambat';
+                } elseif ($tagihan->status === 'dibayar_sebagian' || $totalTerbayar > 0) {
+                    $statusLabel = 'Dibayar Sebagian';
                 } elseif (
                     $tagihan->tanggal_jatuh_tempo
                     && $tagihan->tanggal_jatuh_tempo->lt($hariIni)
@@ -148,13 +149,19 @@ class TagihanController extends Controller
                 return [
                     'id' => $tagihan->id,
                     'kode' => $tagihan->nomor_invoice
-                        ?: ('TG-' . str_pad((string) $tagihan->id, 3, '0', STR_PAD_LEFT)),
+                        ?: 'TG-' . str_pad(
+                            (string) $tagihan->id,
+                            3,
+                            '0',
+                            STR_PAD_LEFT
+                        ),
                     'name' => $tagihan->booking?->user?->name ?? 'Penghuni',
                     'room' => $tagihan->booking?->kamar?->nomor_kamar ?? '-',
                     'period' => $periodLabel,
                     'month' => $monthKey,
+                    'jumlahPokok' => $jumlahPokok,
                     'amount' => $totalTagihan,
-                    'denda' => (int) $tagihan->denda,
+                    'denda' => $totalDenda,
                     'terbayar' => $totalTerbayar,
                     'sisa' => max(0, $totalTagihan - $totalTerbayar),
                     'dueDate' => $tagihan->tanggal_jatuh_tempo?->toDateString() ?? '',
@@ -167,5 +174,125 @@ class TagihanController extends Controller
             'petugasInfo' => $petugasInfo,
             'bills' => $bills,
         ]);
+    }
+
+    /**
+     * Mengirim pengingat pembayaran kepada penghuni.
+     * Satu penghuni hanya boleh menerima satu pengingat
+     * dalam rentang 24 jam.
+     */
+    public function kirimPengingat(
+        Request $request,
+        Tagihan $tagihan
+    ): RedirectResponse {
+        $tagihan->load([
+            'booking.user',
+            'booking.kamar',
+            'pembayarans',
+        ]);
+
+        $penghuni = $tagihan->booking?->user;
+
+        if (! $penghuni) {
+            return back()->with(
+                'error',
+                'Data penghuni untuk tagihan ini tidak ditemukan.'
+            );
+        }
+
+        $totalTerbayar = (int) $tagihan->pembayarans
+            ->where('status', 'disetujui')
+            ->sum('jumlah_bayar');
+
+        $totalTagihan = (int) $tagihan->jumlah + (int) $tagihan->denda;
+        $sisaTagihan = max(0, $totalTagihan - $totalTerbayar);
+
+        if (
+            $tagihan->status === 'lunas'
+            || $tagihan->status === 'dibatalkan'
+            || $sisaTagihan <= 0
+        ) {
+            return back()->with(
+                'error',
+                'Pengingat tidak dapat dikirim karena tagihan sudah lunas atau dibatalkan.'
+            );
+        }
+
+        $berhasil = DB::transaction(function () use (
+            $penghuni,
+            $tagihan,
+            $sisaTagihan
+        ): bool {
+            /*
+             * Mengunci baris penghuni selama transaksi.
+             * Ini mencegah dua request bersamaan lolos
+             * dari pengecekan batas waktu 24 jam.
+             */
+            $penghuniTerkunci = User::query()
+                ->whereKey($penghuni->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $penghuniTerkunci) {
+                return false;
+            }
+
+            /*
+             * Periksa semua pengingat tagihan milik penghuni
+             * dalam 24 jam terakhir, bukan hanya tagihan ini.
+             */
+            $sudahDikirim = $penghuniTerkunci
+                ->notifications()
+                ->where('type', UserActivityNotification::class)
+                ->where('data->type', 'reminder_tagihan')
+                ->where('created_at', '>=', now()->subHours(24))
+                ->exists();
+
+            if ($sudahDikirim) {
+                return false;
+            }
+
+            $namaKamar = $tagihan->booking?->kamar?->nomor_kamar ?? '-';
+
+            $periode = preg_match(
+                '/^\d{4}-\d{2}$/',
+                (string) $tagihan->periode
+            )
+                ? Carbon::createFromFormat('Y-m', $tagihan->periode)
+                    ->locale('id')
+                    ->translatedFormat('F Y')
+                : 'Tagihan KosHaven';
+
+            $penghuniTerkunci->notify(
+                new UserActivityNotification([
+                    'title' => 'Pengingat Pembayaran Tagihan',
+                    'message' => sprintf(
+                        'Halo %s, jangan lupa melakukan pembayaran tagihan kamar %s periode %s. Sisa tagihan Anda Rp%s.',
+                        $penghuniTerkunci->name,
+                        $namaKamar,
+                        $periode,
+                        number_format($sisaTagihan, 0, ',', '.')
+                    ),
+                    'type' => 'reminder_tagihan',
+                    'icon' => 'bi-bell-fill',
+                    'url' => route('penghuni.tagihan.index'),
+                    'tagihan_id' => $tagihan->id,
+                ])
+            );
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return back()->with(
+                'error',
+                'Pengingat sudah dikirim kepada penghuni ini dalam 24 jam terakhir. Silakan coba kembali setelah batas waktu tersebut.'
+            );
+        }
+
+        return back()->with(
+            'success',
+            'Pengingat berhasil dikirim kepada penghuni.'
+        );
     }
 }

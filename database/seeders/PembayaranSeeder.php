@@ -24,13 +24,13 @@ class PembayaranSeeder extends Seeder
                 );
             }
 
-            $verifikator = User::whereIn('role', ['admin', 'petugas'])
-                ->orderByRaw("CASE WHEN role = 'admin' THEN 0 ELSE 1 END")
+            $verifikator = User::whereIn('role', ['owner', 'petugas'])
+                ->orderByRaw("CASE WHEN role = 'owner' THEN 0 ELSE 1 END")
                 ->first();
 
             if (!$verifikator) {
                 throw new RuntimeException(
-                    'Akun Admin atau Petugas belum tersedia untuk verifikasi pembayaran.'
+                    'Akun Owner atau Petugas belum tersedia untuk verifikasi pembayaran.'
                 );
             }
 

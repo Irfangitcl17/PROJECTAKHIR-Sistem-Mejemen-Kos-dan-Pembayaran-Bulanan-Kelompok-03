@@ -1,52 +1,37 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Fasilitas Kos - KosHaven</title>
+@extends('layouts.penghuni')
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@section('page-title', 'Fasilitas Kos')
+@section('page-subtitle', 'Informasi fasilitas dan kenyamanan hunian')
 
-    @php
-        $penghuni = auth()->user();
-        $namaPenghuni = $penghuni->name ?? 'Penghuni';
+@push('styles')
+<style>
 
-        $inisialPenghuni = collect(explode(' ', trim($namaPenghuni)))
-            ->filter()
-            ->take(2)
-            ->map(fn ($kata) => strtoupper(substr($kata, 0, 1)))
-            ->implode('');
-    @endphp
-
-    <style>
         :root {
             /* PALET WARNA SAMA DENGAN DASHBOARD PENGHUNI */
-            --primary: #C6A477;
-            --primary-light: #E0C49B;
-            --primary-soft: rgba(198,164,119,.13);
+            --primary: #C69B62;
+            --primary-light: #D9B77A;
+            --primary-soft: rgba(198,155,98,.13);
 
-            --background: #191D22;
-            --sidebar-bg: #12161B;
+            --background: #F5F3EB;
+            --sidebar-bg: #24483D;
 
-            --surface: #242A31;
-            --surface-2: #2D343D;
-            --surface-3: #363E48;
+            --surface: #FFFFFF;
+            --surface-2: #EAF1EB;
+            --surface-3: #E2E9E2;
 
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --silver: #BBC4CD;
+            --text: #24332D;
+            --muted: #75817A;
+            --muted-dark: #8A958D;
+            --silver: #66756C;
 
-            --border: rgba(187,196,205,.14);
+            --border: rgba(36,72,61,.12);
 
             --danger: #D58F8F;
-            --green: #91AE9B;
+            --green: #527665;
             --yellow: #D9B77F;
             --blue: #9BB5D1;
 
-            --shadow: 0 12px 34px rgba(0,0,0,.18);
+            --shadow: 0 12px 34px rgba(28,55,44,.10);
             --sidebar-width: 255px;
         }
 
@@ -272,8 +257,8 @@
 
             border-radius: 50%;
 
-            color: #191D22;
-            background: linear-gradient(135deg, #E0C49B, #A98B62);
+            color: #F5F3EB;
+            background: linear-gradient(135deg, #D9B77A, #A98B62);
 
             font-size: 14px;
             font-weight: 700;
@@ -585,7 +570,7 @@
             border-radius: 11px;
 
             color: var(--text);
-            background: linear-gradient(120deg, #2D343D, #242A31);
+            background: linear-gradient(120deg, #EAF1EB, #FFFFFF);
         }
 
         .welcome-banner::before,
@@ -593,7 +578,7 @@
             position: absolute;
             content: '';
 
-            border: 1px solid rgba(198,164,119,.13);
+            border: 1px solid rgba(198,155,98,.13);
             border-radius: 50%;
 
             pointer-events: none;
@@ -863,7 +848,7 @@
 
             padding: 5px 8px;
 
-            border: 1px solid rgba(198,164,119,.13);
+            border: 1px solid rgba(198,155,98,.13);
             border-radius: 20px;
 
             color: var(--primary-light);
@@ -918,7 +903,7 @@
             border: 1px solid var(--primary);
             border-radius: 7px;
 
-            color: #191D22;
+            color: #F5F3EB;
             background: var(--primary);
 
             font-size: 10px;
@@ -1189,7 +1174,7 @@
             border: 1px solid var(--primary);
             border-radius: 8px;
 
-            color: #191D22;
+            color: #F5F3EB;
             background: var(--primary);
 
             font-size: 12px;
@@ -1447,136 +1432,34 @@
                 transition-duration: .01ms !important;
             }
         }
-    </style>
-</head>
+    
+/* Shared KosHaven Penghuni palette */
+:root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
+body { background:#F5F3EB !important; color:#24332D !important; }
 
-<body>
+</style>
+@endpush
+
+@section('content')
+@php
+        $penghuni = auth()->user();
+        $namaPenghuni = $penghuni->name ?? 'Penghuni';
+
+        $inisialPenghuni = collect(explode(' ', trim($namaPenghuni)))
+            ->filter()
+            ->take(2)
+            ->map(fn ($kata) => strtoupper(substr($kata, 0, 1)))
+            ->implode('');
+    @endphp
+
 
 <!-- SIDEBAR -->
-<aside class="sidebar" id="sidebar">
 
-    <div class="brand">
-        <div class="brand-icon">
-            <i class="bi bi-house-heart-fill"></i>
-        </div>
 
-        <div>
-            <div class="brand-name">KosHaven.</div>
-        </div>
-    </div>
 
-    <div class="nav-label">MENU PENGHUNI</div>
-
-    <nav class="nav-menu">
-
-        <a href="{{ route('penghuni.dashboard') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-grid-1x2"></i>
-            Dashboard
-        </a>
-
-        <a href="{{ route('penghuni.kamar.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-door-open"></i>
-            Kamar Saya
-        </a>
-
-        <a href="{{ route('penghuni.tagihan.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-receipt"></i>
-            Tagihan Bulanan
-        </a>
-
-        <a href="{{ route('penghuni.riwayat.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-clock-history"></i>
-            Riwayat Pembayaran
-        </a>
-
-        <a href="{{ route('penghuni.fasilitas.index') }}"
-           class="nav-link active"
-           aria-current="page">
-            <i class="bi bi-house-check"></i>
-            Fasilitas Kos
-        </a>
-
-        <a href="{{ route('penghuni.profil.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-person-circle"></i>
-            Profil Saya
-        </a>
-
-    </nav>
-
-    <div class="sidebar-bottom">
-
-        <div class="profile-mini">
-            <div class="avatar">{{ $inisialPenghuni ?: 'P' }}</div>
-
-            <div>
-                <strong>{{ $namaPenghuni }}</strong>
-                <span>Penghuni KosHaven</span>
-            </div>
-        </div>
-
-        <div class="logout-component-wrapper">
-            @include('components.logout-modal')
-        </div>
-
-    </div>
-
-</aside>
-
-<div class="overlay" id="overlay"></div>
 
 <!-- MAIN -->
-<main class="main">
 
-    <!-- TOPBAR -->
-    <header class="topbar">
-
-        <div class="topbar-left">
-
-            <button
-                class="menu-toggle"
-                id="menuToggle"
-                type="button"
-                aria-label="Buka navigasi"
-                aria-expanded="false"
-                aria-controls="sidebar"
-            >
-                <i class="bi bi-list"></i>
-            </button>
-
-            <div class="topbar-title">
-                <h2>Fasilitas Kos</h2>
-                <p>Informasi fasilitas dan kenyamanan tempat tinggal</p>
-            </div>
-
-        </div>
-
-        <div class="topbar-right">
-
-            <span class="topbar-date" id="currentDate"></span>
-
-            <button
-                class="notification"
-                type="button"
-                id="notificationButton"
-                aria-label="Notifikasi"
-            >
-                <i class="bi bi-bell"></i>
-                <span></span>
-            </button>
-
-        </div>
-
-    </header>
 
     <!-- CONTENT -->
     <section class="content" data-page-enter>
@@ -2005,7 +1888,7 @@
 
     </section>
 
-</main>
+
 
 <!-- DETAIL MODAL -->
 <div
@@ -2474,6 +2357,4 @@
 </script>
 
 @vite('resources/js/app.js')
-
-</body>
-</html>
+@endsection

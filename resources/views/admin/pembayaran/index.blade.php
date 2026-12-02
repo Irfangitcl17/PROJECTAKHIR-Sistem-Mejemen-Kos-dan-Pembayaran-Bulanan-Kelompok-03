@@ -1,41 +1,36 @@
+@extends('layouts.admin')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#191D22">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Pembayaran - KosHaven</title>
+@section('page-title', 'Pembayaran')
+@section('page-subtitle', 'Kelola dan verifikasi pembayaran penghuni KosHaven')
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+@push('styles')
 <style>
+
     :root {
-            --bg: #191D22;
-            --bg-deep: #12161B;
-            --surface: #242A31;
-            --surface-light: #2D343D;
-            --surface-soft: #363E48;
-            --gold: #C6A477;
-            --gold-light: #E0C49B;
-            --gold-soft: rgba(198, 164, 119, .14);
-            --silver: #929DA8;
-            --silver-light: #BBC4CD;
-            --ivory: #F4F0E8;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: rgba(198, 164, 119, .15);
-            --border-subtle: rgba(185, 195, 205, .12);
-            --border-strong: rgba(198, 164, 119, .32);
-            --success: #91AE9B;
-            --success-bg: rgba(145, 174, 155, .14);
-            --warning: #D9B77F;
-            --warning-bg: rgba(217, 183, 127, .14);
-            --danger: #D58F8F;
-            --danger-bg: rgba(213, 143, 143, .14);
-            --shadow: 0 14px 38px rgba(0, 0, 0, .25);
+            --bg: #F5F3EB;
+            --bg-deep: #FFFFFF;
+            --surface: #FFFFFF;
+            --surface-light: #EAF1EB;
+            --surface-soft: #F5F3EB;
+            --gold: #C69B62;
+            --gold-light: #D9B77F;
+            --gold-soft: rgba(198, 155, 98, .14);
+            --silver: #75817A;
+            --silver-light: #527665;
+            --ivory: #24332D;
+            --text: #24332D;
+            --muted: #75817A;
+            --muted-dark: #527665;
+            --border: #E5E9E3;
+            --border-subtle: #E5E9E3;
+            --border-strong: rgba(36,72,61,.25);
+            --success: #24483D;
+            --success-bg: #EAF1EB;
+            --warning: #A77936;
+            --warning-bg: #F8F0DF;
+            --danger: #B76565;
+            --danger-bg: #FBECEC;
+            --shadow: 0 12px 30px rgba(36,72,61,.08);
         }
 
         * {
@@ -1131,129 +1126,21 @@
             font-size: 16px;
             flex-shrink: 0;
         }
+
+/* Penyesuaian tema bersama layout Admin KosHaven */
+body { background: transparent !important; color: #24332D !important; min-height: 0; overflow-x: hidden; }
+html { background: #F5F3EB; }
+.content { background: transparent; }
+.sidebar, .sidebar-overlay, .topbar, .main { display: none !important; }
+/* Konten tetap nyaman pada desktop, tablet, dan ponsel */
+@media (max-width: 760px) { .content { padding: 16px 12px !important; } .stats { grid-template-columns: 1fr !important; } .filters { flex-wrap: wrap; } .filters > * { min-width: 100%; } .table-wrapper { overflow-x: auto; } table { min-width: 850px; } }
+
 </style>
-</head>
+@endpush
 
-<body>
+@section('content')
+<div class="content">
 
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
-
-<aside class="sidebar" id="sidebar">
-
-    <div class="brand">
-        <div class="brand-icon">
-            <i class="bi bi-house-heart-fill"></i>
-        </div>
-        <div>
-            <div class="brand-name">Kos<span>Haven</span></div>
-            <small>BOARDING HOUSE MANAGEMENT</small>
-        </div>
-    </div>
-
-    <div class="menu-label">MENU UTAMA</div>
-
-    <nav class="menu">
-        <a href="{{ route('admin.dashboard') }}" data-page-transition>
-            <i class="bi bi-grid-1x2"></i>
-            Dashboard
-        </a>
-
-        <a href="{{ route('admin.pengguna.index') }}" data-page-transition>
-            <i class="bi bi-person-gear"></i>
-            Manajemen Pengguna
-        </a>
-
-        <a href="{{ route('admin.kamar.index') }}" data-page-transition>
-            <i class="bi bi-door-open"></i>
-            Data Kamar
-        </a>
-
-        <a href="{{ route('admin.booking.index') }}" data-page-transition>
-            <i class="bi bi-journal-check"></i>
-            Booking Kos
-        </a>
-
-        <a href="{{ route('admin.penghuni.index') }}" data-page-transition>
-            <i class="bi bi-people"></i>
-            Data Penghuni
-        </a>
-
-        <a href="{{ route('admin.petugas.index') }}" data-page-transition>
-            <i class="bi bi-person-badge"></i>
-            Data Petugas
-        </a>
-    </nav>
-
-    <div class="menu-label">KEUANGAN</div>
-
-    <nav class="menu">
-        <a href="{{ route('admin.tagihan.index') }}" data-page-transition>
-            <i class="bi bi-receipt"></i>
-            Tagihan Bulanan
-        </a>
-
-        <a href="{{ route('admin.pembayaran.index') }}" class="active" aria-current="page">
-            <i class="bi bi-wallet2"></i>
-            Pembayaran
-        </a>
-
-        <a href="{{ route('admin.laporan.index') }}" data-page-transition>
-            <i class="bi bi-file-earmark-bar-graph"></i>
-            Laporan
-        </a>
-    </nav>
-
-    <div class="menu-label">PENGATURAN</div>
-
-    <nav class="menu">
-        <a href="{{ route('admin.profil.index') }}" data-page-transition>
-            <i class="bi bi-person-circle"></i>
-            Profil Admin
-        </a>
-    </nav>
-
-    <div class="sidebar-bottom">
-        <div class="admin-info">
-            <div class="admin-avatar">A</div>
-            <div>
-                <strong>Administrator</strong>
-                <small>Admin KosHaven</small>
-            </div>
-        </div>
-
-        <div class="kh-logout-component-wrapper">
-            @include('components.logout-modal')
-        </div>
-    </div>
-
-</aside>
-
-<main class="main" data-page-enter>
-
-    <header class="topbar">
-        <div class="topbar-left">
-
-            <button
-                class="menu-toggle"
-                id="mobileToggle"
-                type="button"
-                onclick="toggleSidebar()"
-                aria-label="Buka navigasi"
-                aria-expanded="false"
-                aria-controls="sidebar"
-            >
-                <i class="bi bi-list"></i>
-            </button>
-
-            <div>
-                <h2>Data Pembayaran</h2>
-                <p>Pengelolaan pembayaran penghuni KosHaven</p>
-            </div>
-
-        </div>
-    </header>
-
-    <div class="content">
 
         <section class="welcome" data-scroll-reveal>
             <div>
@@ -1586,13 +1473,8 @@
             </div>
 
         </section>
+</div>
 
-        <div class="footer">
-            © 2026 KosHaven. Sistem Manajemen Kos.
-        </div>
-
-    </div>
-</main>
 
 <!-- MODAL DETAIL PEMBAYARAN -->
 
@@ -1827,7 +1709,12 @@
 
 @endforeach
 
+
+@endsection
+
+@push('scripts')
 <script>
+
     /* =========================================
        TANGGAL DASHBOARD
     ========================================= */
@@ -1889,97 +1776,17 @@
         }
     }
 
-    /* =========================================
-       SIDEBAR RESPONSIVE
-    ========================================= */
-
-    function toggleSidebar() {
-        const sidebar = document.getElementById('sidebar');
-
-        if (sidebar.classList.contains('show')) {
-            closeSidebar();
-        } else {
-            openSidebar();
-        }
-    }
-
-    function openSidebar() {
-        if (window.innerWidth > 850) return;
-
-        document.getElementById('sidebar').classList.add('show');
-        document.getElementById('sidebarOverlay').classList.add('show');
-
-        document.getElementById('mobileToggle').setAttribute(
-            'aria-expanded',
-            'true'
-        );
-
-        document.getElementById('mobileToggle').setAttribute(
-            'aria-label',
-            'Tutup navigasi'
-        );
-
-        document.body.classList.add('sidebar-open');
-    }
-
-    function closeSidebar() {
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebarOverlay');
-        const toggle = document.getElementById('mobileToggle');
-
-        if (sidebar) sidebar.classList.remove('show');
-        if (overlay) overlay.classList.remove('show');
-
-        if (toggle) {
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.setAttribute('aria-label', 'Buka navigasi');
-        }
-
-        document.body.classList.remove('sidebar-open');
-    }
-
-    /* =========================================
-       EVENT LISTENERS
-    ========================================= */
-
-    document.querySelectorAll('.sidebar a').forEach(link => {
-        link.addEventListener('click', function() {
-            closeSidebar();
-        });
-    });
-
     document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') {
-            closeSidebar();
-
-            if (activeModalId) {
-                closeModal(activeModalId);
-            }
-        }
-    });
-
-    window.addEventListener('resize', function() {
-        if (window.innerWidth > 850) {
-            closeSidebar();
-        }
+        if (event.key === 'Escape' && activeModalId) closeModal(activeModalId);
     });
 
     document.querySelectorAll('.modal-overlay').forEach(modal => {
         modal.addEventListener('click', function(event) {
-            if (event.target === this) {
-                closeModal(this.id);
-            }
+            if (event.target === this) closeModal(this.id);
         });
     });
 
-    /* =========================================
-       INISIALISASI HALAMAN
-    ========================================= */
+    document.addEventListener('DOMContentLoaded', updateCurrentDate);
 
-    document.addEventListener('DOMContentLoaded', function() {
-        updateCurrentDate();
-    });
 </script>
-
-</body>
-</html>
+@endpush

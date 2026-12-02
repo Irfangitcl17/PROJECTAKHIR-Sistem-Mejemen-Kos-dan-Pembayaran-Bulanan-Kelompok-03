@@ -5,26 +5,58 @@ namespace App\Http\Controllers;
 use App\Models\Pembayaran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PembayaranBuktiController extends Controller
 {
-    public function show(Request $request, Pembayaran $pembayaran)
-    {
+    /**
+     * Menampilkan bukti pembayaran dengan pemeriksaan hak akses.
+     */
+    public function show(
+        Request $request,
+        Pembayaran $pembayaran
+    ) {
         $user = $request->user();
 
         abort_unless($user, 401);
 
-        $isAdmin = method_exists($user, 'isAdmin') && $user->isAdmin();
-        $isPetugas = method_exists($user, 'isPetugas') && $user->isPetugas();
-        $isOwner = (int) $pembayaran->user_id === (int) $user->id;
+        // Owner dan Petugas dapat melihat bukti pembayaran.
+        $isOwner = $user->isOwner();
+        $isPetugas = $user->isPetugas();
+
+        // Muat relasi untuk memeriksa kepemilikan pembayaran.
+        $pembayaran->loadMissing([
+            'booking:id,user_id',
+            'tagihan:id,booking_id',
+            'tagihan.booking:id,user_id',
+        ]);
+
+        // Periksa kepemilikan melalui tiga hubungan.
+        $pemilikPembayaranId = (int) $pembayaran->user_id;
+        $pemilikBookingId = (int) ($pembayaran->booking?->user_id);
+        $pemilikTagihanId = (int) (
+            $pembayaran->tagihan?->booking?->user_id
+        );
+
+        $isUserPemilikPembayaran = $user->isUser()
+            && (
+                $pemilikPembayaranId === (int) $user->id
+                || $pemilikBookingId === (int) $user->id
+                || $pemilikTagihanId === (int) $user->id
+            );
 
         abort_unless(
-            $isAdmin || $isPetugas || $isOwner,
+            $isOwner || $isPetugas || $isUserPemilikPembayaran,
             403,
             'Kamu tidak memiliki akses ke bukti pembayaran ini.'
         );
 
-        // Bukti dalam format Base64
+        /*
+        |--------------------------------------------------------------------------
+        | 1. Periksa bukti Base64
+        |--------------------------------------------------------------------------
+        */
+
         $buktiData = $pembayaran->bukti_data;
 
         if (is_string($buktiData) && $buktiData !== '') {
@@ -41,48 +73,89 @@ class PembayaranBuktiController extends Controller
                     'Content-Type' => $matches[1],
                     'Content-Disposition' => 'inline',
                     'X-Content-Type-Options' => 'nosniff',
-                    'Cache-Control' => 'private, no-store',
+                    'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+                    'Pragma' => 'no-cache',
                 ]);
             }
         }
 
-        // Bukti dari Storage
+        /*
+        |--------------------------------------------------------------------------
+        | 2. Periksa lokasi file
+        |--------------------------------------------------------------------------
+        */
+
         $path = $pembayaran->bukti_pembayaran;
 
         abort_unless(
-            is_string($path) && $path !== '',
+            is_string($path) && trim($path) !== '',
             404,
             'Bukti pembayaran tidak ditemukan.'
         );
 
-        $disk = Storage::disk('public');
+        $path = str_replace('\\', '/', trim($path));
 
-        abort_unless($disk->exists($path), 404);
+        // Tolak path absolut dan path traversal.
+        abort_if(
+            str_starts_with($path, '/')
+            || preg_match('/^[a-zA-Z]:/', $path)
+            || in_array('..', explode('/', $path), true)
+            || str_contains($path, "\0"),
+            404,
+            'Lokasi bukti pembayaran tidak valid.'
+        );
 
+        // Hanya izinkan format file yang didukung.
         $mimeType = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
             'jpg', 'jpeg' => 'image/jpeg',
             'png' => 'image/png',
             'webp' => 'image/webp',
             'gif' => 'image/gif',
             'pdf' => 'application/pdf',
-            default => 'application/octet-stream',
+            default => null,
         };
 
         abort_unless(
-            str_starts_with($mimeType, 'image/')
-                || $mimeType === 'application/pdf',
+            $mimeType !== null,
             415,
             'Format bukti pembayaran tidak didukung.'
         );
 
-        return response()->file(
-            $disk->path($path),
-            [
-                'Content-Type' => $mimeType,
-                'Content-Disposition' => 'inline',
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control' => 'private, no-store',
-            ]
+        /*
+        |--------------------------------------------------------------------------
+        | 3. Ambil file dari penyimpanan privat saja
+        |--------------------------------------------------------------------------
+        */
+
+        $privateDisk = Storage::disk('local');
+
+        abort_unless(
+            $privateDisk->exists($path),
+            404,
+            'File bukti pembayaran tidak ditemukan.'
         );
+
+        return $this->kirimFile(
+            $privateDisk->path($path),
+            $mimeType
+        );
+    }
+
+    /**
+     * Mengirim file dengan header keamanan.
+     */
+    private function kirimFile(
+        string $filePath,
+        string $mimeType
+    ): BinaryFileResponse {
+        abort_unless(is_file($filePath), 404);
+
+        return response()->file($filePath, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'Pragma' => 'no-cache',
+        ]);
     }
 }

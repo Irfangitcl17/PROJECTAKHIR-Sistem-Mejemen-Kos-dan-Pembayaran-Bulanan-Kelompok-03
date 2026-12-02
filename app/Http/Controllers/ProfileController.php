@@ -129,7 +129,7 @@ class ProfileController extends Controller
                 : null,
         ]);
 
-        if ($user->isPenghuni() && array_key_exists('address', $validated)) {
+        if ($user->isUser() && array_key_exists('address', $validated)) {
             TenantProfile::updateOrCreate(
                 ['user_id' => $user->id],
                 ['alamat_asal' => trim((string) ($validated['address'] ?? ''))]

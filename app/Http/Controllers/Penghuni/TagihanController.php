@@ -29,17 +29,9 @@ class TagihanController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-
-        // Ambil pengaturan denda sekaligus.
-        $pengaturanDenda = Setting::query()
-            ->whereIn('key', ['masa_tenggang_hari', 'denda_harian'])
-            ->pluck('value', 'key');
-
-        $masaTenggang = (int) ($pengaturanDenda['masa_tenggang_hari'] ?? 3);
-        $dendaHarian = (int) ($pengaturanDenda['denda_harian'] ?? 25000);
         $hariIni = today();
 
-        // Agregasi pembayaran disetujui untuk seluruh tagihan.
+        // Agregasi pembayaran yang sudah disetujui.
         $totalPembayaranDisetujui = DB::table('pembayarans')
             ->select('tagihan_id')
             ->selectRaw('SUM(jumlah_bayar) as total_terbayar')
@@ -109,74 +101,75 @@ class TagihanController extends Controller
             ->orderByDesc('tagihans.id')
             ->get();
 
-        // Terapkan denda tanpa query berulang untuk setiap tagihan.
+        /*
+         * Sinkronkan perhitungan denda dengan service utama.
+         * Tagihan lunas dan dibatalkan tidak dihitung ulang.
+         */
         foreach ($tagihanModels as $tagihan) {
-            $adaMenunggu = $tagihan->pembayarans->contains(
-                'status',
-                'menunggu_verifikasi'
-            );
-
             if (
-                in_array($tagihan->status, ['lunas', 'menunggu_verifikasi'], true)
-                || $adaMenunggu
-                || $tagihan->status === 'dibatalkan'
-                || ! $tagihan->tanggal_jatuh_tempo
+                !in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
+                && $tagihan->tanggal_jatuh_tempo !== null
             ) {
-                continue;
-            }
+                $this->kosService->hitungDendaKeterlambatan($tagihan);
 
-            $batasDenda = $tagihan->tanggal_jatuh_tempo
-                ->copy()
-                ->addDays($masaTenggang);
+                // Segarkan data setelah perhitungan service.
+                $tagihan->refresh();
 
-            if ($hariIni->gt($batasDenda)) {
-                $hariTerlambat = (int) $batasDenda->diffInDays($hariIni);
-                $totalDenda = $hariTerlambat * $dendaHarian;
-
-                $statusBaru = (int) $tagihan->total_terbayar_agregat > 0
-                    ? 'dibayar_sebagian'
-                    : 'terlambat';
-
-                $tagihan->update([
-                    'denda' => $totalDenda,
-                    'status' => $statusBaru,
-                ]);
-
-                $tagihan->denda = $totalDenda;
-                $tagihan->status = $statusBaru;
+                // Perbarui relasi pembayaran agar data tetap konsisten.
+                $tagihan->load('pembayarans');
             }
         }
 
-        $tagihans = $tagihanModels->map(function (Tagihan $tagihan) {
+        $tagihans = $tagihanModels->map(function (Tagihan $tagihan) use (
+            $hariIni
+        ) {
             $adaMenunggu = $tagihan->pembayarans->contains(
                 'status',
                 'menunggu_verifikasi'
             );
 
-            $totalTagihan = (int) $tagihan->jumlah + (int) $tagihan->denda;
+            $totalTagihan = (int) $tagihan->jumlah
+                + (int) $tagihan->denda;
+
             $totalTerbayar = (int) $tagihan->total_terbayar_agregat;
-            $sisaTagihan = max(0, $totalTagihan - $totalTerbayar);
+
+            $sisaTagihan = max(
+                0,
+                $totalTagihan - $totalTerbayar
+            );
 
             $pembayaranTerakhir = $tagihan->pembayarans->first();
 
+            /*
+             * Urutan status:
+             * 1. Lunas.
+             * 2. Menunggu verifikasi.
+             * 3. Terlambat.
+             * 4. Dibayar sebagian.
+             * 5. Belum dibayar.
+             */
+
             if (
-                $tagihan->status === 'lunas'
-                || ($totalTerbayar >= $totalTagihan && $totalTagihan > 0)
+                $totalTagihan > 0
+                && $totalTerbayar >= $totalTagihan
             ) {
                 $statusTampilan = 'lunas';
             } elseif ($adaMenunggu) {
                 $statusTampilan = 'menunggu_verifikasi';
+            } elseif (
+                $tagihan->status === 'terlambat'
+                && $sisaTagihan > 0
+            ) {
+                $statusTampilan = 'terlambat';
             } elseif ($totalTerbayar > 0) {
                 $statusTampilan = 'dibayar_sebagian';
-            } elseif (
-                $tagihan->tanggal_jatuh_tempo
-                && $tagihan->tanggal_jatuh_tempo->lt(today())
-            ) {
+            } elseif ($tagihan->status === 'terlambat') {
                 $statusTampilan = 'terlambat';
             } else {
                 $statusTampilan = 'belum_dibayar';
             }
 
+            // Informasi periode tagihan.
             $bulan = '-';
             $tahun = '';
 
@@ -199,12 +192,14 @@ class TagihanController extends Controller
                 $tahun = $tagihan->tanggal_jatuh_tempo->format('Y');
             }
 
+            // Label metode pembayaran.
             $metodeMap = [
                 'transfer' => 'Transfer Bank',
                 'qris' => 'QRIS KosHaven',
                 'tunai' => 'Tunai',
             ];
 
+            // Label status pembayaran.
             $statusPembayaranMap = [
                 'disetujui' => 'Disetujui',
                 'menunggu_verifikasi' => 'Menunggu Verifikasi',
@@ -215,6 +210,7 @@ class TagihanController extends Controller
                 (string) ($pembayaranTerakhir?->metode_pembayaran ?? '')
             );
 
+            // Riwayat pembayaran dan cicilan.
             $riwayatCicilan = $tagihan->pembayarans
                 ->map(function ($pembayaran) use (
                     $metodeMap,
@@ -226,24 +222,35 @@ class TagihanController extends Controller
 
                     return [
                         'id' => $pembayaran->id,
-                        'tanggal' => $pembayaran->tanggal_pembayaran?->toDateString(),
+
+                        'tanggal' => $pembayaran->tanggal_pembayaran
+                            ?->toDateString(),
+
                         'metode' => $metodeMap[$metodeKey]
                             ?? (
                                 $pembayaran->metode_pembayaran
                                     ? ucfirst($pembayaran->metode_pembayaran)
                                     : '-'
                             ),
+
                         'jumlah' => (int) $pembayaran->jumlah_bayar,
+
                         'status' => $pembayaran->status,
-                        'status_label' => $statusPembayaranMap[$pembayaran->status]
-                            ?? ucfirst((string) $pembayaran->status),
+
+                        'status_label' => $statusPembayaranMap[
+                            $pembayaran->status
+                        ] ?? ucfirst((string) $pembayaran->status),
+
                         'bukti_url' => $pembayaran->bukti_pembayaran
                             ? route('pembayaran.bukti', $pembayaran)
                             : null,
+
                         'kuitansi_url' => $pembayaran->status === 'disetujui'
                             ? route('kuitansi.show', $pembayaran)
                             : null,
+
                         'nomor_kuitansi' => $pembayaran->nomor_kuitansi,
+
                         'catatan' => $pembayaran->catatan ?: '',
                     ];
                 })
@@ -251,6 +258,7 @@ class TagihanController extends Controller
 
             return [
                 'id' => $tagihan->id,
+
                 'kode' => $tagihan->nomor_invoice
                     ?: (
                         'KH-' . str_pad(
@@ -260,58 +268,97 @@ class TagihanController extends Controller
                             STR_PAD_LEFT
                         )
                     ),
+
                 'periode' => $tagihan->periode,
                 'bulan' => $bulan,
                 'tahun' => $tahun,
-                'nomor_kamar' => $tagihan->booking?->kamar?->nomor_kamar ?? '-',
+
+                'nomor_kamar' => $tagihan->booking?->kamar?->nomor_kamar
+                    ?? '-',
+
                 'jumlah_pokok' => (int) $tagihan->jumlah,
                 'denda' => (int) $tagihan->denda,
                 'jumlah' => $totalTagihan,
                 'terbayar' => $totalTerbayar,
                 'sisa' => $sisaTagihan,
-                'jatuh_tempo' => $tagihan->tanggal_jatuh_tempo?->toDateString(),
-                'tanggal_bayar' => $pembayaranTerakhir?->tanggal_pembayaran?->toDateString(),
+
+                'jatuh_tempo' => $tagihan->tanggal_jatuh_tempo
+                    ?->toDateString(),
+
+                'tanggal_bayar' => $pembayaranTerakhir
+                    ?->tanggal_pembayaran
+                    ?->toDateString(),
+
                 'status' => $statusTampilan,
                 'ada_menunggu' => $adaMenunggu,
+
                 'bisa_bayar' => $sisaTagihan > 0
-                    && ! $adaMenunggu
+                    && !$adaMenunggu
                     && $statusTampilan !== 'lunas',
+
                 'keterangan' => $tagihan->keterangan ?: '-',
+
                 'metode' => $metodeMap[$rawMethod]
                     ?? (
                         $pembayaranTerakhir?->metode_pembayaran
-                            ? ucfirst($pembayaranTerakhir->metode_pembayaran)
+                            ? ucfirst(
+                                $pembayaranTerakhir->metode_pembayaran
+                            )
                             : '-'
                     ),
+
                 'bukti_url' => $pembayaranTerakhir?->bukti_pembayaran
                     ? route('pembayaran.bukti', $pembayaranTerakhir)
                     : null,
+
                 'bukti_nama' => $pembayaranTerakhir?->bukti_pembayaran
                     ? basename($pembayaranTerakhir->bukti_pembayaran)
                     : null,
+
                 'alasan_tolak' => $pembayaranTerakhir?->status === 'ditolak'
                     ? ($pembayaranTerakhir->catatan ?? '')
                     : '',
+
                 'riwayat_cicilan' => $riwayatCicilan,
-                'bayar_url' => route('penghuni.tagihan.bayar', $tagihan),
+
+                'bayar_url' => route(
+                    'penghuni.tagihan.bayar',
+                    $tagihan
+                ),
             ];
         })->values();
 
+        // Ringkasan tagihan penghuni.
         $ringkasan = [
             'total' => $tagihans->count(),
+
             'belum_dibayar' => $tagihans
-                ->whereIn('status', ['belum_dibayar', 'dibayar_sebagian'])
+                ->whereIn('status', [
+                    'belum_dibayar',
+                    'dibayar_sebagian',
+                ])
                 ->count(),
+
             'menunggu_verifikasi' => $tagihans
                 ->where('status', 'menunggu_verifikasi')
                 ->count(),
-            'lunas' => $tagihans->where('status', 'lunas')->count(),
-            'terlambat' => $tagihans->where('status', 'terlambat')->count(),
+
+            'lunas' => $tagihans
+                ->where('status', 'lunas')
+                ->count(),
+
+            'terlambat' => $tagihans
+                ->where('status', 'terlambat')
+                ->count(),
+
             'total_nominal' => $tagihans->sum('jumlah'),
+
             'total_terbayar' => $tagihans->sum('terbayar'),
+
             'total_sisa' => $tagihans->sum('sisa'),
         ];
 
+        // Informasi rekening bank aktif.
         $bankAccounts = BankAccount::query()
             ->select([
                 'id',
@@ -330,7 +377,7 @@ class TagihanController extends Controller
             ])
             ->values();
 
-        // Ambil informasi kos dalam satu query.
+        // Informasi kos.
         $settingKos = Setting::query()
             ->whereIn('key', [
                 'nama_kos',
@@ -342,8 +389,10 @@ class TagihanController extends Controller
         $kosInfo = [
             'nama_kos' => $settingKos['nama_kos']
                 ?? 'KosHaven - Hunian Nyaman',
+
             'slogan_kos' => $settingKos['slogan_kos']
                 ?? 'Hunian Nyaman, Hidup Lebih Tenang.',
+
             'whatsapp' => $settingKos['whatsapp_pengelola']
                 ?? '628815693992',
         ];
@@ -377,7 +426,7 @@ class TagihanController extends Controller
                 'status_tagihan' => $hasil['tagihan']?->status ?? null,
             ];
 
-            if (! $hasil['ok'] && ! empty($hasil['field'])) {
+            if (!$hasil['ok'] && !empty($hasil['field'])) {
                 $payload['errors'] = [
                     $hasil['field'] => [$hasil['message']],
                 ];
@@ -386,7 +435,7 @@ class TagihanController extends Controller
             return response()->json($payload, $hasil['status']);
         }
 
-        if (! $hasil['ok']) {
+        if (!$hasil['ok']) {
             return back()->with('error', $hasil['message']);
         }
 

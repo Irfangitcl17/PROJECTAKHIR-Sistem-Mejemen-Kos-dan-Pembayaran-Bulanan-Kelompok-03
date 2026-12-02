@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Petugas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pembayaran\TolakPembayaranRequest;
 use App\Models\Pembayaran;
+use App\Models\PetugasActivity;
 use App\Services\PembayaranService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Throwable;
 
 class PembayaranController extends Controller
 {
@@ -50,6 +53,7 @@ class PembayaranController extends Controller
         ];
 
         $payments = Pembayaran::query()
+            ->where('jenis_pembayaran', 'cicilan_tagihan')
             ->select([
                 'id',
                 'tagihan_id',
@@ -188,6 +192,18 @@ class PembayaranController extends Controller
             ], 422);
         }
 
+        // Catat aktivitas hanya setelah pembayaran berhasil disetujui.
+        $this->catatAktivitas(
+            $request,
+            $pembayaran,
+            'Pembayaran berhasil disetujui',
+            'Pembayaran milik '
+                . ($pembayaran->user?->name ?? 'Penghuni')
+                . ' sebesar Rp '
+                . number_format((int) $pembayaran->jumlah_bayar, 0, ',', '.')
+                . ' telah berhasil diverifikasi dan disetujui.'
+        );
+
         return response()->json([
             'message' => $hasil['message'],
             'status' => 'Disetujui',
@@ -213,10 +229,57 @@ class PembayaranController extends Controller
             ], 422);
         }
 
+        // Catat aktivitas hanya setelah pembayaran berhasil ditolak.
+        $this->catatAktivitas(
+            $request,
+            $pembayaran,
+            'Pembayaran ditolak',
+            'Pembayaran milik '
+                . ($pembayaran->user?->name ?? 'Penghuni')
+                . ' sebesar Rp '
+                . number_format((int) $pembayaran->jumlah_bayar, 0, ',', '.')
+                . ' ditolak. Alasan: '
+                . ($hasil['reason'] ?? '-')
+        );
+
         return response()->json([
             'message' => $hasil['message'],
             'status' => 'Ditolak',
             'reason' => $hasil['reason'],
         ]);
+    }
+
+    /**
+     * Menyimpan riwayat aktivitas petugas ke database.
+     */
+    private function catatAktivitas(
+        Request $request,
+        Pembayaran $pembayaran,
+        string $title,
+        string $description
+    ): void {
+        try {
+            $petugas = $request->user();
+
+            if (! $petugas) {
+                return;
+            }
+
+            PetugasActivity::create([
+                'user_id' => $petugas->id,
+                'title' => $title,
+                'description' => $description,
+                'category' => 'Pembayaran',
+                'actor' => $petugas->name ?? 'Petugas Kos',
+            ]);
+        } catch (Throwable $e) {
+            // Kegagalan pencatatan aktivitas tidak membatalkan
+            // pembayaran yang sudah berhasil diproses.
+            Log::error('Gagal mencatat aktivitas petugas.', [
+                'pembayaran_id' => $pembayaran->id,
+                'user_id' => $request->user()?->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

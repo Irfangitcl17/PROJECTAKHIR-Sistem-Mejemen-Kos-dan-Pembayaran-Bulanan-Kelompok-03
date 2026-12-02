@@ -24,7 +24,7 @@ class SendTagihanReminders extends Command
 
         foreach ($tagihans as $tagihan) {
             $user = $tagihan->booking?->user;
-            if (! $user || ! $user->isPenghuni()) {
+            if (! $user || ! $user->isUser()) {
                 continue;
             }
 

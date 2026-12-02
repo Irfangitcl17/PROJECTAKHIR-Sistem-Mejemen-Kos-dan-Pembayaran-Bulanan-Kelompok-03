@@ -6,9 +6,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'name',
@@ -34,6 +35,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_master' => 'boolean',
         ];
     }
 
@@ -46,11 +48,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Memeriksa apakah pengguna adalah Admin.
+     * Memeriksa apakah pengguna adalah Owner.
      */
-    public function isAdmin(): bool
+    public function isOwner(): bool
     {
-        return $this->hasRole('admin');
+        return $this->hasRole('owner');
     }
 
     /**
@@ -62,23 +64,52 @@ class User extends Authenticatable
     }
 
     /**
-     * Memeriksa apakah pengguna adalah Penghuni.
+     * Memeriksa apakah pengguna adalah User.
+     */
+    public function isUser(): bool
+    {
+        return $this->hasRole('user');
+    }
+
+    /**
+     * Alias kompatibilitas sementara untuk kode lama.
+     *
+     * @deprecated Gunakan isOwner().
+     */
+    public function isAdmin(): bool
+    {
+        return $this->isOwner();
+    }
+
+    /**
+     * Alias kompatibilitas sementara untuk kode lama.
+     *
+     * @deprecated Gunakan isUser().
      */
     public function isPenghuni(): bool
     {
-        return $this->hasRole('penghuni');
+        return $this->isUser();
     }
 
+    /**
+     * Relasi booking milik pengguna.
+     */
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
     }
 
+    /**
+     * Relasi pembayaran milik pengguna.
+     */
     public function pembayarans(): HasMany
     {
         return $this->hasMany(Pembayaran::class);
     }
 
+    /**
+     * Relasi pembayaran yang diverifikasi pengguna.
+     */
     public function pembayaranDiverifikasi(): HasMany
     {
         return $this->hasMany(
@@ -87,13 +118,41 @@ class User extends Authenticatable
         );
     }
 
-        public function tenantProfile(): \Illuminate\Database\Eloquent\Relations\HasOne
+    /**
+     * Relasi profil penyewa.
+     */
+    public function tenantProfile(): HasOne
     {
         return $this->hasOne(TenantProfile::class);
     }
 
-    public function contracts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    /**
+     * Relasi kontrak pengguna.
+     */
+    public function contracts(): HasMany
     {
         return $this->hasMany(Contract::class);
+    }
+
+    /**
+     * Jadwal kebersihan yang ditugaskan kepada user.
+     */
+    public function jadwalKebersihan(): HasMany
+    {
+        return $this->hasMany(
+            JadwalKebersihan::class,
+            'petugas_id'
+        );
+    }
+
+    /**
+     * Jadwal kebersihan yang dibuat oleh owner.
+     */
+    public function jadwalDibuat(): HasMany
+    {
+        return $this->hasMany(
+            JadwalKebersihan::class,
+            'dibuat_oleh'
+        );
     }
 }

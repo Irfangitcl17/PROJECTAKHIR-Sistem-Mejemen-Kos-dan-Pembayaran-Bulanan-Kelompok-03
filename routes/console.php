@@ -8,5 +8,23 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Pengingat tagihan berjalan otomatis setiap hari pukul 08.00 waktu server.
-Schedule::command('koshaven:send-tagihan-reminders')->dailyAt('08:00');
+/*
+|--------------------------------------------------------------------------
+| Jadwal Otomatis KosHaven
+|--------------------------------------------------------------------------
+*/
+
+// Menerbitkan tagihan bulanan setiap hari pukul 01.00.
+Schedule::command('tagihan:terbitkan')
+    ->dailyAt('01:00')
+    ->withoutOverlapping();
+
+// Memperbarui denda keterlambatan setiap hari pukul 01.10.
+Schedule::command('tagihan:perbarui-denda')
+    ->dailyAt('01:10')
+    ->withoutOverlapping();
+
+// Mengirim pengingat tagihan setiap hari pukul 08.00.
+Schedule::command('koshaven:send-tagihan-reminders')
+    ->dailyAt('08:00')
+    ->withoutOverlapping();
