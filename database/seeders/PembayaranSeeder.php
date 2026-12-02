@@ -30,6 +30,14 @@ class PembayaranSeeder extends Seeder
                 ->first();
 
             if (!$verifikator) {
+                $this->call(AdminPetugasSeeder::class);
+
+                $verifikator = User::whereIn('role', ['admin', 'petugas'])
+                    ->orderByRaw("CASE WHEN role = 'admin' THEN 0 ELSE 1 END")
+                    ->first();
+            }
+
+            if (!$verifikator) {
                 $verifikator = User::firstOrCreate(
                     ['email' => 'admin@koshaven.test'],
                     [
