@@ -8,9 +8,7 @@ use App\Models\Kamar;
 use App\Models\Tagihan;
 use App\Models\Pembayaran;
 use App\Models\Setting;
-use App\Models\TenantProfile;
 use App\Models\User;
-use App\Services\BookingDpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -124,7 +122,7 @@ class BookingController extends Controller
 
         $penghunis = User::query()
             ->select(['id', 'name', 'email', 'phone'])
-            ->where('role', 'penghuni')
+            ->where('role', 'user')
             ->orderBy('name')
             ->get();
 
@@ -195,7 +193,7 @@ class BookingController extends Controller
             'user_id' => [
                 'required',
                 'integer',
-                Rule::exists('users', 'id')->where('role', 'penghuni'),
+                Rule::exists('users', 'id')->where('role', 'user'),
             ],
             'kamar_id' => [
                 'required',
@@ -251,13 +249,14 @@ class BookingController extends Controller
         ]);
 
         $result = DB::transaction(function () use ($validated) {
-            $user = User::where('role', 'penghuni')
+            $user = User::where('role', 'user')
                 ->whereKey($validated['user_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $bookingAktif = Booking::where('user_id', $user->id)
                 ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
                 ->exists();
 
             if ($bookingAktif) {
@@ -286,7 +285,8 @@ class BookingController extends Controller
             }
 
             $bookingAktifKamar = Booking::where('kamar_id', $kamar->id)
-                ->where('status', 'menunggu')
+                ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
                 ->count();
 
             $sisaKapasitas = $kamar->kapasitas
@@ -300,18 +300,45 @@ class BookingController extends Controller
                 ];
             }
 
-            $minimalDp = BookingDpService::hitungMinimalDp((int) $kamar->harga);
+            /*
+             * Samakan perhitungan DP dengan
+             * KosBusinessService::hitungDanSiapkanDp().
+             *
+             * Service menggunakan round() untuk persentase.
+             * Jika dp_tipe bukan "persentase", dp_nilai dianggap
+             * nominal rupiah.
+             */
+            $dpTipe = Setting::getVal('dp_tipe', 'persentase');
+            $dpNilai = max(0, (int) Setting::getVal('dp_nilai', 30));
 
-            if ((int) $validated['nominal_dp'] < $minimalDp) {
+            $dpWajib = $dpTipe === 'persentase'
+                ? (int) round(($dpNilai / 100) * (int) $kamar->harga)
+                : $dpNilai;
+
+            if ($dpWajib <= 0) {
                 return [
                     'success' => false,
-                    'message' => 'Nominal DP minimal Rp'
-                        . number_format($minimalDp, 0, ',', '.')
-                        . ' (30% dari harga sewa kamar).',
+                    'message' => 'Pengaturan DP tidak valid. Periksa pengaturan DP terlebih dahulu.',
                 ];
             }
 
-            if ((int) $validated['nominal_dp'] > (int) $kamar->harga) {
+            if ($dpWajib > (int) $kamar->harga) {
+                return [
+                    'success' => false,
+                    'message' => 'Nominal DP pada pengaturan tidak boleh melebihi harga sewa kamar.',
+                ];
+            }
+
+            if ((int) $validated['nominal_dp'] !== $dpWajib) {
+                return [
+                    'success' => false,
+                    'message' => 'Nominal DP harus Rp'
+                        . number_format($dpWajib, 0, ',', '.')
+                        . ' sesuai pengaturan DP kos.',
+                ];
+            }
+
+            if ($validated['nominal_dp'] > $kamar->harga) {
                 return [
                     'success' => false,
                     'message' => 'Nominal DP tidak boleh melebihi harga sewa kamar.',
@@ -412,6 +439,7 @@ class BookingController extends Controller
             $bookingLain = Booking::where('user_id', $user->id)
                 ->where('id', '!=', $data->id)
                 ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
                 ->exists();
 
             if ($bookingLain) {
@@ -432,7 +460,16 @@ class BookingController extends Controller
                 ];
             }
 
-            if ($kamar->jumlah_penghuni >= $kamar->kapasitas) {
+            $bookingLainKamar = Booking::where('kamar_id', $kamar->id)
+                ->where('id', '!=', $data->id)
+                ->whereIn('status', ['menunggu', 'disetujui'])
+                ->whereDoesntHave('contract')
+                ->count();
+
+            if (
+                $kamar->jumlah_penghuni + $bookingLainKamar
+                >= $kamar->kapasitas
+            ) {
                 return [
                     'success' => false,
                     'message' => 'Kapasitas kamar tidak mencukupi untuk menyetujui booking ini.',
@@ -444,27 +481,12 @@ class BookingController extends Controller
                 'alasan_penolakan' => null,
             ]);
 
-            // Aktifkan status penghuni dan perbarui okupansi kamar (DP -> Penghuni Aktif).
-            TenantProfile::updateOrCreate(
-                ['user_id' => $user->id],
-                ['status_penghuni' => 'aktif']
-            );
-
-            $penghuniAktifDiKamar = Booking::where('kamar_id', $kamar->id)
-                ->where('status', 'disetujui')
-                ->where(function ($query) {
-                    $query->whereNull('tanggal_keluar')
-                        ->orWhereDate('tanggal_keluar', '>=', today());
-                })
-                ->count();
-
-            $kamar->jumlah_penghuni = min((int) $kamar->kapasitas, max(1, $penghuniAktifDiKamar));
-            $kamar->save();
-            $kamar->perbaruiStatusOtomatis();
+            // Tidak menambah jumlah penghuni di tahap persetujuan.
+            // Check-in akan dilakukan melalui proses kontrak.
 
             return [
                 'success' => true,
-                'message' => 'Booking disetujui. Penghuni kini berstatus aktif dan kamar telah diperbarui.',
+                'message' => 'Booking berhasil disetujui. Silakan lanjutkan proses check-in saat penghuni masuk.',
             ];
         }, 3);
 
@@ -542,105 +564,6 @@ class BookingController extends Controller
             return [
                 'success' => true,
                 'message' => 'Booking berhasil ditolak.',
-            ];
-        }, 3);
-
-        return redirect()
-            ->route('admin.booking.index')
-            ->with(
-                $result['success'] ? 'success' : 'error',
-                $result['message']
-            );
-    }
-
-    /**
-     * Memproses check-out / berhenti sewa untuk booking yang sedang aktif.
-     */
-    public function checkout(Request $request, Booking $booking)
-    {
-        $validated = $request->validate([
-            'tanggal_keluar' => ['nullable', 'date'],
-            'alasan_keluar' => ['nullable', 'string', 'max:500'],
-        ], [
-            'tanggal_keluar.date' => 'Format tanggal keluar tidak valid.',
-            'alasan_keluar.max' => 'Alasan keluar maksimal 500 karakter.',
-        ]);
-
-        $tanggalKeluar = $validated['tanggal_keluar'] ?? today()->toDateString();
-
-        $result = DB::transaction(function () use ($booking, $tanggalKeluar, $validated) {
-            $data = Booking::whereKey($booking->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($data->status !== 'disetujui') {
-                return [
-                    'success' => false,
-                    'message' => 'Hanya booking berstatus aktif (disetujui) yang dapat di-check-out.',
-                ];
-            }
-
-            $adaTunggakan = Tagihan::where('booking_id', $data->id)
-                ->whereIn('status', [
-                    'belum_dibayar',
-                    'dibayar_sebagian',
-                    'menunggu_verifikasi',
-                    'terlambat',
-                ])
-                ->exists();
-
-            if ($adaTunggakan) {
-                return [
-                    'success' => false,
-                    'message' => 'Check-out ditolak: penghuni masih memiliki tagihan yang belum lunas atau menunggu verifikasi.',
-                ];
-            }
-
-            $data->update([
-                'status' => 'selesai',
-                'tanggal_keluar' => $tanggalKeluar,
-                'alasan_keluar' => isset($validated['alasan_keluar'])
-                    ? trim((string) $validated['alasan_keluar'])
-                    : null,
-            ]);
-
-            $masihAdaBookingAktifLain = Booking::where('user_id', $data->user_id)
-                ->where('id', '!=', $data->id)
-                ->where('status', 'disetujui')
-                ->where(function ($query) {
-                    $query->whereNull('tanggal_keluar')
-                        ->orWhereDate('tanggal_keluar', '>=', today());
-                })
-                ->exists();
-
-            if (! $masihAdaBookingAktifLain) {
-                TenantProfile::updateOrCreate(
-                    ['user_id' => $data->user_id],
-                    ['status_penghuni' => 'keluar']
-                );
-            }
-
-            $kamar = Kamar::whereKey($data->kamar_id)
-                ->lockForUpdate()
-                ->first();
-
-            if ($kamar) {
-                $penghuniAktifDiKamar = Booking::where('kamar_id', $kamar->id)
-                    ->where('status', 'disetujui')
-                    ->where(function ($query) {
-                        $query->whereNull('tanggal_keluar')
-                            ->orWhereDate('tanggal_keluar', '>=', today());
-                    })
-                    ->count();
-
-                $kamar->jumlah_penghuni = min((int) $kamar->kapasitas, $penghuniAktifDiKamar);
-                $kamar->save();
-                $kamar->perbaruiStatusOtomatis();
-            }
-
-            return [
-                'success' => true,
-                'message' => 'Check-out berhasil diproses. Status booking selesai dan kamar telah diperbarui.',
             ];
         }, 3);
 
