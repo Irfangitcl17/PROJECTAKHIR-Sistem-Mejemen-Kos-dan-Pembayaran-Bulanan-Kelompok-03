@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -7,8 +6,7 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     /**
-     * Mengubah role lama menjadi role baru
-     * tanpa menghapus data pengguna.
+     * Mengubah role lama menjadi role baru tanpa menghapus data pengguna.
      */
     public function up(): void
     {
@@ -26,6 +24,13 @@ return new class extends Migration
                     'user'
                 ) NOT NULL DEFAULT 'penghuni'
             ");
+        }
+
+        // PostgreSQL: lepaskan constraint lama agar konversi role diizinkan.
+        if ($driver === 'pgsql') {
+            DB::statement(
+                'ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check'
+            );
         }
 
         // Konversi akun lama.
@@ -46,6 +51,15 @@ return new class extends Migration
                     'petugas',
                     'user'
                 ) NOT NULL DEFAULT 'user'
+            ");
+        }
+
+        // PostgreSQL: pasang constraint dengan daftar role final.
+        if ($driver === 'pgsql') {
+            DB::statement("
+                ALTER TABLE users
+                ADD CONSTRAINT users_role_check
+                CHECK (role IN ('owner', 'petugas', 'user'))
             ");
         }
     }
@@ -71,6 +85,13 @@ return new class extends Migration
             ");
         }
 
+        // PostgreSQL: lepaskan constraint final sebelum rollback role.
+        if ($driver === 'pgsql') {
+            DB::statement(
+                'ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check'
+            );
+        }
+
         // Kembalikan nama role.
         DB::table('users')
             ->where('role', 'owner')
@@ -89,6 +110,15 @@ return new class extends Migration
                     'petugas',
                     'penghuni'
                 ) NOT NULL DEFAULT 'penghuni'
+            ");
+        }
+
+        // PostgreSQL: pasang kembali constraint role lama.
+        if ($driver === 'pgsql') {
+            DB::statement("
+                ALTER TABLE users
+                ADD CONSTRAINT users_role_check
+                CHECK (role IN ('admin', 'petugas', 'penghuni'))
             ");
         }
     }
