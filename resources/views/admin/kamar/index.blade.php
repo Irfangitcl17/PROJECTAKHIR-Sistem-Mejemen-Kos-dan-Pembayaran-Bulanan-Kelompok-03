@@ -1,49 +1,33 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Data Kamar - KosHaven</title>
+@extends('layouts.admin')
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@section('page-title', 'Data Kamar')
+@section('page-subtitle', 'Kelola informasi kamar, kapasitas, penghuni, dan ketersediaan kos.')
 
-    <style>
+@push('head')
+<style>
+
         :root {
-            --teal: #929DA8;
-            --teal-dark: #191D22;
-            --teal-light: #363E48;
-            --gold: #C6A477;
-            --gold-light: rgba(198,164,119,.14);
-            --cream: #191D22;
-            --white: #242A31;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --border: rgba(187,196,205,.13);
-            --green: #91AE9B;
-            --green-bg: rgba(145,174,155,.14);
-            --red: #D58F8F;
-            --red-bg: rgba(213,143,143,.14);
-            --orange: #D9B77F;
-            --orange-bg: rgba(217,183,127,.14);
+            --teal: #527665;
+            --teal-dark: #18372E;
+            --teal-light: #EAF1EB;
+            --gold: #C69B62;
+            --gold-light: rgba(198,155,98,.14);
+            --cream: #F5F3EB;
+            --white: #FFFFFF;
+            --text: #24332D;
+            --muted: #75817A;
+            --border: #E5E9E3;
+            --green: #24483D;
+            --green-bg: #EAF1EB;
+            --red: #B96D65;
+            --red-bg: #FBF2F0;
+            --orange: #C69B62;
+            --orange-bg: #F8F1E6;
             --shadow: 0 12px 35px rgba(0,0,0,.16);
             --radius: 16px;
         }
 
         * { box-sizing: border-box; }
-
-        html { scroll-behavior: auto !important; }
-
-        body {
-            margin: 0;
-            background: var(--cream);
-            color: var(--text);
-            font-family: 'DM Sans', sans-serif;
-            font-size: 14px;
-        }
 
         button, input, select, textarea { font: inherit; }
         button { cursor: pointer; }
@@ -53,7 +37,7 @@
         /* SIDEBAR */
         .sidebar {
             width: 250px;
-            background: #12161B;
+            background: #18372E;
             color: white;
             position: fixed;
             inset: 0 auto 0 0;
@@ -80,7 +64,7 @@
         .brand-name span { color: var(--gold); }
 
         .brand-caption {
-            color: #929DA8;
+            color: #527665;
             font-size: 11px;
             margin-top: 5px;
             letter-spacing: 1.5px;
@@ -89,7 +73,7 @@
 
         .side-label {
             padding: 24px 24px 10px;
-            color: #929DA8;
+            color: #527665;
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 1.4px;
@@ -106,7 +90,7 @@
             display: flex;
             align-items: center;
             gap: 13px;
-            color: #A9B0B8;
+            color: #75817A;
             text-decoration: none;
             padding: 12px 14px;
             border-radius: 10px;
@@ -119,7 +103,7 @@
         .nav-link:hover,
         .nav-link.active {
             background: rgba(198,164,119,.12);
-            color: #F1F0EC;
+            color: #24332D;
         }
 
         .nav-link.active {
@@ -160,7 +144,7 @@
         }
 
         .admin-mini small {
-            color: #929DA8;
+            color: #527665;
             font-size: 10px;
         }
 
@@ -174,7 +158,7 @@
         .topbar {
             min-height: 75px;
             padding: 0 34px;
-            background: #242A31;
+            background: #FFFFFF;
             border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
@@ -194,7 +178,7 @@
             display: none;
             border: 0;
             background: transparent;
-            color: #E0C49B;
+            color: #C69B62;
             font-size: 23px;
         }
 
@@ -203,7 +187,7 @@
             font-family: 'Playfair Display', serif;
             font-size: 21px;
             font-weight: 600;
-            color: #F1F0EC;
+            color: #24332D;
         }
 
         .topbar-right {
@@ -243,7 +227,7 @@
             font-family: 'Playfair Display', serif;
             font-size: 30px;
             margin: 0 0 7px;
-            color: #F1F0EC;
+            color: #24332D;
         }
 
         .page-heading p {
@@ -268,24 +252,24 @@
         }
 
         .btn-primary {
-            color: #191D22;
+            color: #24483D;
             background: var(--gold);
         }
 
         .btn-primary:hover {
-            background: #E0C49B;
+            background: #C69B62;
             transform: translateY(-1px);
         }
 
         .btn-light {
-            background: #363E48;
-            color: #BBC4CD;
+            background: #EAF1EB;
+            color: #E5E9E3;
             border: 1px solid var(--border);
         }
 
         .btn-light:hover {
             background: #414B56;
-            color: #F1F0EC;
+            color: #24332D;
         }
 
         .btn-danger { background: var(--red-bg); color: var(--red); }
@@ -300,7 +284,7 @@
         }
 
         .stat-card {
-            background: #242A31;
+            background: #FFFFFF;
             border: 1px solid var(--border);
             border-radius: var(--radius);
             padding: 19px;
@@ -327,7 +311,7 @@
             font-size: 20px;
         }
 
-        .stat-icon.total { background: rgba(146,157,168,.15); color: #BBC4CD; }
+        .stat-icon.total { background: rgba(146,157,168,.15); color: #E5E9E3; }
         .stat-icon.available { background: var(--green-bg); color: var(--green); }
         .stat-icon.occupied { background: var(--orange-bg); color: var(--orange); }
         .stat-icon.repair { background: var(--red-bg); color: var(--red); }
@@ -342,14 +326,14 @@
         }
 
         .stat-info strong {
-            color: #F1F0EC;
+            color: #24332D;
             font-size: 23px;
             font-weight: 700;
         }
 
         /* PANEL */
         .panel {
-            background: #242A31;
+            background: #FFFFFF;
             border: 1px solid var(--border);
             border-radius: var(--radius);
             box-shadow: var(--shadow);
@@ -369,7 +353,7 @@
             margin: 0;
             font-family: 'Playfair Display', serif;
             font-size: 18px;
-            color: #F1F0EC;
+            color: #24332D;
         }
 
         .panel-header p {
@@ -391,8 +375,8 @@
             border: 1px solid rgba(187,196,205,.17);
             border-radius: 9px;
             padding: 10px 12px;
-            background: #191D22;
-            color: #F1F0EC;
+            background: #24483D;
+            color: #24332D;
             outline: none;
             font-size: 12px;
             min-height: 39px;
@@ -406,8 +390,8 @@
         .field-control::placeholder { color: #7E8994; }
 
         .field-control option {
-            background: #242A31;
-            color: #F1F0EC;
+            background: #FFFFFF;
+            color: #24332D;
         }
 
         .search-wrap {
@@ -435,12 +419,12 @@
             min-width: 950px;
         }
 
-        thead { background: #2D343D; }
+        thead { background: #F5F3EB; }
 
         th {
             padding: 14px 15px;
             text-align: left;
-            color: #A9B0B8;
+            color: #75817A;
             font-size: 10px;
             letter-spacing: .7px;
             text-transform: uppercase;
@@ -451,7 +435,7 @@
         td {
             padding: 15px;
             border-top: 1px solid rgba(187,196,205,.1);
-            color: #BBC4CD;
+            color: #E5E9E3;
             font-size: 12px;
             vertical-align: middle;
         }
@@ -460,7 +444,7 @@
         tbody tr:hover { background: rgba(187,196,205,.045); }
 
         .room-number {
-            color: #E0C49B;
+            color: #C69B62;
             font-weight: 700;
             font-size: 13px;
         }
@@ -468,7 +452,7 @@
         .room-type {
             display: inline-block;
             background: rgba(198,164,119,.13);
-            color: #E0C49B;
+            color: #C69B62;
             padding: 5px 9px;
             border-radius: 6px;
             font-size: 10px;
@@ -476,7 +460,7 @@
         }
 
         .price {
-            color: #E0C49B;
+            color: #C69B62;
             font-weight: 700;
             white-space: nowrap;
         }
@@ -501,7 +485,7 @@
         }
 
         .status.kosong { background: var(--green-bg); color: var(--green); }
-        .status.booked { background: rgba(198,164,119,.18); color: #E0C49B; border: 1px solid rgba(198,164,119,.35); }
+        .status.booked { background: rgba(198,164,119,.18); color: #C69B62; border: 1px solid rgba(198,164,119,.35); }
         .status.terisi { background: var(--orange-bg); color: var(--orange); }
         .status.perbaikan { background: var(--red-bg); color: var(--red); }
 
@@ -515,8 +499,8 @@
             font-size: 11px;
             font-weight: 600;
             border: 1px solid rgba(198,164,119,.35);
-            background: rgba(198,164,119,.14);
-            color: #E0C49B;
+            background: rgba(198,155,98,.14);
+            color: #C69B62;
             cursor: pointer;
             white-space: nowrap;
             transition: background .2s ease, transform .15s ease;
@@ -541,16 +525,16 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            color: #A9B0B8;
+            color: #75817A;
         }
-        .dp-summary-row strong { color: #F1F0EC; font-weight: 700; }
+        .dp-summary-row strong { color: #24332D; font-weight: 700; }
         .dp-summary-row.highlight {
             padding-top: 8px;
             margin-top: 2px;
             border-top: 1px dashed rgba(198,164,119,.25);
             font-size: 13.5px;
         }
-        .dp-summary-row.highlight strong { color: #E0C49B; font-size: 15px; }
+        .dp-summary-row.highlight strong { color: #C69B62; font-size: 15px; }
 
         .dp-error {
             display: none;
@@ -570,14 +554,14 @@
             border-radius: 7px;
             display: grid;
             place-items: center;
-            background: #2D343D;
-            color: #BBC4CD;
+            background: #F5F3EB;
+            color: #E5E9E3;
             transition: .2s;
         }
 
         .icon-btn:hover {
-            background: rgba(198,164,119,.14);
-            color: #E0C49B;
+            background: rgba(198,155,98,.14);
+            color: #C69B62;
         }
 
         .icon-btn.delete { color: var(--red); }
@@ -598,7 +582,7 @@
 
         .empty-state strong {
             display: block;
-            color: #E0C49B;
+            color: #C69B62;
             margin-bottom: 5px;
         }
 
@@ -626,20 +610,20 @@
             border: 1px solid var(--border);
             border-radius: 7px;
             padding: 7px 10px;
-            background: #2D343D;
-            color: #BBC4CD;
+            background: #F5F3EB;
+            color: #E5E9E3;
             font-size: 11px;
             transition: .2s;
         }
 
         .page-btn:hover:not(:disabled) {
             border-color: var(--gold);
-            color: #E0C49B;
+            color: #C69B62;
         }
 
         .page-btn.active {
             background: var(--gold);
-            color: #191D22;
+            color: #24483D;
             border-color: var(--gold);
         }
 
@@ -671,7 +655,7 @@
 
         .modal {
             width: min(620px, 100%);
-            background: #242A31;
+            background: #FFFFFF;
             border: 1px solid rgba(187,196,205,.13);
             border-radius: 17px;
             box-shadow: 0 20px 70px rgba(0,0,0,.4);
@@ -695,7 +679,7 @@
 
         .modal-header h3 {
             margin: 0;
-            color: #F1F0EC;
+            color: #24332D;
             font-family: 'Playfair Display', serif;
             font-size: 20px;
         }
@@ -705,15 +689,15 @@
             height: 32px;
             border: 0;
             border-radius: 8px;
-            background: #363E48;
-            color: #BBC4CD;
+            background: #EAF1EB;
+            color: #E5E9E3;
             font-size: 18px;
             transition: .2s;
         }
 
         .close-btn:hover {
             background: var(--gold-light);
-            color: #E0C49B;
+            color: #C69B62;
         }
 
         .modal-body { padding: 22px 23px; }
@@ -730,7 +714,7 @@
         .form-group label {
             display: block;
             margin-bottom: 7px;
-            color: #BBC4CD;
+            color: #E5E9E3;
             font-size: 11px;
             font-weight: 700;
         }
@@ -745,14 +729,14 @@
             border-radius: 9px;
             padding: 11px 12px;
             outline: none;
-            color: #F1F0EC;
-            background: #191D22;
+            color: #24332D;
+            background: #24483D;
             font-size: 12px;
         }
 
         .form-group select option {
-            background: #242A31;
-            color: #F1F0EC;
+            background: #FFFFFF;
+            color: #24332D;
         }
 
         .form-group textarea { resize: vertical; min-height: 85px; }
@@ -765,12 +749,12 @@
         }
 
         .form-group input[readonly] {
-            background: #2D343D;
-            color: #929DA8;
+            background: #F5F3EB;
+            color: #527665;
         }
 
         .hint {
-            color: #929DA8;
+            color: #527665;
             font-size: 10px;
             margin-top: 5px;
             line-height: 1.5;
@@ -781,7 +765,7 @@
             border: 1px dashed rgba(198,164,119,.45);
             border-radius: 12px;
             padding: 14px;
-            background: #191D22;
+            background: #24483D;
         }
 
         .photo-preview {
@@ -789,7 +773,7 @@
             height: 210px;
             border-radius: 9px;
             overflow: hidden;
-            background: #2D343D;
+            background: #F5F3EB;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -804,7 +788,7 @@
         }
 
         .photo-placeholder {
-            color: #929DA8;
+            color: #527665;
             text-align: center;
             padding: 15px;
             font-size: 12px;
@@ -822,8 +806,8 @@
             padding: 9px;
             border: 1px solid var(--border);
             border-radius: 8px;
-            background: #242A31;
-            color: #BBC4CD;
+            background: #FFFFFF;
+            color: #E5E9E3;
             font-size: 11px;
         }
 
@@ -833,7 +817,7 @@
             padding: 8px 10px;
             margin-right: 10px;
             background: var(--gold);
-            color: #191D22;
+            color: #24483D;
             font-weight: 700;
             cursor: pointer;
         }
@@ -853,7 +837,7 @@
             gap: 10px;
             padding: 11px 13px;
             margin-bottom: 12px;
-            background: #2D343D;
+            background: #F5F3EB;
             border: 1px solid var(--border);
             border-radius: 10px;
         }
@@ -862,7 +846,7 @@
             display: inline-flex;
             align-items: center;
             gap: 9px;
-            color: #E0C49B;
+            color: #C69B62;
             font-size: 11px;
             font-weight: 700;
             cursor: pointer;
@@ -877,7 +861,7 @@
             cursor: pointer;
         }
 
-        .facility-counter { color: #929DA8; font-size: 10px; }
+        .facility-counter { color: #527665; font-size: 10px; }
 
         .facility-list {
             display: grid;
@@ -890,7 +874,7 @@
             align-items: center;
             gap: 7px;
             font-size: 11px;
-            color: #BBC4CD;
+            color: #E5E9E3;
             padding: 10px;
             border: 1px solid var(--border);
             border-radius: 8px;
@@ -929,7 +913,7 @@
         }
 
         .detail-item {
-            background: #2D343D;
+            background: #F5F3EB;
             border: 1px solid rgba(187,196,205,.08);
             border-radius: 10px;
             padding: 13px;
@@ -943,7 +927,7 @@
         }
 
         .detail-item strong {
-            color: #F1F0EC;
+            color: #24332D;
             font-size: 13px;
             overflow-wrap: anywhere;
         }
@@ -952,7 +936,7 @@
 
         .detail-section h4 {
             margin: 0 0 9px;
-            color: #E0C49B;
+            color: #C69B62;
             font-size: 12px;
         }
 
@@ -960,7 +944,7 @@
 
         .facility-tag {
             background: var(--gold-light);
-            color: #E0C49B;
+            color: #C69B62;
             border: 1px solid rgba(198,164,119,.15);
             border-radius: 20px;
             padding: 6px 10px;
@@ -973,7 +957,7 @@
             right: 22px;
             bottom: 22px;
             z-index: 500;
-            background: #363E48;
+            background: #EAF1EB;
             color: white;
             border: 1px solid rgba(198,164,119,.3);
             border-radius: 10px;
@@ -1084,7 +1068,7 @@
             border: 1px solid rgba(187,196,205,.17);
             border-radius: 9px;
             background: transparent;
-            color: #BBC4CD;
+            color: #E5E9E3;
             text-align: left;
             font-family: 'DM Sans', sans-serif;
             font-size: 14px;
@@ -1139,12 +1123,12 @@
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
             scrollbar-width: thin;
-            scrollbar-color: #59636E #191D22;
+            scrollbar-color: #59636E #24483D;
         }
 
         .modal-body::-webkit-scrollbar { width: 7px; }
         .modal-body::-webkit-scrollbar-track {
-            background: #191D22;
+            background: #24483D;
             border-radius: 10px;
         }
         .modal-body::-webkit-scrollbar-thumb {
@@ -1152,7 +1136,7 @@
             border-radius: 10px;
         }
         .modal-body::-webkit-scrollbar-thumb:hover {
-            background: #929DA8;
+            background: #527665;
         }
 
         .modal-header,
@@ -1176,110 +1160,19 @@
             .modal-body { padding: 17px; }
         }
 
-    </style>
-</head>
+    
+        .content { max-width: 1500px; margin: 0 auto; padding: 0; }
+        .page-heading h1 { color: var(--text); }
+        .panel, .stat-card, .modal { color: var(--text); }
+        .field-control { color: var(--text); }
+        .overlay { z-index: 2000; }
 
-<body>
+</style>
+@endpush
 
-<div class="app">
-    <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <div class="brand-name">Kos<span>Haven</span></div>
-            <div class="brand-caption">Boarding House Management</div>
-        </div>
-
-        <div class="side-label">Menu Utama</div>
-
-        <nav class="nav-list">
-            <a href="{{ route('admin.dashboard') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-grid-1x2"></i> Dashboard
-            </a>
-
-            <a href="{{ route('admin.pengguna.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-person-gear"></i> Manajemen Pengguna
-            </a>
-
-            <a href="{{ route('admin.kamar.index') }}" class="nav-link active" aria-current="page">
-                <i class="bi bi-door-open"></i> Data Kamar
-            </a>
-
-            <a href="{{ route('admin.booking.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-calendar-check"></i> Booking
-            </a>
-
-            <a href="{{ route('admin.penghuni.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-people"></i> Data Penghuni
-            </a>
-
-            <a href="{{ route('admin.petugas.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-person-badge"></i> Data Petugas
-            </a>
-
-            <a href="{{ route('admin.pengguna.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-person-gear"></i> Data Pengguna
-            </a>
-        </nav>
-
-        <div class="side-label">Keuangan & Lainnya</div>
-
-        <nav class="nav-list">
-            <a href="{{ route('admin.tagihan.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-receipt"></i> Tagihan
-            </a>
-
-            <a href="{{ route('admin.pembayaran.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-wallet2"></i> Pembayaran
-            </a>
-
-            <a href="{{ route('admin.laporan.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-file-earmark-bar-graph"></i> Laporan
-            </a>
-
-            <a href="{{ route('admin.profil.index') }}" class="nav-link" data-page-transition>
-                <i class="bi bi-person-circle"></i> Profil Admin
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <div class="admin-mini">
-                <div class="avatar">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
-                </div>
-
-                <div>
-                    <strong>{{ auth()->user()->name ?? 'Administrator' }}</strong>
-                    <small>Admin KosHaven</small>
-                </div>
-            </div>
-
-            <div class="kh-logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-        </div>
-    </aside>
-
-    <div class="mobile-backdrop" id="mobileBackdrop"></div>
-
-    <main class="main" data-page-enter>
-        <header class="topbar">
-            <div class="topbar-left">
-                <button class="menu-btn" id="menuBtn" type="button"
-                        aria-label="Buka menu" aria-expanded="false">
-                    <i class="bi bi-list"></i>
-                </button>
-
-                <h2>Data Kamar</h2>
-            </div>
-
-            <div class="topbar-right">
-                <i class="bi bi-calendar3"></i>
-                <span id="currentDate"></span>
-                <i class="bi bi-person-circle"></i>
-            </div>
-        </header>
-
-        <section class="content">
-            <div class="page-heading" data-scroll-reveal>
+@section('content')
+<div class="content">
+<div class="page-heading" data-scroll-reveal>
                 <div>
                     <div class="eyebrow">Manajemen Properti</div>
                     <h1 data-reveal-words>Data Kamar</h1>
@@ -1403,8 +1296,6 @@
                     <div class="pagination-actions" id="paginationActions"></div>
                 </div>
             </section>
-        </section>
-    </main>
 </div>
 
 <!-- MODAL TAMBAH / EDIT -->
@@ -1748,7 +1639,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+
+@endsection
+
+@push('scripts')
 <script>
+
 'use strict';
 
 /* ==========================================
@@ -2803,27 +2699,6 @@ function resetFilters() {
     renderRooms();
 }
 
-/* ==========================================
-   SIDEBAR RESPONSIVE
-========================================== */
-
-function toggleSidebar() {
-    const isOpen = $('sidebar').classList.toggle('open');
-
-    $('mobileBackdrop').classList.toggle('show', isOpen);
-    $('menuBtn').setAttribute('aria-expanded', String(isOpen));
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-}
-
-function closeSidebar() {
-    $('sidebar').classList.remove('open');
-    $('mobileBackdrop').classList.remove('show');
-    $('menuBtn').setAttribute('aria-expanded', 'false');
-
-    if (!document.querySelector('.overlay.show')) {
-        document.body.style.overflow = '';
-    }
-}
 
 /* ==========================================
    EVENT FORM DAN TOMBOL
@@ -3198,35 +3073,15 @@ document.querySelectorAll('.overlay').forEach(overlay => {
 });
 
 /* ==========================================
-   SIDEBAR MOBILE
-========================================== */
-
-$('menuBtn').addEventListener('click', toggleSidebar);
-$('mobileBackdrop').addEventListener('click', closeSidebar);
-
-/* ==========================================
    TOMBOL ESCAPE
 ========================================== */
 
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
         closeAllModals();
-        closeSidebar();
     }
 });
 
-/* ==========================================
-   TANGGAL
-========================================== */
-
-function setCurrentDate() {
-    $('currentDate').textContent = new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-    }).format(new Date());
-}
 
 /* ==========================================
    PEMBERSIHAN PREVIEW
@@ -3242,13 +3097,11 @@ window.addEventListener('beforeunload', () => {
    INISIALISASI
 ========================================== */
 
-setCurrentDate();
+
 updateDescriptionCount();
 updateFacilitySelectAll();
 loadRooms();
 
-</script>
 
-@vite('resources/js/app.js')
-</body>
-</html>
+</script>
+@endpush

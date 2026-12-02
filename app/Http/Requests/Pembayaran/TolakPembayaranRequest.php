@@ -10,7 +10,7 @@ class TolakPembayaranRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null && ($user->isAdmin() || $user->isPetugas());
+        return $user !== null && ($user->isOwner() || $user->isPetugas());
     }
 
     public function rules(): array

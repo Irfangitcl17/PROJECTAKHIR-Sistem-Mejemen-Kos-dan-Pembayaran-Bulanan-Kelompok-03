@@ -1,2008 +1,1478 @@
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Data Petugas - KosHaven</title>
+@extends('layouts.admin')
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+@section('page-title', 'Data Petugas')
+@section('page-subtitle', 'Kelola akun dan informasi petugas KosHaven.')
 
-    <style>
-        :root {
-            --primary: #191D22;
-            --primary-light: #2D343D;
-            --primary-deep: #12161B;
-            --primary-soft: #303943;
-            --gold: #C6A477;
-            --gold-light: #38332B;
-            --gold-hover: #E0C49B;
-            --background: #171B20;
-            --white: #242A31;
-            --surface: #2D343D;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: #3B444E;
-            --danger: #D58F8F;
-            --success: #91AE9B;
-            --silver: #BBC4CD;
+@push('styles')
+<style>
+    :root {
+        --kh-green: #24483D;
+        --kh-green-dark: #18372E;
+        --kh-green-soft: #527665;
+        --kh-green-pale: #EAF1EB;
+        --kh-cream: #F5F3EB;
+        --kh-white: #FFFFFF;
+        --kh-ink: #24332D;
+        --kh-muted: #75817A;
+        --kh-line: #E5E9E3;
+        --kh-gold: #C69B62;
+        --kh-red: #B94B4B;
+    }
+
+    .staff-page {
+        width: 100%;
+        color: var(--kh-ink);
+    }
+
+    .staff-welcome {
+        margin-bottom: 25px;
+    }
+
+    .staff-breadcrumb {
+        font-size: 11px;
+        color: var(--kh-muted);
+        margin-bottom: 10px;
+    }
+
+    .staff-breadcrumb span {
+        color: var(--kh-green);
+        font-weight: 700;
+    }
+
+    .staff-welcome h1 {
+        font-family: 'Playfair Display', serif;
+        font-size: 29px;
+        font-weight: 700;
+        color: var(--kh-green-dark);
+        margin: 0 0 7px;
+    }
+
+    .staff-welcome p {
+        font-size: 12px;
+        color: var(--kh-muted);
+        line-height: 1.7;
+        margin: 0;
+    }
+
+    /* ALERT */
+
+    .staff-alert {
+        padding: 13px 16px;
+        border-radius: 9px;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .staff-alert-success {
+        background: #EAF4EC;
+        color: #285D39;
+        border: 1px solid #CDE4D2;
+    }
+
+    .staff-alert-error {
+        background: #FFF0EF;
+        color: #9B3434;
+        border: 1px solid #F0D0CD;
+    }
+
+    .staff-alert ul {
+        padding-left: 18px;
+        margin: 5px 0 0;
+    }
+
+    /* STATISTIK */
+
+    .staff-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 23px;
+    }
+
+    .staff-stat-card {
+        position: relative;
+        overflow: hidden;
+        background: var(--kh-white);
+        border: 1px solid var(--kh-line);
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-width: 0;
+        transition: .2s ease;
+    }
+
+    .staff-stat-card:hover {
+        transform: translateY(-2px);
+        border-color: #C8D8CD;
+    }
+
+    .staff-stat-icon {
+        width: 46px;
+        height: 46px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: var(--kh-green-pale);
+        color: var(--kh-green);
+        font-size: 21px;
+    }
+
+    .staff-stat-card h3 {
+        font-size: 25px;
+        font-weight: 700;
+        color: var(--kh-green-dark);
+        margin: 0 0 4px;
+    }
+
+    .staff-stat-card p {
+        font-size: 11px;
+        color: var(--kh-muted);
+        margin: 0;
+    }
+
+    /* PANEL */
+
+    .staff-panel {
+        background: var(--kh-white);
+        border: 1px solid var(--kh-line);
+        border-radius: 13px;
+        padding: 23px;
+        min-width: 0;
+        box-shadow: 0 5px 20px rgba(30, 55, 43, .04);
+    }
+
+    .staff-panel-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 21px;
+    }
+
+    .staff-panel-heading h2 {
+        font-family: 'Playfair Display', serif;
+        color: var(--kh-green-dark);
+        font-size: 19px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .staff-panel-heading p {
+        color: var(--kh-muted);
+        font-size: 10px;
+        margin: 5px 0 0;
+    }
+
+    .staff-actions {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+    }
+
+    .staff-search-form {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .staff-input {
+        width: 100%;
+        min-width: 0;
+        padding: 11px 13px;
+        background: #FFFFFF;
+        border: 1px solid var(--kh-line);
+        border-radius: 8px;
+        color: var(--kh-ink);
+        font-family: inherit;
+        font-size: 11px;
+        outline: none;
+        transition: .2s ease;
+    }
+
+    .staff-input::placeholder {
+        color: #A0AAA3;
+    }
+
+    .staff-input:focus {
+        border-color: var(--kh-green-soft);
+        box-shadow: 0 0 0 3px rgba(36, 72, 61, .08);
+    }
+
+    .staff-search-input {
+        width: 235px;
+    }
+
+    .staff-btn {
+        min-height: 39px;
+        padding: 10px 14px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: .18s ease;
+    }
+
+    .staff-btn-primary {
+        background: var(--kh-green);
+        color: #FFFFFF;
+    }
+
+    .staff-btn-primary:hover {
+        background: var(--kh-green-dark);
+        color: #FFFFFF;
+    }
+
+    .staff-btn-light {
+        background: #FFFFFF;
+        color: var(--kh-green);
+        border-color: var(--kh-line);
+    }
+
+    .staff-btn-light:hover {
+        background: var(--kh-green-pale);
+    }
+
+    .staff-btn:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    /* TABEL */
+
+    .staff-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--kh-line);
+        border-radius: 9px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .staff-table {
+        width: 100%;
+        min-width: 700px;
+        border-collapse: collapse;
+    }
+
+    .staff-table thead {
+        background: #F3F6F2;
+    }
+
+    .staff-table th {
+        padding: 14px 13px;
+        text-align: left;
+        color: #627168;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .6px;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--kh-line);
+    }
+
+    .staff-table td {
+        padding: 13px;
+        border-bottom: 1px solid #EEF0EC;
+        color: #536159;
+        font-size: 11px;
+        vertical-align: middle;
+    }
+
+    .staff-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .staff-table tbody tr {
+        transition: background .15s ease;
+    }
+
+    .staff-table tbody tr:hover {
+        background: #FAFCF9;
+    }
+
+    .staff-person {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 180px;
+    }
+
+    .staff-avatar {
+        width: 37px;
+        height: 37px;
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 50%;
+        background: var(--kh-green-pale);
+        color: var(--kh-green);
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid #DCE8DE;
+    }
+
+    .staff-person strong {
+        display: block;
+        color: var(--kh-ink);
+        font-size: 11px;
+        margin-bottom: 3px;
+    }
+
+    .staff-person small {
+        color: var(--kh-muted);
+        font-size: 9px;
+    }
+
+    .staff-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        background: #EAF4EC;
+        color: #367047;
+        border: 1px solid #D3E8D7;
+        font-size: 9px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* BADGE PETUGAS MASTER */
+
+    .staff-master-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        background: #F8F1E3;
+        color: #98743B;
+        border: 1px solid #EADBBE;
+        font-size: 9px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .staff-protected-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #98743B;
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .staff-row-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .staff-icon-btn {
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: .18s ease;
+    }
+
+    .staff-edit-btn {
+        background: #F7F0E5;
+        color: #9B733E;
+        border-color: #EFE2CD;
+    }
+
+    .staff-edit-btn:hover {
+        background: #EFE1C9;
+    }
+
+    .staff-delete-btn {
+        background: #FFF0EF;
+        color: #B94B4B;
+        border-color: #F2D9D6;
+    }
+
+    .staff-delete-btn:hover {
+        background: #F9DEDB;
+    }
+
+    .staff-empty {
+        padding: 35px 15px !important;
+        text-align: center;
+        color: var(--kh-muted) !important;
+        line-height: 1.8;
+    }
+
+    .staff-empty i {
+        display: block;
+        font-size: 27px;
+        color: #A8B8AC;
+        margin-bottom: 8px;
+    }
+
+    /* PAGINATION */
+
+    .staff-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 13px;
+        margin-top: 19px;
+    }
+
+    .staff-pagination-info {
+        font-size: 10px;
+        color: var(--kh-muted);
+    }
+
+    .staff-pagination nav {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .staff-pagination nav > div:first-child {
+        display: none;
+    }
+
+    .staff-pagination nav > div:last-child > span,
+    .staff-pagination nav > div:last-child > a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+    }
+
+    .staff-pagination nav span[aria-current="page"] span,
+    .staff-pagination nav a {
+        min-width: 31px;
+        min-height: 31px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 9px;
+        border: 1px solid var(--kh-line);
+        border-radius: 7px;
+        background: #FFFFFF;
+        color: var(--kh-green);
+        text-decoration: none;
+    }
+
+    .staff-pagination nav span[aria-current="page"] span {
+        background: var(--kh-green);
+        color: #FFFFFF;
+        border-color: var(--kh-green);
+    }
+
+    .staff-pagination nav a:hover {
+        background: var(--kh-green-pale);
+    }
+
+    .staff-footer {
+        text-align: center;
+        padding: 24px 0 5px;
+        font-size: 10px;
+        color: var(--kh-muted);
+    }
+
+    /* MODAL */
+
+    .staff-modal-bg {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+        padding: 15px;
+        background: rgba(14, 29, 22, .58);
+        backdrop-filter: blur(4px);
+    }
+
+    .staff-modal-bg.show {
+        display: flex;
+    }
+
+    .staff-modal {
+        width: 100%;
+        max-width: 490px;
+        max-height: 90vh;
+        max-height: 90dvh;
+        overflow-y: auto;
+        padding: 25px;
+        background: #FFFFFF;
+        border: 1px solid var(--kh-line);
+        border-radius: 13px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, .2);
+        animation: staffModalIn .18s ease;
+    }
+
+    @keyframes staffModalIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
         }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        to {
+            opacity: 1;
+            transform: translateY(0);
         }
+    }
 
-        html {
-            scroll-behavior: auto;
-        }
+    .staff-modal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--kh-line);
+    }
 
-        body {
-            font-family: 'DM Sans', sans-serif;
-            background: var(--background);
-            color: var(--text);
-            overflow-x: hidden;
-            min-height: 100vh;
-        }
+    .staff-modal-head h3 {
+        font-family: 'Playfair Display', serif;
+        font-size: 21px;
+        color: var(--kh-green-dark);
+        margin: 0;
+    }
 
-        body.sidebar-open,
-        body.modal-open {
-            overflow: hidden;
-        }
+    .staff-modal-close {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--kh-muted);
+        font-size: 22px;
+        cursor: pointer;
+    }
 
-        a {
-            text-decoration: none;
-            color: inherit;
-        }
+    .staff-modal-close:hover {
+        background: #FFF0EF;
+        color: var(--kh-red);
+    }
 
-        button, input {
-            font-family: inherit;
-        }
+    .staff-field {
+        margin-bottom: 15px;
+    }
 
-        button {
-            -webkit-tap-highlight-color: transparent;
-        }
+    .staff-field label {
+        display: block;
+        margin-bottom: 7px;
+        color: #46574C;
+        font-size: 11px;
+        font-weight: 700;
+    }
 
-        button:focus-visible,
-        a:focus-visible,
-        input:focus-visible {
-            outline: 2px solid var(--gold);
-            outline-offset: 3px;
-        }
+    .staff-field label .required {
+        color: var(--kh-red);
+    }
 
-        /* SIDEBAR */
+    .staff-field .staff-input {
+        min-height: 41px;
+    }
 
-        .sidebar {
-            width: 255px;
-            height: 100vh;
-            height: 100dvh;
-            background: var(--primary-deep);
-            color: white;
-            position: fixed;
-            top: 0;
-            left: 0;
-            padding: 25px 17px 18px;
-            display: flex;
-            flex-direction: column;
-            z-index: 1000;
-            transition: transform .22s ease-out;
-            overflow-y: auto;
-            overflow-x: hidden;
-            overscroll-behavior: contain;
-            scrollbar-width: thin;
-            scrollbar-color: #58616B transparent;
-            -webkit-overflow-scrolling: touch;
-        }
+    .staff-field small {
+        display: block;
+        margin-top: 6px;
+        color: var(--kh-muted);
+        font-size: 9px;
+        line-height: 1.6;
+    }
 
-        .sidebar::-webkit-scrollbar {
-            width: 5px;
-        }
+    .staff-field-error {
+        display: block;
+        margin-top: 5px;
+        color: var(--kh-red);
+        font-size: 10px;
+    }
 
-        .sidebar::-webkit-scrollbar-track {
-            background: transparent;
-        }
+    .staff-input.is-invalid {
+        border-color: #D36B6B;
+        background: #FFFAFA;
+    }
 
-        .sidebar::-webkit-scrollbar-thumb {
-            background: #58616B;
-            border-radius: 10px;
-        }
+    .staff-modal-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid var(--kh-line);
+    }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 0 11px 24px;
-            border-bottom: 1px solid rgba(255,255,255,.1);
-            flex-shrink: 0;
-        }
+    /* RESPONSIVE */
 
-        .brand-icon {
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(198,164,119,.14);
-            color: var(--gold-hover);
-            border: 1px solid rgba(198,164,119,.2);
-            border-radius: 11px;
-            font-size: 19px;
-            flex-shrink: 0;
-        }
-
-        .brand-name {
-            font-family: 'Playfair Display', serif;
-            font-size: 24px;
-            font-weight: 700;
-            color: #F4F0E8;
-            line-height: 1.1;
-        }
-
-        .brand-name span {
-            color: var(--gold);
-        }
-
-        .brand small {
-            display: block;
-            font-size: 8px;
-            font-weight: 600;
-            letter-spacing: 1.35px;
-            color: var(--muted-dark);
-            margin-top: 5px;
-        }
-
-        .menu-label {
-            font-size: 9px;
-            color: #7E8994;
-            letter-spacing: 1.6px;
-            padding: 24px 13px 11px;
-            font-weight: 700;
-            flex-shrink: 0;
-        }
-
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            flex-shrink: 0;
-        }
-
-        .menu a {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            padding: 11px 13px;
-            border-radius: 8px;
-            color: #B9C0C8;
-            font-size: 12px;
-            font-weight: 500;
-            transition: background .16s ease, color .16s ease;
-            min-height: 42px;
-        }
-
-        .menu a i {
-            font-size: 17px;
-            width: 19px;
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .menu a:hover {
-            background: rgba(255,255,255,.065);
-            color: var(--gold-hover);
-        }
-
-        .menu a.active {
-            background: rgba(198,164,119,.13);
-            color: var(--gold-hover);
-            border-left: 3px solid var(--gold);
-            padding-left: 10px;
-        }
-
-        .sidebar-bottom {
-            margin-top: auto;
-            border-top: 1px solid rgba(255,255,255,.1);
-            padding-top: 14px;
-            flex-shrink: 0;
-        }
-
-        .admin-info {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 11px 8px;
-            min-width: 0;
-        }
-
-        .admin-avatar {
-            width: 39px;
-            height: 39px;
-            background: linear-gradient(145deg, #E0C49B, #A98A60);
-            color: #191D22;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 50%;
-            font-weight: 700;
-            font-size: 15px;
-            flex-shrink: 0;
-        }
-
-        .admin-info strong {
-            display: block;
-            font-size: 11px;
-            color: #F1F0EC;
-            overflow-wrap: anywhere;
-        }
-
-        .admin-info small {
-            color: #87919B;
-            font-size: 10px;
-        }
-
-       /* LOGOUT MODAL - SIDEBAR DATA PETUGAS */
-        .sidebar-bottom .kh-logout-component-wrapper {
-            width: 100%;
-            margin-top: 0;
-        }
-
-        .sidebar-bottom .kh-logout-trigger {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 12px;
-            padding: 11px 13px;
-            border: 1px solid transparent;
-            border-radius: 8px;
-            background: transparent;
-            color: #B9C0C8;
-            text-align: left;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 12px;
-            cursor: pointer;
-            transition: background .16s ease, color .16s ease;
-        }
-
-        .sidebar-bottom .kh-logout-trigger:hover {
-            background: rgba(213,143,143,.1);
-            color: var(--danger);
-        }
-
-        .sidebar-bottom .kh-logout-trigger i {
-            font-size: 16px;
-            flex-shrink: 0;
-        }
-
-        .sidebar-overlay {
-            display: none;
-        }
-
-        /* MAIN */
-
-        .main {
-            margin-left: 255px;
-            min-height: 100vh;
-            min-width: 0;
-            transition: margin .22s ease-out;
-        }
-
-        .topbar {
-            min-height: 75px;
-            background: rgba(30,35,41,.96);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 34px;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-            gap: 15px;
-            backdrop-filter: blur(12px);
-        }
-
-        .topbar-left {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            min-width: 0;
-        }
-
-        .topbar h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 21px;
-            color: var(--text);
-        }
-
-        .topbar p {
-            font-size: 10px;
-            color: var(--muted);
-            margin-top: 4px;
-        }
-
-        .menu-toggle {
-            display: none;
-            border: 1px solid var(--border);
-            background: var(--white);
-            font-size: 21px;
-            color: var(--gold);
-            cursor: pointer;
-            padding: 6px 9px;
-            line-height: 1;
-            border-radius: 8px;
-            flex-shrink: 0;
-        }
-
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .date-label {
-            padding: 9px 13px;
-            background: var(--white);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            color: var(--muted);
-            font-size: 10px;
-            white-space: nowrap;
-        }
-
-        .date-label i {
-            color: var(--gold);
-            margin-right: 5px;
-        }
-
-        .content {
-            padding: 31px 34px;
-            max-width: 1600px;
-            margin: auto;
-            width: 100%;
-            min-width: 0;
-        }
-
-        /* WELCOME */
-
-        .welcome {
-            margin-bottom: 26px;
-        }
-
-        .welcome h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: 29px;
-            color: var(--text);
-            letter-spacing: -.4px;
-        }
-
-        .welcome p {
-            color: var(--muted);
-            font-size: 12px;
-            margin-top: 7px;
-            line-height: 1.7;
-        }
-
-        .breadcrumb {
-            font-size: 10px;
-            color: var(--muted-dark);
-            margin-bottom: 12px;
-        }
-
-        .breadcrumb span {
-            color: var(--gold);
-            font-weight: 700;
-        }
-
-        /* ALERT */
-
-        .alert {
-            padding: 13px 16px;
-            border-radius: 9px;
-            margin-bottom: 19px;
-            font-size: 11px;
-            display: flex;
+    @media (max-width: 1100px) {
+        .staff-panel-heading {
             align-items: flex-start;
-            gap: 10px;
-            line-height: 1.7;
+            flex-direction: column;
         }
 
-        .alert-success {
-            background: rgba(145,174,155,.1);
-            color: #B3D0BB;
-            border: 1px solid rgba(145,174,155,.24);
-        }
-
-        .alert-danger {
-            background: rgba(213,143,143,.1);
-            color: #E5AAAA;
-            border: 1px solid rgba(213,143,143,.24);
-        }
-
-        .alert ul {
-            padding-left: 18px;
-            margin-top: 4px;
-        }
-
-        /* STATISTIK */
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 17px;
-            margin-bottom: 25px;
-        }
-
-        .stat-card {
-            background: var(--white);
-            border: 1px solid var(--border);
-            border-radius: 11px;
-            padding: 21px;
-            transition: transform .18s ease, border-color .18s ease;
-            position: relative;
-            overflow: hidden;
-            min-width: 0;
-        }
-
-        .stat-card::after {
-            content: "";
-            position: absolute;
-            right: -22px;
-            bottom: -38px;
-            width: 105px;
-            height: 105px;
-            border-radius: 50%;
-            background: rgba(198,164,119,.08);
-            pointer-events: none;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-2px);
-            border-color: rgba(198,164,119,.4);
-        }
-
-        .stat-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 17px;
-        }
-
-        .stat-icon {
-            width: 42px;
-            height: 42px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: rgba(198,164,119,.12);
-            color: var(--gold);
-            border: 1px solid rgba(198,164,119,.13);
-            border-radius: 10px;
-            font-size: 19px;
-        }
-
-        .stat-card h3 {
-            font-size: 26px;
-            color: var(--text);
-            margin-bottom: 5px;
-            position: relative;
-            z-index: 1;
-            font-weight: 700;
-        }
-
-        .stat-card p {
-            font-size: 11px;
-            color: var(--muted);
-            position: relative;
-            z-index: 1;
-        }
-
-        /* PANEL */
-
-        .panel {
-            background: var(--white);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 23px;
-            min-width: 0;
-            box-shadow: 0 5px 20px rgba(0,0,0,.08);
-        }
-
-        .panel-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 21px;
-            gap: 15px;
-        }
-
-        .panel-heading h3 {
-            font-family: 'Playfair Display', serif;
-            font-size: 19px;
-            color: var(--text);
-            white-space: nowrap;
-        }
-
-        .actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 0;
-        }
-
-        /* INPUT DAN BUTTON */
-
-        input {
-            font: inherit;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 11px 13px;
-            outline: none;
-            background: #1C2229;
-            color: var(--text);
-            transition: border-color .16s ease, box-shadow .16s ease;
-        }
-
-        input::placeholder {
-            color: #75808B;
-        }
-
-        input:focus {
-            border-color: var(--gold);
-            box-shadow: 0 0 0 3px rgba(198,164,119,.1);
-        }
-
-        .search {
-            width: 235px;
-            font-size: 11px;
-            min-width: 0;
-        }
-
-        button {
-            border: none;
-            cursor: pointer;
-            font: 600 11px 'DM Sans', sans-serif;
-            border-radius: 8px;
-            padding: 11px 15px;
-            transition: background .16s ease, color .16s ease, border-color .16s ease;
-        }
-
-        button:disabled {
-            opacity: .55;
-            cursor: not-allowed;
-        }
-
-        .btn-primary {
-            background: var(--gold);
-            color: #191D22;
-        }
-
-        .btn-primary:hover {
-            background: var(--gold-hover);
-        }
-
-        .btn-light {
-            background: #343B43;
-            color: var(--silver);
-            border: 1px solid var(--border);
-        }
-
-        .btn-light:hover {
-            background: #414A54;
-            color: #fff;
-        }
-
-        /* TABEL */
-
-        .table-wrapper {
-            overflow-x: auto;
+        .staff-actions {
             width: 100%;
-            scrollbar-width: thin;
-            scrollbar-color: #68727D #242A31;
-            -webkit-overflow-scrolling: touch;
-            border-radius: 8px;
         }
 
-        .table-wrapper::-webkit-scrollbar {
-            height: 6px;
+        .staff-search-form {
+            flex: 1;
         }
 
-        .table-wrapper::-webkit-scrollbar-track {
-            background: #242A31;
-        }
-
-        .table-wrapper::-webkit-scrollbar-thumb {
-            background: #68727D;
-            border-radius: 10px;
-        }
-
-        table {
+        .staff-search-input {
             width: 100%;
-            border-collapse: collapse;
-            min-width: 700px;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .staff-welcome h1 {
+            font-size: 25px;
         }
 
-        th {
-            background: #303740;
-            color: #B5BEC7;
-            font-size: 9px;
-            text-align: left;
-            padding: 14px 12px;
-            font-weight: 700;
-            letter-spacing: .7px;
-            white-space: nowrap;
+        .staff-panel {
+            padding: 17px;
         }
 
-        th:first-child {
-            border-radius: 7px 0 0 7px;
-        }
-
-        th:last-child {
-            border-radius: 0 7px 7px 0;
-        }
-
-        td {
-            padding: 14px 12px;
-            border-bottom: 1px solid #363E47;
-            font-size: 11px;
-            vertical-align: middle;
-            color: #D5D9DD;
-        }
-
-        tbody tr {
-            transition: background .15s ease;
-        }
-
-        tbody tr:hover {
-            background: #2B323A;
-        }
-
-        .person {
-            display: flex;
-            align-items: center;
+        .staff-stats {
             gap: 10px;
         }
 
-        .person-icon {
-            width: 37px;
-            height: 37px;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: rgba(198,164,119,.14);
-            color: var(--gold-hover);
-            border: 1px solid rgba(198,164,119,.16);
-            font-weight: 700;
-            font-size: 12px;
-            flex-shrink: 0;
-        }
-
-        .person strong {
-            display: block;
-            font-size: 11px;
-            color: var(--text);
-            margin-bottom: 3px;
-        }
-
-        .person small {
-            color: var(--muted-dark);
-            font-size: 9px;
-        }
-
-        .status {
-            padding: 6px 10px;
-            border-radius: 20px;
-            font-size: 9px;
-            font-weight: 700;
-            display: inline-block;
-            white-space: nowrap;
-        }
-
-        .terdaftar {
-            color: #A9C8B1;
-            background: rgba(145,174,155,.12);
-            border: 1px solid rgba(145,174,155,.17);
-        }
-
-        .edit {
-            background: rgba(198,164,119,.14);
-            color: var(--gold-hover);
-            margin-right: 4px;
-            padding: 8px 10px;
-        }
-
-        .edit:hover {
-            background: rgba(198,164,119,.25);
-        }
-
-        .delete {
-            background: rgba(213,143,143,.12);
-            color: var(--danger);
-            padding: 8px 10px;
-        }
-
-        .delete:hover {
-            background: rgba(213,143,143,.22);
-        }
-
-        .empty {
-            text-align: center;
-            color: var(--muted);
-            padding: 32px;
-            font-size: 11px;
-        }
-
-        /* PAGINATION */
-
-        .pagination-wrapper {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 20px;
-        }
-
-        .pagination-info {
-            color: var(--muted);
-            font-size: 10px;
-        }
-
-        .pagination {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 5px;
-        }
-
-        .pagination a,
-        .pagination span {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 32px;
-            height: 32px;
-            padding: 0 9px;
-            border-radius: 7px;
-            border: 1px solid var(--border);
-            font-size: 10px;
-            color: var(--silver);
-            background: #303740;
-        }
-
-        .pagination a:hover,
-        .pagination .current {
-            background: var(--gold);
-            color: #191D22;
-            border-color: var(--gold);
-        }
-
-        .pagination .disabled {
-            color: #737D87;
-            background: #252B32;
-        }
-
-        /* MODAL */
-
-        .modal-bg {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(5,8,12,.78);
-            backdrop-filter: blur(5px);
-            z-index: 2000;
-            align-items: center;
-            justify-content: center;
+        .staff-stat-card {
             padding: 15px;
         }
 
-        .modal {
-            background: #252C34;
-            border: 1px solid #414A54;
+        .staff-stat-card h3 {
+            font-size: 22px;
+        }
+
+        .staff-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .staff-search-form {
             width: 100%;
-            max-width: 490px;
-            border-radius: 13px;
-            padding: 27px;
-            max-height: 90vh;
-            max-height: 90dvh;
-            overflow-y: auto;
-            box-shadow: 0 20px 60px rgba(0,0,0,.35);
-            animation: modalIn .16s ease-out;
         }
 
-        @keyframes modalIn {
-            from {
-                opacity: 0;
-                transform: translateY(7px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .modal-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 22px;
-            gap: 10px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .modal-head h3 {
-            font: 700 21px 'Playfair Display', serif;
-            color: var(--text);
-        }
-
-        .close {
-            background: transparent;
-            color: var(--muted);
-            font-size: 23px;
-            padding: 0 5px;
-        }
-
-        .close:hover {
-            color: var(--danger);
-        }
-
-        .field {
-            margin-bottom: 16px;
-        }
-
-        .field label {
-            display: block;
-            font-size: 10px;
-            font-weight: 700;
-            color: #D8DDE1;
-            margin-bottom: 7px;
-        }
-
-        .field input {
+        .staff-actions > .staff-btn {
             width: 100%;
-            font-size: 11px;
-            background: #1B2128;
         }
 
-        .field small {
-            display: block;
-            color: var(--muted);
-            font-size: 9px;
-            line-height: 1.6;
-            margin-top: 6px;
+        .staff-pagination {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .staff-stats {
+            grid-template-columns: 1fr;
         }
 
-        .field-error {
-            display: block;
-            color: var(--danger);
-            font-size: 10px;
-            margin-top: 6px;
+        .staff-stat-card {
+            padding: 15px;
         }
 
-        .input-error {
-            border-color: var(--danger) !important;
+        .staff-panel {
+            padding: 14px;
         }
 
-        .modal-buttons {
-            display: flex;
-            justify-content: flex-end;
-            gap: 9px;
-            margin-top: 23px;
+        .staff-search-form {
+            flex-wrap: wrap;
         }
 
-        /* FOOTER */
-
-        .footer {
-            text-align: center;
-            color: var(--muted-dark);
-            font-size: 10px;
-            padding: 26px 0 5px;
+        .staff-search-input {
+            flex: 1 1 100%;
         }
 
-        /* RESPONSIVE TABLET */
-
-        @media (max-width: 1200px) {
-            .content {
-                padding: 27px 25px;
-            }
-
-            .topbar {
-                padding: 12px 25px;
-            }
-
-            .search {
-                width: 200px;
-            }
+        .staff-search-form .staff-btn {
+            flex: 1;
         }
 
-        @media (max-width: 1050px) {
-            .panel-heading {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .actions {
-                width: 100%;
-            }
-
-            .search {
-                flex: 1;
-                min-width: 0;
-            }
+        .staff-modal {
+            padding: 19px;
         }
 
-        /* RESPONSIVE SIDEBAR */
-
-        @media (max-width: 850px) {
-            .sidebar {
-                transform: translateX(-100%);
-                box-shadow: 8px 0 30px rgba(0,0,0,.35);
-                height: 100vh;
-                height: 100dvh;
-                overflow-y: auto;
-                overscroll-behavior-y: contain;
-                padding-bottom: 20px;
-            }
-
-            .sidebar.show {
-                transform: translateX(0);
-            }
-
-            .sidebar-overlay.show {
-                display: block;
-                position: fixed;
-                inset: 0;
-                background: rgba(0,0,0,.58);
-                z-index: 999;
-            }
-
-            .main {
-                margin-left: 0;
-            }
-
-            .menu-toggle {
-                display: block;
-            }
-
-            .sidebar-bottom {
-                margin-top: 22px;
-            }
+        .staff-modal-buttons {
+            flex-direction: column-reverse;
         }
 
-        /* RESPONSIVE HP */
-
-        @media (max-width: 600px) {
-            .topbar {
-                min-height: 66px;
-                padding: 10px 15px;
-            }
-
-            .topbar-left {
-                gap: 10px;
-            }
-
-            .topbar h2 {
-                font-size: 17px;
-            }
-
-            .topbar p {
-                display: none;
-            }
-
-            .topbar-right {
-                gap: 5px;
-            }
-
-            .date-label {
-                font-size: 9px;
-                padding: 8px;
-            }
-
-            .content {
-                padding: 22px 15px;
-            }
-
-            .welcome h1 {
-                font-size: 24px;
-            }
-
-            .welcome p {
-                font-size: 11px;
-            }
-
-            .stats {
-                grid-template-columns: 1fr;
-                gap: 10px;
-            }
-
-            .stat-card {
-                padding: 17px;
-            }
-
-            .stat-card h3 {
-                font-size: 23px;
-            }
-
-            .panel {
-                padding: 17px;
-            }
-
-            .panel-heading {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .panel-heading h3 {
-                font-size: 18px;
-            }
-
-            .actions {
-                width: 100%;
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .actions form {
-                width: 100%;
-                flex-wrap: wrap;
-            }
-
-            .search {
-                width: 100%;
-                flex: 1 1 100%;
-            }
-
-            .actions form button,
-            .actions form a {
-                flex: 1;
-            }
-
-            .actions > button {
-                width: 100%;
-            }
-
-            .modal {
-                padding: 21px;
-            }
-
-            .modal-buttons {
-                flex-direction: column-reverse;
-            }
-
-            .modal-buttons button {
-                width: 100%;
-            }
-
-            .pagination-wrapper {
-                align-items: flex-start;
-                flex-direction: column;
-            }
+        .staff-modal-buttons .staff-btn {
+            width: 100%;
         }
+    }
 
-        @media (max-width: 380px) {
-            .topbar {
-                padding-left: 11px;
-                padding-right: 11px;
-            }
-
-            .topbar h2 {
-                font-size: 15px;
-            }
-
-            .date-label {
-                font-size: 8px;
-                padding: 7px;
-            }
-
-            .content {
-                padding-left: 11px;
-                padding-right: 11px;
-            }
-
-            .panel {
-                padding: 14px;
-            }
-
-            .welcome h1 {
-                font-size: 21px;
-            }
-
-            .modal {
-                padding: 17px;
-            }
-
-            .sidebar {
-                width: min(285px, 85vw);
-            }
+    @media (prefers-reduced-motion: reduce) {
+        .staff-page *,
+        .staff-page *::before,
+        .staff-page *::after {
+            animation-duration: .01ms !important;
+            transition-duration: .01ms !important;
         }
+    }
+</style>
+@endpush
 
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
-                animation-duration: .01ms !important;
-            }
-        }
-    </style>
-</head>
+@section('content')
+<div class="staff-page">
 
-<body>
+    {{-- BREADCRUMB DAN WELCOME --}}
+    <section class="staff-welcome">
+        <div class="staff-breadcrumb">
+            Dashboard / <span>Data Petugas</span>
+        </div>
 
-    <!-- SIDEBAR OVERLAY -->
-    <div class="sidebar-overlay" id="sidebarOverlay"
-         onclick="closeSidebar()" aria-hidden="true"></div>
+        <h1>Data Petugas</h1>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
+        <p>
+            Kelola informasi akun petugas yang membantu operasional KosHaven.
+        </p>
+    </section>
 
-        <div class="brand">
-            <div class="brand-icon">
-                <i class="bi bi-house-heart-fill"></i>
-            </div>
+    {{-- NOTIFIKASI --}}
+    @if(session('success'))
+        <div class="staff-alert staff-alert-success" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
 
+    @if(session('error'))
+        <div class="staff-alert staff-alert-error" role="alert">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="staff-alert staff-alert-error" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
             <div>
-                <div class="brand-name">Kos<span>Haven</span></div>
-                <small>BOARDING HOUSE MANAGEMENT</small>
+                <strong>Periksa kembali data yang dimasukkan:</strong>
+                <ul>
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
+    {{-- STATISTIK --}}
+    <section class="staff-stats">
+
+        <div class="staff-stat-card">
+            <div class="staff-stat-icon">
+                <i class="bi bi-people"></i>
+            </div>
+            <div>
+                <h3>{{ number_format($totalPetugas, 0, ',', '.') }}</h3>
+                <p>Total Petugas Terdaftar</p>
             </div>
         </div>
 
-        <div class="menu-label">MENU UTAMA</div>
-
-        <nav class="menu" aria-label="Navigasi utama">
-
-            <a href="{{ route('admin.dashboard') }}">
-                <i class="bi bi-grid-1x2"></i> Dashboard
-            </a>
-
-            <a href="{{ route('admin.kamar.index') }}">
-                <i class="bi bi-door-open"></i> Data Kamar
-            </a>
-
-            <a href="{{ route('admin.booking.index') }}">
-                <i class="bi bi-calendar-check"></i> Booking Kos
-            </a>
-
-            <a href="{{ route('admin.penghuni.index') }}">
-                <i class="bi bi-people"></i> Data Penghuni
-            </a>
-
-            <a href="{{ route('admin.petugas.index') }}" class="active" aria-current="page">
-                <i class="bi bi-person-badge"></i> Data Petugas
-            </a>
-
-            <a href="{{ route('admin.pengguna.index') }}">
-                <i class="bi bi-person-gear"></i> Manajemen Pengguna
-            </a>
-
-            <a href="{{ route('admin.tagihan.index') }}">
-                <i class="bi bi-receipt"></i> Data Tagihan
-            </a>
-
-            <a href="{{ route('admin.pembayaran.index') }}">
-                <i class="bi bi-wallet2"></i> Data Pembayaran
-            </a>
-
-            <a href="{{ route('admin.laporan.index') }}">
-                <i class="bi bi-file-earmark-bar-graph"></i> Laporan
-            </a>
-
-        </nav>
-
-        <div class="menu-label">PENGATURAN</div>
-
-        <nav class="menu" aria-label="Pengaturan">
-            <a href="{{ route('admin.profil.index') }}">
-                <i class="bi bi-person-circle"></i> Profil
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="admin-info">
-                <div class="admin-avatar">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
-                </div>
-
-                <div>
-                    <strong>{{ auth()->user()->name ?? 'Administrator' }}</strong>
-                    <small>Admin KosHaven</small>
-                </div>
+        <div class="staff-stat-card">
+            <div class="staff-stat-icon">
+                <i class="bi bi-person-check"></i>
             </div>
-
-            <div class="kh-logout-component-wrapper">
-                @include('components.logout-modal')
+            <div>
+                <h3>{{ number_format($petugas->total(), 0, ',', '.') }}</h3>
+                <p>Petugas pada Hasil Pencarian</p>
             </div>
-
         </div>
 
-    </aside>
+    </section>
 
-    <!-- MAIN CONTENT -->
-    <main class="main">
+    {{-- PANEL DAFTAR PETUGAS --}}
+    <section class="staff-panel">
 
-        <header class="topbar">
+        <div class="staff-panel-heading">
+            <div>
+                <h2>Daftar Petugas</h2>
+                <p>Informasi akun petugas yang terdaftar di sistem.</p>
+            </div>
 
-            <div class="topbar-left">
+            <div class="staff-actions">
 
-                <button type="button" class="menu-toggle"
-                        id="menuToggle"
-                        onclick="toggleSidebar()"
-                        aria-label="Buka menu navigasi"
-                        aria-expanded="false"
-                        aria-controls="sidebar">
-                    <i class="bi bi-list" id="menuToggleIcon"></i>
+                {{-- FORM PENCARIAN --}}
+                <form
+                    action="{{ route('admin.petugas.index') }}"
+                    method="GET"
+                    class="staff-search-form"
+                >
+                    <input
+                        type="search"
+                        name="search"
+                        class="staff-input staff-search-input"
+                        value="{{ $search }}"
+                        placeholder="Cari nama, email, atau telepon..."
+                        aria-label="Cari petugas"
+                    >
+
+                    <button type="submit" class="staff-btn staff-btn-light">
+                        <i class="bi bi-search"></i>
+                        Cari
+                    </button>
+
+                    @if($search !== '')
+                        <a
+                            href="{{ route('admin.petugas.index') }}"
+                            class="staff-btn staff-btn-light"
+                        >
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                            Reset
+                        </a>
+                    @endif
+                </form>
+
+                <button
+                    type="button"
+                    class="staff-btn staff-btn-primary"
+                    onclick="openAddModal()"
+                >
+                    <i class="bi bi-plus-lg"></i>
+                    Tambah Petugas
                 </button>
 
-                <div>
-                    <h2>Data Petugas</h2>
-                    <p>Panel pengelolaan KosHaven</p>
-                </div>
-
             </div>
+        </div>
 
-            <div class="topbar-right">
-                <div class="date-label" id="currentDate">
-                    <i class="bi bi-calendar3"></i>
-                    Memuat tanggal...
-                </div>
-            </div>
+        {{-- TABEL --}}
+        <div class="staff-table-wrap">
+            <table class="staff-table">
 
-        </header>
+                <thead>
+                    <tr>
+                        <th>NO</th>
+                        <th>NAMA PETUGAS</th>
+                        <th>NO. TELEPON</th>
+                        <th>EMAIL</th>
+                        <th>STATUS AKUN</th>
+                        <th>AKSI</th>
+                    </tr>
+                </thead>
 
-        <div class="content">
+                <tbody>
 
-            <!-- WELCOME -->
-            <section class="welcome">
+                    @forelse($petugas as $index => $item)
+                        <tr>
 
-                <div class="breadcrumb">
-                    Dashboard / <span>Data Petugas</span>
-                </div>
+                            <td>
+                                {{ $petugas->firstItem() + $index }}
+                            </td>
 
-                <h1>Data Petugas</h1>
+                            <td>
+                                <div class="staff-person">
+                                    <div class="staff-avatar">
+                                        {{ strtoupper(substr($item->name, 0, 1)) }}
+                                    </div>
 
-                <p>
-                    Kelola informasi petugas yang bertugas dan membantu
-                    operasional KosHaven.
-                </p>
+                                    <div>
+                                        <strong>{{ $item->name }}</strong>
+                                        <small>
+                                            {{ $item->is_master ? 'Petugas Master KosHaven' : 'Petugas KosHaven' }}
+                                        </small>
+                                    </div>
+                                </div>
+                            </td>
 
-            </section>
+                            <td>
+                                {{ $item->phone ?: '-' }}
+                            </td>
 
-            <!-- NOTIFIKASI -->
-            @if(session('success'))
-                <div class="alert alert-success" role="alert">
-                    <i class="bi bi-check-circle-fill"></i>
-                    <span>{{ session('success') }}</span>
-                </div>
-            @endif
+                            <td>
+                                {{ $item->email }}
+                            </td>
 
-            @if(session('error'))
-                <div class="alert alert-danger" role="alert">
-                    <i class="bi bi-exclamation-circle-fill"></i>
-                    <span>{{ session('error') }}</span>
-                </div>
-            @endif
+                            {{-- STATUS AKUN --}}
+                            <td>
+                                @if($item->is_master)
+                                    <span class="staff-master-status">
+                                        <i class="bi bi-shield-fill-check"></i>
+                                        Petugas Master
+                                    </span>
+                                @else
+                                    <span class="staff-status">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        Petugas
+                                    </span>
+                                @endif
+                            </td>
 
-            @if($errors->any())
-                <div class="alert alert-danger" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                    <div>
-                        <strong>Periksa kembali data yang dimasukkan:</strong>
-                        <ul>
-                            @foreach($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                </div>
-            @endif
+                            {{-- AKSI --}}
+                            <td>
+                                <div class="staff-row-actions">
 
-            <!-- STATISTIK -->
-            <section class="stats">
+                                    {{-- EDIT --}}
+                                    <button
+                                        type="button"
+                                        class="staff-icon-btn staff-edit-btn"
+                                        title="Edit petugas"
+                                        aria-label="Edit petugas {{ $item->name }}"
+                                        onclick="openEditModal(
+                                            {{ $item->id }},
+                                            {{ Js::from($item->name) }},
+                                            {{ Js::from($item->email) }},
+                                            {{ Js::from($item->phone ?? '') }}
+                                        )"
+                                    >
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
 
-                <div class="stat-card">
-                    <div class="stat-top">
-                        <div class="stat-icon">
-                            <i class="bi bi-people"></i>
-                        </div>
-                    </div>
-
-                    <h3>{{ number_format($totalPetugas, 0, ',', '.') }}</h3>
-                    <p>Total Petugas Terdaftar</p>
-                </div>
-
-                <div class="stat-card">
-                    <div class="stat-top">
-                        <div class="stat-icon">
-                            <i class="bi bi-person-check"></i>
-                        </div>
-                    </div>
-
-                    <h3>{{ $petugas->total() }}</h3>
-                    <p>Data Petugas pada Hasil Pencarian</p>
-                </div>
-
-            </section>
-
-            <!-- DAFTAR PETUGAS -->
-            <section class="panel">
-
-                <div class="panel-heading">
-
-                    <h3>Daftar Petugas</h3>
-
-                    <div class="actions">
-
-                        <form action="{{ route('admin.petugas.index') }}"
-                              method="GET"
-                              style="display:flex;gap:10px;flex:1;min-width:0;">
-
-                            <input
-                                id="search"
-                                class="search"
-                                type="search"
-                                name="search"
-                                value="{{ request('search') }}"
-                                placeholder="Cari nama, email, atau telepon..."
-                                aria-label="Cari petugas"
-                            >
-
-                            <button type="submit" class="btn-light">
-                                <i class="bi bi-search"></i>
-                                Cari
-                            </button>
-
-                            @if(request('search'))
-                                <a href="{{ route('admin.petugas.index') }}"
-                                   class="btn-light"
-                                   style="display:flex;align-items:center;justify-content:center;white-space:nowrap;">
-                                    Reset
-                                </a>
-                            @endif
-
-                        </form>
-
-                        <button type="button" class="btn-primary"
-                                onclick="openAddModal()">
-                            <i class="bi bi-plus-lg"></i>
-                            Tambah Petugas
-                        </button>
-
-                    </div>
-
-                </div>
-
-                <div class="table-wrapper">
-
-                    <table>
-
-                        <thead>
-                            <tr>
-                                <th>NO</th>
-                                <th>NAMA PETUGAS</th>
-                                <th>NO. TELEPON</th>
-                                <th>EMAIL</th>
-                                <th>STATUS AKUN</th>
-                                <th>AKSI</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            @forelse($petugas as $index => $item)
-
-                                <tr>
-
-                                    <td>
-                                        {{ $petugas->firstItem() + $index }}
-                                    </td>
-
-                                    <td>
-                                        <div class="person">
-
-                                            <div class="person-icon">
-                                                {{ strtoupper(substr($item->name, 0, 1)) }}
-                                            </div>
-
-                                            <div>
-                                                <strong>{{ $item->name }}</strong>
-                                                <small>Petugas KosHaven</small>
-                                            </div>
-
-                                        </div>
-                                    </td>
-
-                                    <td>{{ $item->phone ?: '-' }}</td>
-
-                                    <td>{{ $item->email }}</td>
-
-                                    <td>
-                                        <span class="status terdaftar">
-                                            <i class="bi bi-check-circle"></i>
-                                            Akun Terdaftar
-                                        </span>
-                                    </td>
-
-                                    <td>
-
-                                        <button
-                                            type="button"
-                                            class="edit"
-                                            onclick="openEditModal(
-                                                {{ $item->id }},
-                                                {{ Js::from($item->name) }},
-                                                {{ Js::from($item->email) }},
-                                                {{ Js::from($item->phone ?? '') }}
-                                            )"
-                                            title="Edit petugas"
-                                            aria-label="Edit petugas {{ $item->name }}">
-                                            <i class="bi bi-pencil"></i>
-                                        </button>
+                                    {{-- HAPUS --}}
+                                    @if(!$item->is_master)
 
                                         <form
                                             action="{{ route('admin.petugas.destroy', $item->id) }}"
                                             method="POST"
-                                            style="display:inline;"
-                                            onsubmit="return confirm('Yakin ingin menghapus akun petugas {{ addslashes($item->name) }}?')">
-
+                                            onsubmit="return confirmDelete({{ Js::from($item->name) }})"
+                                        >
                                             @csrf
                                             @method('DELETE')
 
                                             <button
                                                 type="submit"
-                                                class="delete"
+                                                class="staff-icon-btn staff-delete-btn"
                                                 title="Hapus petugas"
-                                                aria-label="Hapus petugas">
-                                                <i class="bi bi-trash"></i>
+                                                aria-label="Hapus petugas {{ $item->name }}"
+                                            >
+                                                <i class="bi bi-trash3"></i>
                                             </button>
-
                                         </form>
 
-                                    </td>
+                                    @else
 
-                                </tr>
+                                        <span
+                                            class="staff-protected-label"
+                                            title="Akun Petugas Master tidak dapat dihapus"
+                                        >
+                                            <i class="bi bi-lock-fill"></i>
+                                            Dilindungi
+                                        </span>
 
-                            @empty
+                                    @endif
 
-                                <tr>
-                                    <td colspan="6" class="empty">
-                                        <i class="bi bi-people"
-                                           style="font-size:25px;display:block;margin-bottom:8px;"></i>
+                                </div>
+                            </td>
 
-                                        @if(request('search'))
-                                            Data petugas dengan kata kunci
-                                            "{{ request('search') }}"
-                                            tidak ditemukan.
-                                        @else
-                                            Belum ada data petugas yang terdaftar.
-                                        @endif
-                                    </td>
-                                </tr>
+                        </tr>
 
-                            @endforelse
+                    @empty
+                        <tr>
+                            <td colspan="6" class="staff-empty">
+                                <i class="bi bi-people"></i>
 
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-                <!-- PAGINATION -->
-                @if($petugas->hasPages() || $petugas->total() > 0)
-
-                    <div class="pagination-wrapper">
-
-                        <div class="pagination-info">
-                            Menampilkan
-                            {{ $petugas->firstItem() ?? 0 }}
-                            sampai
-                            {{ $petugas->lastItem() ?? 0 }}
-                            dari
-                            {{ $petugas->total() }}
-                            petugas
-                        </div>
-
-                        <div class="pagination">
-
-                            @if($petugas->onFirstPage())
-                                <span class="disabled">
-                                    <i class="bi bi-chevron-left"></i>
-                                </span>
-                            @else
-                                <a href="{{ $petugas->previousPageUrl() }}"
-                                   aria-label="Halaman sebelumnya">
-                                    <i class="bi bi-chevron-left"></i>
-                                </a>
-                            @endif
-
-                            @foreach($petugas->getUrlRange(1, $petugas->lastPage()) as $page => $url)
-
-                                @if($page == $petugas->currentPage())
-                                    <span class="current">{{ $page }}</span>
+                                @if($search !== '')
+                                    Data petugas dengan kata kunci
+                                    <strong>{{ $search }}</strong>
+                                    tidak ditemukan.
                                 @else
-                                    <a href="{{ $url }}">{{ $page }}</a>
+                                    Belum ada data petugas yang terdaftar.
                                 @endif
+                            </td>
+                        </tr>
+                    @endforelse
 
-                            @endforeach
-
-                            @if($petugas->hasMorePages())
-                                <a href="{{ $petugas->nextPageUrl() }}"
-                                   aria-label="Halaman berikutnya">
-                                    <i class="bi bi-chevron-right"></i>
-                                </a>
-                            @else
-                                <span class="disabled">
-                                    <i class="bi bi-chevron-right"></i>
-                                </span>
-                            @endif
-
-                        </div>
-
-                    </div>
-
-                @endif
-
-            </section>
-
-            <div class="footer">
-                © {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
-            </div>
-
+                </tbody>
+            </table>
         </div>
 
-    </main>
+        {{-- PAGINATION --}}
+        @if($petugas->total() > 0)
+            <div class="staff-pagination">
 
-    <!-- MODAL TAMBAH / EDIT -->
-    <div class="modal-bg" id="modalBg"
-         role="dialog"
-         aria-modal="true"
-         aria-labelledby="modalTitle">
+                <div class="staff-pagination-info">
+                    Menampilkan
+                    {{ $petugas->firstItem() ?? 0 }}
+                    sampai
+                    {{ $petugas->lastItem() ?? 0 }}
+                    dari
+                    {{ $petugas->total() }}
+                    petugas
+                </div>
 
-        <div class="modal">
+                {{ $petugas->onEachSide(1)->links() }}
 
-            <div class="modal-head">
+            </div>
+        @endif
 
-                <h3 id="modalTitle">Tambah Petugas</h3>
+    </section>
 
-                <button type="button" class="close"
-                        onclick="closeModal()"
-                        aria-label="Tutup modal">
-                    &times;
+    <div class="staff-footer">
+        © {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
+    </div>
+
+</div>
+
+{{-- MODAL TAMBAH DAN EDIT --}}
+<div
+    class="staff-modal-bg"
+    id="staffModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="staffModalTitle"
+>
+    <div class="staff-modal">
+
+        <div class="staff-modal-head">
+            <h3 id="staffModalTitle">Tambah Petugas</h3>
+
+            <button
+                type="button"
+                class="staff-modal-close"
+                onclick="closeStaffModal()"
+                aria-label="Tutup modal"
+            >
+                &times;
+            </button>
+        </div>
+
+        <form
+            id="staffForm"
+            action="{{ route('admin.petugas.store') }}"
+            method="POST"
+        >
+            @csrf
+
+            <input
+                type="hidden"
+                name="_method"
+                id="staffMethod"
+                value="POST"
+            >
+
+            <input
+                type="hidden"
+                name="petugas_id"
+                id="staffId"
+                value="{{ old('petugas_id') }}"
+            >
+
+            {{-- NAMA --}}
+            <div class="staff-field">
+                <label for="staffName">
+                    Nama Lengkap <span class="required">*</span>
+                </label>
+
+                <input
+                    type="text"
+                    id="staffName"
+                    name="name"
+                    class="staff-input @error('name') is-invalid @enderror"
+                    value="{{ old('name') }}"
+                    placeholder="Masukkan nama lengkap petugas"
+                    minlength="3"
+                    maxlength="255"
+                    autocomplete="name"
+                    required
+                >
+
+                @error('name')
+                    <span class="staff-field-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            {{-- EMAIL --}}
+            <div class="staff-field">
+                <label for="staffEmail">
+                    Email <span class="required">*</span>
+                </label>
+
+                <input
+                    type="email"
+                    id="staffEmail"
+                    name="email"
+                    class="staff-input @error('email') is-invalid @enderror"
+                    value="{{ old('email') }}"
+                    placeholder="nama@email.com"
+                    maxlength="255"
+                    autocomplete="email"
+                    required
+                >
+
+                @error('email')
+                    <span class="staff-field-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            {{-- TELEPON --}}
+            <div class="staff-field">
+                <label for="staffPhone">
+                    Nomor Telepon <span class="required">*</span>
+                </label>
+
+                <input
+                    type="tel"
+                    id="staffPhone"
+                    name="phone"
+                    class="staff-input @error('phone') is-invalid @enderror"
+                    value="{{ old('phone') }}"
+                    placeholder="08xxxxxxxxxx"
+                    maxlength="20"
+                    inputmode="tel"
+                    autocomplete="tel"
+                    required
+                >
+
+                @error('phone')
+                    <span class="staff-field-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            {{-- PASSWORD --}}
+            <div class="staff-field">
+                <label for="staffPassword">
+                    Password <span id="passwordRequired" class="required">*</span>
+                </label>
+
+                <input
+                    type="password"
+                    id="staffPassword"
+                    name="password"
+                    class="staff-input @error('password') is-invalid @enderror"
+                    placeholder="Minimal 8 karakter"
+                    minlength="8"
+                    maxlength="72"
+                    autocomplete="new-password"
+                >
+
+                <small id="passwordHelp">
+                    Password wajib diisi untuk akun petugas baru.
+                </small>
+
+                @error('password')
+                    <span class="staff-field-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            {{-- KONFIRMASI PASSWORD --}}
+            <div class="staff-field">
+                <label for="staffPasswordConfirmation">
+                    Konfirmasi Password
+                    <span id="confirmationRequired" class="required">*</span>
+                </label>
+
+                <input
+                    type="password"
+                    id="staffPasswordConfirmation"
+                    name="password_confirmation"
+                    class="staff-input"
+                    placeholder="Ulangi password"
+                    minlength="8"
+                    maxlength="72"
+                    autocomplete="new-password"
+                >
+            </div>
+
+            <div class="staff-modal-buttons">
+
+                <button
+                    type="button"
+                    class="staff-btn staff-btn-light"
+                    onclick="closeStaffModal()"
+                >
+                    Batal
+                </button>
+
+                <button
+                    type="submit"
+                    class="staff-btn staff-btn-primary"
+                    id="staffSubmitButton"
+                >
+                    <i class="bi bi-check-lg"></i>
+                    Simpan Petugas
                 </button>
 
             </div>
 
-            <form id="staffForm"
-                  action="{{ route('admin.petugas.store') }}"
-                  method="POST">
-
-                @csrf
-
-                <input type="hidden" name="_method" id="formMethod" value="POST">
-                <input type="hidden" name="petugas_id" id="petugasId" value="{{ old('petugas_id') }}">
-
-                <div class="field">
-
-                    <label for="name">Nama Lengkap *</label>
-
-                    <input
-                        id="name"
-                        name="name"
-                        type="text"
-                        required
-                        minlength="3"
-                        maxlength="255"
-                        autocomplete="name"
-                        placeholder="Masukkan nama petugas"
-                        value="{{ old('name') }}"
-                    >
-
-                    @error('name')
-                        <span class="field-error">{{ $message }}</span>
-                    @enderror
-
-                </div>
-
-                <div class="field">
-
-                    <label for="email">Email *</label>
-
-                    <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        required
-                        maxlength="255"
-                        autocomplete="email"
-                        placeholder="nama@email.com"
-                        value="{{ old('email') }}"
-                    >
-
-                    @error('email')
-                        <span class="field-error">{{ $message }}</span>
-                    @enderror
-
-                </div>
-
-                <div class="field">
-
-                    <label for="phone">Nomor Telepon *</label>
-
-                    <input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        required
-                        maxlength="20"
-                        inputmode="tel"
-                        autocomplete="tel"
-                        placeholder="08xxxxxxxxxx"
-                        value="{{ old('phone') }}"
-                    >
-
-                    @error('phone')
-                        <span class="field-error">{{ $message }}</span>
-                    @enderror
-
-                </div>
-
-                <div class="field">
-
-                    <label for="password">
-                        Password
-                        <span id="passwordRequired">*</span>
-                    </label>
-
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        minlength="8"
-                        maxlength="72"
-                        autocomplete="new-password"
-                        placeholder="Minimal 8 karakter"
-                    >
-
-                    <small id="passwordHint">
-                        Password wajib diisi untuk akun petugas baru.
-                    </small>
-
-                    @error('password')
-                        <span class="field-error">{{ $message }}</span>
-                    @enderror
-
-                </div>
-
-                <div class="field">
-
-                    <label for="password_confirmation">
-                        Konfirmasi Password
-                        <span id="confirmationRequired">*</span>
-                    </label>
-
-                    <input
-                        id="password_confirmation"
-                        name="password_confirmation"
-                        type="password"
-                        minlength="8"
-                        maxlength="72"
-                        autocomplete="new-password"
-                        placeholder="Ulangi password"
-                    >
-
-                </div>
-
-                <div class="modal-buttons">
-
-                    <button type="button" class="btn-light"
-                            onclick="closeModal()">
-                        Batal
-                    </button>
-
-                    <button type="submit" class="btn-primary"
-                            id="submitButton">
-                        <i class="bi bi-check-lg"></i>
-                        Simpan Petugas
-                    </button>
-
-                </div>
-
-            </form>
-
-        </div>
-
+        </form>
     </div>
+</div>
+@endsection
 
-    <script>
-        // ==========================================
-        // SIDEBAR
-        // ==========================================
+@push('scripts')
+<script>
+    // ==========================================
+    // KONFIGURASI
+    // ==========================================
 
-        const sidebar = document.getElementById('sidebar');
-        const sidebarOverlay = document.getElementById('sidebarOverlay');
-        const menuToggle = document.getElementById('menuToggle');
-        const menuToggleIcon = document.getElementById('menuToggleIcon');
+    const staffModal = document.getElementById('staffModal');
+    const staffForm = document.getElementById('staffForm');
 
-        function openSidebar() {
-            if (window.innerWidth > 850) return;
+    const staffMethod = document.getElementById('staffMethod');
+    const staffId = document.getElementById('staffId');
 
-            sidebar.classList.add('show');
-            sidebarOverlay.classList.add('show');
-            document.body.classList.add('sidebar-open');
+    const staffName = document.getElementById('staffName');
+    const staffEmail = document.getElementById('staffEmail');
+    const staffPhone = document.getElementById('staffPhone');
 
-            menuToggle.setAttribute('aria-expanded', 'true');
-            menuToggle.setAttribute('aria-label', 'Tutup menu navigasi');
-            menuToggleIcon.className = 'bi bi-x-lg';
+    const staffPassword = document.getElementById('staffPassword');
+    const staffPasswordConfirmation =
+        document.getElementById('staffPasswordConfirmation');
+
+    const staffModalTitle = document.getElementById('staffModalTitle');
+    const staffSubmitButton =
+        document.getElementById('staffSubmitButton');
+
+    const passwordHelp = document.getElementById('passwordHelp');
+    const passwordRequired =
+        document.getElementById('passwordRequired');
+
+    const confirmationRequired =
+        document.getElementById('confirmationRequired');
+
+    const staffStoreUrl = @json(route('admin.petugas.store'));
+    const staffUpdateBaseUrl = @json(url('/admin/petugas'));
+
+    // ==========================================
+    // MODAL
+    // ==========================================
+
+    function showStaffModal() {
+        staffModal.classList.add('show');
+        document.body.style.overflow = 'hidden';
+
+        setTimeout(() => {
+            staffName.focus();
+        }, 100);
+    }
+
+    function closeStaffModal() {
+        staffModal.classList.remove('show');
+        document.body.style.overflow = '';
+    }
+
+    function resetStaffForm() {
+        staffForm.reset();
+
+        staffForm.action = staffStoreUrl;
+        staffMethod.value = 'POST';
+        staffId.value = '';
+
+        staffName.value = '';
+        staffEmail.value = '';
+        staffPhone.value = '';
+
+        staffPassword.value = '';
+        staffPasswordConfirmation.value = '';
+
+        staffPassword.required = true;
+        staffPasswordConfirmation.required = true;
+
+        staffPasswordConfirmation.setCustomValidity('');
+
+        passwordRequired.style.display = 'inline';
+        confirmationRequired.style.display = 'inline';
+
+        passwordHelp.textContent =
+            'Password wajib diisi untuk akun petugas baru.';
+
+        staffSubmitButton.disabled = false;
+        staffSubmitButton.innerHTML =
+            '<i class="bi bi-check-lg"></i> Simpan Petugas';
+    }
+
+    // ==========================================
+    // TAMBAH PETUGAS
+    // ==========================================
+
+    function openAddModal() {
+        resetStaffForm();
+
+        staffModalTitle.textContent = 'Tambah Petugas';
+
+        showStaffModal();
+    }
+
+    // ==========================================
+    // EDIT PETUGAS
+    // ==========================================
+
+    function openEditModal(id, name, email, phone) {
+        resetStaffForm();
+
+        staffForm.action =
+            staffUpdateBaseUrl + '/' + encodeURIComponent(id);
+
+        staffMethod.value = 'PUT';
+        staffId.value = id;
+
+        staffName.value = name;
+        staffEmail.value = email;
+        staffPhone.value = phone;
+
+        staffPassword.required = false;
+        staffPasswordConfirmation.required = false;
+
+        passwordRequired.style.display = 'none';
+        confirmationRequired.style.display = 'none';
+
+        passwordHelp.textContent =
+            'Kosongkan password jika tidak ingin mengubah password lama.';
+
+        staffModalTitle.textContent = 'Edit Data Petugas';
+
+        staffSubmitButton.innerHTML =
+            '<i class="bi bi-check-lg"></i> Simpan Perubahan';
+
+        showStaffModal();
+    }
+
+    // ==========================================
+    // KONFIRMASI HAPUS
+    // ==========================================
+
+    function confirmDelete(name) {
+        return confirm(
+            'Apakah kamu yakin ingin menghapus akun petugas "' +
+            name +
+            '"? Tindakan ini tidak dapat dibatalkan.'
+        );
+    }
+
+    // ==========================================
+    // KLIK AREA LUAR MODAL
+    // ==========================================
+
+    staffModal.addEventListener('click', function(event) {
+        if (event.target === staffModal) {
+            closeStaffModal();
+        }
+    });
+
+    // ==========================================
+    // TOMBOL ESCAPE
+    // ==========================================
+
+    document.addEventListener('keydown', function(event) {
+        if (
+            event.key === 'Escape' &&
+            staffModal.classList.contains('show')
+        ) {
+            closeStaffModal();
+        }
+    });
+
+    // ==========================================
+    // VALIDASI KONFIRMASI PASSWORD
+    // ==========================================
+
+    function checkPasswordConfirmation() {
+        if (
+            staffPasswordConfirmation.value !== '' &&
+            staffPassword.value !== staffPasswordConfirmation.value
+        ) {
+            staffPasswordConfirmation.setCustomValidity(
+                'Konfirmasi password tidak sama.'
+            );
+        } else {
+            staffPasswordConfirmation.setCustomValidity('');
+        }
+    }
+
+    staffPassword.addEventListener('input', checkPasswordConfirmation);
+
+    staffPasswordConfirmation.addEventListener(
+        'input',
+        checkPasswordConfirmation
+    );
+
+    staffForm.addEventListener('submit', function(event) {
+        checkPasswordConfirmation();
+
+        if (!staffForm.checkValidity()) {
+            event.preventDefault();
+            staffForm.reportValidity();
+            return;
         }
 
-        function closeSidebar() {
-            sidebar.classList.remove('show');
-            sidebarOverlay.classList.remove('show');
-            document.body.classList.remove('sidebar-open');
+        staffSubmitButton.disabled = true;
 
-            menuToggle.setAttribute('aria-expanded', 'false');
-            menuToggle.setAttribute('aria-label', 'Buka menu navigasi');
-            menuToggleIcon.className = 'bi bi-list';
-        }
+        staffSubmitButton.innerHTML =
+            '<i class="bi bi-hourglass-split"></i> Menyimpan...';
+    });
 
-        function toggleSidebar() {
-            if (sidebar.classList.contains('show')) {
-                closeSidebar();
-            } else {
-                openSidebar();
-            }
-        }
+    // ==========================================
+    // BUKA KEMBALI MODAL JIKA VALIDASI GAGAL
+    // ==========================================
 
-        document.querySelectorAll('.sidebar .menu a').forEach(function(link) {
-            link.addEventListener('click', function() {
-                if (window.innerWidth <= 850) {
-                    closeSidebar();
-                }
-            });
-        });
+    @if($errors->any())
 
-        window.addEventListener('resize', function() {
-            if (window.innerWidth > 850) {
-                closeSidebar();
-            }
-        });
-
-        // ==========================================
-        // TANGGAL
-        // ==========================================
-
-        function displayDate() {
-            const today = new Date();
-
-            document.getElementById('currentDate').innerHTML =
-                '<i class="bi bi-calendar3"></i> ' +
-                today.toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric'
-                });
-        }
-
-        displayDate();
-
-        // ==========================================
-        // MODAL
-        // ==========================================
-
-        const modalBg = document.getElementById('modalBg');
-        const staffForm = document.getElementById('staffForm');
-
-        const formMethod = document.getElementById('formMethod');
-        const petugasId = document.getElementById('petugasId');
-        const modalTitle = document.getElementById('modalTitle');
-
-        const nameInput = document.getElementById('name');
-        const emailInput = document.getElementById('email');
-        const phoneInput = document.getElementById('phone');
-
-        const passwordInput = document.getElementById('password');
-        const confirmationInput = document.getElementById('password_confirmation');
-
-        const passwordHint = document.getElementById('passwordHint');
-        const passwordRequired = document.getElementById('passwordRequired');
-        const confirmationRequired = document.getElementById('confirmationRequired');
-
-        const submitButton = document.getElementById('submitButton');
-
-        const storeUrl = @json(route('admin.petugas.store'));
-        const updateBaseUrl = @json(url('/admin/petugas'));
-
-        function showModal() {
-            modalBg.style.display = 'flex';
-            document.body.classList.add('modal-open');
-            document.body.style.overflow = 'hidden';
-
-            setTimeout(function() {
-                nameInput.focus();
-            }, 80);
-        }
-
-        function openAddModal() {
-            staffForm.reset();
-
-            staffForm.action = storeUrl;
-            formMethod.value = 'POST';
-            petugasId.value = '';
-
-            modalTitle.textContent = 'Tambah Petugas';
-
-            submitButton.disabled = false;
-            submitButton.innerHTML =
-                '<i class="bi bi-check-lg"></i> Simpan Petugas';
-
-            passwordInput.required = true;
-            confirmationInput.required = true;
-
-            passwordRequired.style.display = 'inline';
-            confirmationRequired.style.display = 'inline';
-
-            passwordHint.textContent =
-                'Password wajib diisi untuk akun petugas baru.';
-
-            showModal();
-        }
-
-        function openEditModal(id, name, email, phone) {
-            staffForm.reset();
+        @if(old('_method') === 'PUT' && old('petugas_id'))
 
             staffForm.action =
-                updateBaseUrl + '/' + encodeURIComponent(id);
+                staffUpdateBaseUrl + '/' +
+                encodeURIComponent(@json(old('petugas_id')));
 
-            formMethod.value = 'PUT';
-            petugasId.value = id;
+            staffMethod.value = 'PUT';
+            staffId.value = @json(old('petugas_id'));
 
-            modalTitle.textContent = 'Edit Petugas';
+            staffModalTitle.textContent = 'Edit Data Petugas';
 
-            submitButton.disabled = false;
-            submitButton.innerHTML =
-                '<i class="bi bi-check-lg"></i> Simpan Perubahan';
-
-            nameInput.value = name;
-            emailInput.value = email;
-            phoneInput.value = phone;
-
-            passwordInput.required = false;
-            confirmationInput.required = false;
+            staffPassword.required = false;
+            staffPasswordConfirmation.required = false;
 
             passwordRequired.style.display = 'none';
             confirmationRequired.style.display = 'none';
 
-            passwordHint.textContent =
+            passwordHelp.textContent =
                 'Kosongkan password jika tidak ingin mengubah password lama.';
 
-            showModal();
-        }
+            staffSubmitButton.innerHTML =
+                '<i class="bi bi-check-lg"></i> Simpan Perubahan';
 
-        function closeModal() {
-            modalBg.style.display = 'none';
+        @else
 
-            staffForm.reset();
-            document.body.classList.remove('modal-open');
-            document.body.style.overflow = '';
-        }
+            staffForm.action = staffStoreUrl;
 
-        // Tutup modal dengan klik area luar.
-        modalBg.addEventListener('click', function(event) {
-            if (event.target === modalBg) {
-                closeModal();
-            }
-        });
+            staffMethod.value = 'POST';
+            staffId.value = '';
 
-        // Tutup modal dengan tombol Escape.
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                if (modalBg.style.display === 'flex') {
-                    closeModal();
-                }
+            staffModalTitle.textContent = 'Tambah Petugas';
 
-                closeSidebar();
-            }
-        });
+            staffPassword.required = true;
+            staffPasswordConfirmation.required = true;
 
-        // ==========================================
-        // VALIDASI KONFIRMASI PASSWORD
-        // ==========================================
+            passwordRequired.style.display = 'inline';
+            confirmationRequired.style.display = 'inline';
 
-        staffForm.addEventListener('submit', function(event) {
-            if (
-                passwordInput.value &&
-                confirmationInput.value !== passwordInput.value
-            ) {
-                event.preventDefault();
+            passwordHelp.textContent =
+                'Password wajib diisi untuk akun petugas baru.';
 
-                confirmationInput.setCustomValidity(
-                    'Konfirmasi password tidak sama.'
-                );
-
-                confirmationInput.reportValidity();
-                confirmationInput.focus();
-
-                return;
-            }
-
-            confirmationInput.setCustomValidity('');
-
-            // Cegah submit ganda.
-            submitButton.disabled = true;
-
-            submitButton.innerHTML =
-                '<i class="bi bi-hourglass-split"></i> Menyimpan...';
-        });
-
-        confirmationInput.addEventListener('input', function() {
-            confirmationInput.setCustomValidity('');
-        });
-
-        passwordInput.addEventListener('input', function() {
-            confirmationInput.setCustomValidity('');
-        });
-
-        // ==========================================
-        // BUKA KEMBALI MODAL JIKA VALIDASI GAGAL
-        // ==========================================
-
-        @if($errors->any())
-
-            @if(old('_method') === 'PUT' && old('petugas_id'))
-
-                staffForm.action =
-                    updateBaseUrl + '/' + encodeURIComponent(@json(old('petugas_id')));
-
-                formMethod.value = 'PUT';
-                petugasId.value = @json(old('petugas_id'));
-
-                modalTitle.textContent = 'Edit Petugas';
-
-                passwordInput.required = false;
-                confirmationInput.required = false;
-
-                passwordRequired.style.display = 'none';
-                confirmationRequired.style.display = 'none';
-
-                passwordHint.textContent =
-                    'Kosongkan password jika tidak ingin mengubah password lama.';
-
-                submitButton.innerHTML =
-                    '<i class="bi bi-check-lg"></i> Simpan Perubahan';
-
-            @else
-
-                staffForm.action = storeUrl;
-
-                formMethod.value = 'POST';
-                petugasId.value = '';
-
-                modalTitle.textContent = 'Tambah Petugas';
-
-                passwordInput.required = true;
-                confirmationInput.required = true;
-
-                passwordRequired.style.display = 'inline';
-                confirmationRequired.style.display = 'inline';
-
-                passwordHint.textContent =
-                    'Password wajib diisi untuk akun petugas baru.';
-
-            @endif
-
-            submitButton.disabled = false;
-
-            showModal();
+            staffSubmitButton.innerHTML =
+                '<i class="bi bi-check-lg"></i> Simpan Petugas';
 
         @endif
-    </script>
 
-</body>
-</html>
+        staffSubmitButton.disabled = false;
+
+        showStaffModal();
+
+    @endif
+</script>
+@endpush

@@ -17,8 +17,6 @@ class AdminDashboardController extends Controller
         // STATISTIK KAMAR
         // ==========================================
 
-        // Mengambil seluruh jumlah kamar berdasarkan status
-        // dalam satu query, bukan tiga query terpisah.
         $statistikKamar = DB::table('kamars')
             ->select('status')
             ->selectRaw('COUNT(*) as total')
@@ -47,6 +45,74 @@ class AdminDashboardController extends Controller
             ->count('b.id');
 
         // ==========================================
+        // DATA BOOKING
+        // ==========================================
+
+        $statistikBooking = DB::table('bookings')
+            ->select('status')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $totalBooking = (int) $statistikBooking->sum();
+
+        $totalBookingMenunggu = (int) (
+            $statistikBooking['menunggu'] ?? 0
+        );
+
+        $totalBookingDisetujui = (int) (
+            $statistikBooking['disetujui'] ?? 0
+        );
+
+        $totalBookingDitolak = (int) (
+            $statistikBooking['ditolak'] ?? 0
+        );
+
+        $totalBookingDibatalkan = (int) (
+            $statistikBooking['dibatalkan'] ?? 0
+        );
+
+        $totalBookingSelesai = (int) (
+            $statistikBooking['selesai'] ?? 0
+        );
+
+        // Lima booking terbaru dari seluruh status.
+        $bookingTerbaru = DB::table('bookings as b')
+            ->join('users as u', 'u.id', '=', 'b.user_id')
+            ->join('kamars as k', 'k.id', '=', 'b.kamar_id')
+            ->select(
+                'b.id',
+                'u.name as nama_penghuni',
+                'k.nomor_kamar',
+                'b.tanggal_booking',
+                'b.tanggal_masuk',
+                'b.status',
+                'b.nominal_dp',
+                'b.created_at'
+            )
+            ->orderByDesc('b.created_at')
+            ->limit(5)
+            ->get();
+
+        // Lima pengajuan booking yang masih menunggu.
+        $bookingMenungguTerbaru = DB::table('bookings as b')
+            ->join('users as u', 'u.id', '=', 'b.user_id')
+            ->join('kamars as k', 'k.id', '=', 'b.kamar_id')
+            ->where('b.status', 'menunggu')
+            ->select(
+                'b.id',
+                'u.name as nama_penghuni',
+                'k.nomor_kamar',
+                'b.tanggal_booking',
+                'b.tanggal_masuk',
+                'b.nominal_dp',
+                'b.created_at'
+            )
+            ->orderByDesc('b.created_at')
+            ->limit(5)
+            ->get();
+
+        // ==========================================
         // DATA TAGIHAN
         // ==========================================
 
@@ -54,16 +120,82 @@ class AdminDashboardController extends Controller
 
         $totalTagihan = $dataTagihan->count();
 
+        // Tagihan lunas dan dibatalkan tidak dihitung
+        // sebagai tagihan yang masih harus diselesaikan.
         $totalTagihanBelumLunas = $dataTagihan
-            ->where('status_tampilan', '!=', 'lunas')
+            ->whereNotIn('status_tampilan', [
+                'lunas',
+                'dibatalkan',
+            ])
             ->count();
+
+        $totalTagihanTerlambat = $dataTagihan
+            ->where('status_tampilan', 'terlambat')
+            ->count();
+
+        $totalTagihanMenungguVerifikasi = $dataTagihan
+            ->where('status_tampilan', 'menunggu_verifikasi')
+            ->count();
+
+        $totalTagihanDibayarSebagian = $dataTagihan
+            ->where('status_tampilan', 'dibayar_sebagian')
+            ->count();
+
+        $totalTagihanLunas = $dataTagihan
+            ->where('status_tampilan', 'lunas')
+            ->count();
+
+        // Simpan status hasil perhitungan berdasarkan ID tagihan.
+        $statusTagihan = $dataTagihan->keyBy('id');
+
+        // Lima tagihan terbaru.
+        $tagihanTerbaru = DB::table('tagihans as t')
+            ->join('bookings as b', 'b.id', '=', 't.booking_id')
+            ->join('users as u', 'u.id', '=', 'b.user_id')
+            ->join('kamars as k', 'k.id', '=', 'b.kamar_id')
+            ->select(
+                't.id',
+                't.nomor_invoice',
+                't.booking_id',
+                't.periode',
+                't.jumlah',
+                't.denda',
+                't.status',
+                't.tanggal_terbit',
+                't.tanggal_jatuh_tempo',
+                'u.name as nama_penghuni',
+                'k.nomor_kamar'
+            )
+            ->orderByDesc('t.created_at')
+            ->limit(5)
+            ->get()
+            ->map(function ($tagihan) use ($statusTagihan) {
+                $data = $statusTagihan->get($tagihan->id);
+
+                $tagihan->status_tampilan = $data
+                    ? $data->status_tampilan
+                    : $tagihan->status;
+
+                $tagihan->total_kewajiban =
+                    (int) $tagihan->jumlah + (int) $tagihan->denda;
+
+                $tagihan->total_terbayar = $data
+                    ? (int) $data->total_terbayar
+                    : 0;
+
+                $tagihan->sisa_tagihan = max(
+                    0,
+                    $tagihan->total_kewajiban
+                        - $tagihan->total_terbayar
+                );
+
+                return $tagihan;
+            });
 
         // ==========================================
         // STATISTIK PEMBAYARAN
         // ==========================================
 
-        // Jumlah pembayaran disetujui dan total pendapatan
-        // dihitung sekaligus dalam satu query.
         $statistikPembayaran = DB::table('pembayarans')
             ->where('status', 'disetujui')
             ->selectRaw('COUNT(*) as total_pembayaran')
@@ -78,20 +210,25 @@ class AdminDashboardController extends Controller
             $statistikPembayaran->total_pendapatan ?? 0
         );
 
+        $totalPembayaranMenunggu = DB::table('pembayarans')
+            ->where('status', 'menunggu_verifikasi')
+            ->count();
+
         // ==========================================
         // PEMBAYARAN TERBARU
         // ==========================================
 
         $pembayaranTerbaru = DB::table('pembayarans as p')
             ->join('users as u', 'u.id', '=', 'p.user_id')
-            ->join('tagihans as t', 't.id', '=', 'p.tagihan_id')
-            ->join('bookings as b', 'b.id', '=', 't.booking_id')
-            ->join('kamars as k', 'k.id', '=', 'b.kamar_id')
+            ->leftJoin('tagihans as t', 't.id', '=', 'p.tagihan_id')
+            ->leftJoin('bookings as b', 'b.id', '=', 'p.booking_id')
+            ->leftJoin('kamars as k', 'k.id', '=', 'b.kamar_id')
             ->select(
                 'p.id',
                 'u.name as nama_penghuni',
                 'k.nomor_kamar',
                 't.periode',
+                'p.jenis_pembayaran',
                 'p.jumlah_bayar',
                 'p.tanggal_pembayaran',
                 'p.status'
@@ -122,7 +259,8 @@ class AdminDashboardController extends Controller
                 return [
                     'jenis' => 'booking',
                     'nama' => $item->nama_pengguna,
-                    'keterangan' => 'mengajukan booking kamar ' . $item->nomor_kamar,
+                    'keterangan' => 'mengajukan booking kamar '
+                        . $item->nomor_kamar,
                     'status' => $item->status,
                     'created_at' => $item->created_at,
                 ];
@@ -144,8 +282,13 @@ class AdminDashboardController extends Controller
                 return [
                     'jenis' => 'pembayaran',
                     'nama' => $item->nama_pengguna,
-                    'keterangan' => 'mengirim pembayaran sebesar Rp' .
-                        number_format($item->jumlah_bayar, 0, ',', '.'),
+                    'keterangan' => 'mengirim pembayaran sebesar Rp'
+                        . number_format(
+                            $item->jumlah_bayar,
+                            0,
+                            ',',
+                            '.'
+                        ),
                     'status' => $item->status,
                     'created_at' => $item->created_at,
                 ];
@@ -163,8 +306,6 @@ class AdminDashboardController extends Controller
         // DATA GRAFIK
         // ==========================================
 
-        // Data pembayaran bulanan diambil sekaligus.
-        // Tidak lagi menjalankan query berulang untuk setiap bulan.
         $chart6Bulan = $this->buatDataGrafik(6, $dataTagihan);
         $chart12Bulan = $this->buatDataGrafik(12, $dataTagihan);
 
@@ -177,11 +318,25 @@ class AdminDashboardController extends Controller
             'totalPenghuni',
             'totalTagihan',
             'totalTagihanBelumLunas',
+            'totalTagihanTerlambat',
+            'totalTagihanMenungguVerifikasi',
+            'totalTagihanDibayarSebagian',
+            'totalTagihanLunas',
             'totalPembayaranDiterima',
+            'totalPembayaranMenunggu',
+            'totalBooking',
+            'totalBookingMenunggu',
+            'totalBookingDisetujui',
+            'totalBookingDitolak',
+            'totalBookingDibatalkan',
+            'totalBookingSelesai',
             'kamarTerisi',
             'kamarTersedia',
             'kamarMaintenance',
             'totalPendapatan',
+            'bookingTerbaru',
+            'bookingMenungguTerbaru',
+            'tagihanTerbaru',
             'pembayaranTerbaru',
             'aktivitasTerbaru',
             'chart6Bulan',
@@ -199,12 +354,14 @@ class AdminDashboardController extends Controller
             ->select('tagihan_id')
             ->selectRaw('SUM(jumlah_bayar) as total_terbayar')
             ->where('status', 'disetujui')
+            ->whereNotNull('tagihan_id')
             ->groupBy('tagihan_id');
 
         $pembayaranMenunggu = DB::table('pembayarans')
             ->select('tagihan_id')
             ->selectRaw('COUNT(*) as jumlah_menunggu')
             ->where('status', 'menunggu_verifikasi')
+            ->whereNotNull('tagihan_id')
             ->groupBy('tagihan_id');
 
         return DB::table('tagihans as t')
@@ -216,6 +373,8 @@ class AdminDashboardController extends Controller
             })
             ->select(
                 't.id',
+                't.booking_id',
+                't.periode',
                 't.jumlah',
                 't.denda',
                 't.status',
@@ -236,24 +395,28 @@ class AdminDashboardController extends Controller
 
     /**
      * Menentukan status tagihan berdasarkan pembayaran sebenarnya.
-     *
-     * Urutan:
-     * 1. Lunas
-     * 2. Menunggu verifikasi
-     * 3. Terlambat
-     * 4. Dibayar sebagian
-     * 5. Belum dibayar
      */
     private function tentukanStatusTagihan(object $tagihan): string
     {
-        $totalKewajiban = (int) $tagihan->jumlah + (int) $tagihan->denda;
+        // Tagihan yang dibatalkan tidak boleh dianggap sebagai
+        // tagihan aktif atau tagihan belum lunas.
+        if ($tagihan->status === 'dibatalkan') {
+            return 'dibatalkan';
+        }
+
+        $totalKewajiban = (int) $tagihan->jumlah
+            + (int) $tagihan->denda;
+
         $totalTerbayar = (int) $tagihan->total_terbayar;
 
-        $sisaTagihan = max(0, $totalKewajiban - $totalTerbayar);
+        $sisaTagihan = max(
+            0,
+            $totalKewajiban - $totalTerbayar
+        );
 
         if (
-            $totalKewajiban > 0 &&
-            $totalTerbayar >= $totalKewajiban
+            $totalKewajiban > 0
+            && $totalTerbayar >= $totalKewajiban
         ) {
             return 'lunas';
         }
@@ -263,9 +426,9 @@ class AdminDashboardController extends Controller
         }
 
         if (
-            $sisaTagihan > 0 &&
-            !empty($tagihan->tanggal_jatuh_tempo) &&
-            Carbon::parse($tagihan->tanggal_jatuh_tempo)
+            $sisaTagihan > 0
+            && !empty($tagihan->tanggal_jatuh_tempo)
+            && Carbon::parse($tagihan->tanggal_jatuh_tempo)
                 ->startOfDay()
                 ->lt(Carbon::today())
         ) {
@@ -296,7 +459,6 @@ class AdminDashboardController extends Controller
 
         $tanggalAkhir = Carbon::now()->endOfMonth();
 
-        // Siapkan label bulan dan nilai awal grafik.
         $bulanGrafik = [];
 
         for ($i = 0; $i < $jumlahBulan; $i++) {
@@ -309,9 +471,9 @@ class AdminDashboardController extends Controller
 
             $bulanGrafik[$key] = $i;
         }
-        
+
         // Satu query untuk seluruh pembayaran pada rentang grafik.
-        // Mendukung MySQL (lokal) dan PostgreSQL (Supabase/Vercel).
+        // Mendukung MySQL dan PostgreSQL.
         $driver = DB::connection()->getDriverName();
 
         $tahunExpression = $driver === 'pgsql'
@@ -335,21 +497,43 @@ class AdminDashboardController extends Controller
             ->groupByRaw("$tahunExpression, $bulanExpression")
             ->get();
 
+        // Memasukkan hasil query pembayaran ke grafik.
+        foreach ($dataPembayaranBulanan as $item) {
+            $key = sprintf(
+                '%04d-%02d',
+                (int) $item->tahun,
+                (int) $item->bulan
+            );
 
-        // Hitung tagihan belum lunas di memori, tanpa query tambahan.
+            if (isset($bulanGrafik[$key])) {
+                $index = $bulanGrafik[$key];
+
+                $pembayaranLunas[$index] = (int) $item->total;
+            }
+        }
+
+        // Hitung tagihan yang belum lunas berdasarkan tanggal terbit.
         foreach ($dataTagihan as $tagihan) {
             if (
-                empty($tagihan->tanggal_terbit) ||
-                $tagihan->status_tampilan === 'lunas'
+                empty($tagihan->tanggal_terbit)
+                || in_array(
+                    $tagihan->status_tampilan,
+                    ['lunas', 'dibatalkan'],
+                    true
+                )
             ) {
                 continue;
             }
 
-            $tanggalTerbit = Carbon::parse($tagihan->tanggal_terbit);
+            $tanggalTerbit = Carbon::parse(
+                $tagihan->tanggal_terbit
+            );
+
             $key = $tanggalTerbit->format('Y-m');
 
             if (isset($bulanGrafik[$key])) {
                 $index = $bulanGrafik[$key];
+
                 $tagihanBelumLunas[$index]++;
             }
         }

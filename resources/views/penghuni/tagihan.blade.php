@@ -1,36 +1,29 @@
+@extends('layouts.penghuni')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Tagihan Bulanan - KosHaven</title>
+@section('page-title', 'Tagihan Bulanan')
+@section('page-subtitle', 'Pantau tagihan dan lanjutkan pembayaran')
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@push('styles')
+<style>
 
-    <style>
         :root {
-            --primary: #C6A477;
-            --primary-light: #E0C49B;
-            --primary-soft: rgba(198,164,119,.13);
-            --background: #191D22;
-            --surface: #242A31;
-            --surface-2: #2D343D;
-            --surface-3: #363E48;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: rgba(187,196,205,.14);
-            --silver: #BBC4CD;
+            --primary: #C69B62;
+            --primary-light: #D9B77A;
+            --primary-soft: rgba(198,155,98,.13);
+            --background: #F5F3EB;
+            --surface: #FFFFFF;
+            --surface-2: #EAF1EB;
+            --surface-3: #E2E9E2;
+            --text: #24332D;
+            --muted: #75817A;
+            --muted-dark: #8A958D;
+            --border: rgba(36,72,61,.12);
+            --silver: #66756C;
             --danger: #D58F8F;
-            --green: #91AE9B;
+            --green: #527665;
             --yellow: #D9B77F;
             --blue: #9BB5D1;
-            --shadow: 0 12px 34px rgba(0,0,0,.18);
+            --shadow: 0 12px 34px rgba(28,55,44,.10);
             --sidebar-width: 255px;
         }
 
@@ -70,7 +63,7 @@
             display: flex;
             flex-direction: column;
             padding: 27px 18px 20px;
-            background: #12161B;
+            background: #24483D;
             border-right: 1px solid var(--border);
             transition: transform .3s ease;
         }
@@ -183,8 +176,8 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            color: #191D22;
-            background: linear-gradient(135deg, #E0C49B, #A98B62);
+            color: #F5F3EB;
+            background: linear-gradient(135deg, #D9B77A, #A98B62);
             font-weight: 700;
             font-size: 14px;
             text-transform: uppercase;
@@ -701,7 +694,7 @@
 
         .page-btn.active {
             border-color: var(--primary);
-            color: #191D22;
+            color: #F5F3EB;
             background: var(--primary);
             font-weight: 700;
         }
@@ -843,7 +836,7 @@
         }
 
         .btn-primary {
-            color: #191D22;
+            color: #F5F3EB;
             background: var(--primary);
         }
 
@@ -1258,11 +1251,15 @@
                 padding-left: 17px;
             }
         }
-    </style>
-</head>
+    
+/* Shared KosHaven Penghuni palette */
+:root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
+body { background:#F5F3EB !important; color:#24332D !important; }
 
-<body>
+</style>
+@endpush
 
+@section('content')
 @php
     $daftarTagihan = collect($tagihans ?? []);
     $bankAccountList = collect($bankAccounts ?? []);
@@ -1276,89 +1273,11 @@
 @endphp
 
 
-<aside class="sidebar" id="sidebar">
-    <div class="brand">
-        <div class="brand-icon">
-            <i class="bi bi-house-heart-fill"></i>
-        </div>
-        <div>
-            <div class="brand-name">KosHaven.</div>
-        </div>
-    </div>
 
-    <div class="nav-label">MENU PENGHUNI</div>
 
-    <nav class="nav-menu">
-        <a href="{{ route('penghuni.dashboard') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-grid-1x2"></i> Dashboard
-        </a>
 
-        <a href="{{ route('penghuni.kamar.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-door-open"></i> Kamar Saya
-        </a>
 
-        <a href="{{ route('penghuni.tagihan.index') }}" class="nav-link active" aria-current="page">
-            <i class="bi bi-receipt"></i> Tagihan Bulanan
-        </a>
 
-        <a href="{{ route('penghuni.riwayat.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-clock-history"></i> Riwayat Pembayaran
-        </a>
-
-        <a href="{{ route('penghuni.fasilitas.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-house-check"></i> Fasilitas Kos
-        </a>
-
-        <a href="{{ route('penghuni.profil.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-person-circle"></i> Profil Saya
-        </a>
-    </nav>
-
-    @php
-        $namaPenghuni = auth()->user()?->name ?? 'Penghuni KosHaven';
-        $inisialPenghuni = collect(preg_split('/\s+/', trim($namaPenghuni)))
-            ->filter()
-            ->take(2)
-            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
-            ->implode('') ?: 'PG';
-    @endphp
-    <div class="sidebar-bottom">
-        <div class="profile-mini">
-            <div class="avatar" id="sidebarAvatar">{{ $inisialPenghuni }}</div>
-            <div>
-                <strong id="sidebarName">{{ $namaPenghuni }}</strong>
-                <span>Penghuni KosHaven</span>
-            </div>
-        </div>
-
-        <div class="logout-component-wrapper">
-            @include('components.logout-modal')
-        </div>
-    </div>
-</aside>
-
-<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-<main class="main">
-    <header class="topbar">
-        <div class="topbar-left">
-            <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Buka menu">
-                <i class="bi bi-list"></i>
-            </button>
-
-            <div class="page-context">
-                <small>Area Penghuni</small>
-                <strong>Tagihan Bulanan</strong>
-            </div>
-        </div>
-
-        <div class="topbar-right">
-            <span class="topbar-date">
-                <i class="bi bi-calendar3"></i>
-                {{ now()->translatedFormat('d F Y') }}
-            </span>
-        </div>
-    </header>
 
     <section class="content">
 
@@ -1568,7 +1487,7 @@
         </section>
 
     </section>
-</main>
+
 
 <!-- MODAL DETAIL TAGIHAN -->
 <div class="overlay" id="detailModal">
@@ -2465,7 +2384,17 @@
     ========================================================= */
 
     renderTable();
-</script>
 
-</body>
-</html>
+    // Jika penghuni membuka halaman dari notifikasi, langsung tampilkan
+    // detail tagihan yang dimaksud tanpa harus mencarinya secara manual.
+    const requestedTagihanId = new URLSearchParams(window.location.search).get('tagihan');
+    if (requestedTagihanId) {
+        const requestedIndex = tagihanData.findIndex(
+            item => String(item.id) === String(requestedTagihanId)
+        );
+        if (requestedIndex >= 0) {
+            showDetail(requestedIndex);
+        }
+    }
+</script>
+@endsection

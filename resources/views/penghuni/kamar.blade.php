@@ -1,75 +1,37 @@
-@php
-    $user = auth()->user();
+@extends('layouts.penghuni')
 
-    $namaPenghuni = $user?->name ?? 'Penghuni';
-    $inisial = collect(explode(' ', trim($namaPenghuni)))
-        ->filter()
-        ->map(fn ($kata) => strtoupper(substr($kata, 0, 1)))
-        ->take(2)
-        ->implode('');
+@section('page-title', 'Kamar Saya')
+@section('page-subtitle', 'Informasi kamar, status hunian, dan pemesanan')
 
-    $formatRupiah = fn ($nominal) => 'Rp ' . number_format((float) $nominal, 0, ',', '.');
+@push('styles')
+<style>
 
-    $fotoKamar = $kamar?->foto
-        ? asset('storage/' . $kamar->foto)
-        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
-
-    $namaTipeKamar = fn ($tipe) => match ($tipe) {
-        'single' => 'Single',
-        'double' => 'Double',
-        default => ucfirst($tipe ?? '-'),
-    };
-
-    $jenisKamarMandi = fn ($jenis) => match ($jenis) {
-        'dalam_kamar' => 'Kamar mandi dalam',
-        'bersama' => 'Kamar mandi bersama',
-        default => '-',
-    };
-
-    $tanggalMasuk = $bookingAktif?->tanggal_masuk;
-@endphp
-
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#191D22">
-
-    <title>Kamar Saya - KosHaven</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    <style>
         :root {
             /* PALET WARNA SAMA DENGAN DASHBOARD PENGHUNI */
-            --primary: #C6A477;
-            --primary-light: #E0C49B;
-            --primary-soft: rgba(198, 164, 119, .13);
+            --primary: #C69B62;
+            --primary-light: #D9B77A;
+            --primary-soft: rgba(198, 155, 98, .13);
 
-            --background: #191D22;
-            --sidebar: #12161B;
+            --background: #F5F3EB;
+            --sidebar: #24483D;
 
-            --surface: #242A31;
-            --surface-2: #2D343D;
-            --surface-3: #363E48;
+            --surface: #FFFFFF;
+            --surface-2: #EAF1EB;
+            --surface-3: #E2E9E2;
 
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
+            --text: #24332D;
+            --muted: #75817A;
+            --muted-dark: #8A958D;
 
-            --border: rgba(187, 196, 205, .14);
-            --silver: #BBC4CD;
+            --border: rgba(36, 72, 61, .12);
+            --silver: #66756C;
 
             --danger: #D58F8F;
-            --green: #91AE9B;
+            --green: #527665;
             --yellow: #D9B77F;
             --blue: #9BB5D1;
 
-            --shadow: 0 12px 34px rgba(0, 0, 0, .18);
+            --shadow: 0 12px 34px rgba(28, 55, 44, .10);
         }
 
         * {
@@ -252,8 +214,8 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: linear-gradient(135deg, #E0C49B, #A98B62);
-            color: #191D22;
+            background: linear-gradient(135deg, #D9B77A, #A98B62);
+            color: #F5F3EB;
             font-weight: 700;
             font-size: 14px;
             text-transform: uppercase;
@@ -666,12 +628,12 @@
 
         .button-primary {
             background: var(--primary);
-            color: #191D22;
+            color: #F5F3EB;
         }
 
         .button-primary:hover {
             background: var(--primary-light);
-            color: #191D22;
+            color: #F5F3EB;
         }
 
         .button-outline {
@@ -688,7 +650,7 @@
 
         .button-gold {
             background: var(--primary);
-            color: #191D22;
+            color: #F5F3EB;
         }
 
         .button-gold:hover {
@@ -1119,6 +1081,58 @@
             text-align: center;
         }
 
+        /* STATUS LAPORAN DAN CATATAN PETUGAS */
+        .report-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .report-status.baru {
+            background: rgba(217, 183, 127, .16);
+            color: #A77A35;
+        }
+
+        .report-status.diproses {
+            background: rgba(155, 181, 209, .18);
+            color: #52799F;
+        }
+
+        .report-status.selesai {
+            background: rgba(145, 174, 155, .18);
+            color: #527665;
+        }
+
+        .report-description-cell,
+        .report-note-cell {
+            min-width: 180px;
+            max-width: 280px;
+            white-space: normal;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .report-note {
+            display: block;
+            padding: 9px 11px;
+            border-radius: 8px;
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 10px;
+            line-height: 1.7;
+        }
+
+        .report-note-empty {
+            color: var(--muted);
+            font-size: 10px;
+            font-style: italic;
+        }
+
         /* MODAL */
         .modal-overlay {
             position: fixed;
@@ -1529,90 +1543,52 @@
                 transition-duration: .01ms !important;
             }
         }
-    </style>
-</head>
+    
+/* Shared KosHaven Penghuni palette */
+:root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
+body { background:#F5F3EB !important; color:#24332D !important; }
 
-<body>
+</style>
+@endpush
 
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+@section('content')
+@php
+    $user = auth()->user();
 
-    <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <div class="brand-icon">
-                <i class="bi bi-house-heart-fill"></i>
-            </div>
-            <div>
-                <div class="brand-name">KosHaven.</div>
-            </div>
-        </div>
+    $namaPenghuni = $user?->name ?? 'Penghuni';
+    $inisial = collect(explode(' ', trim($namaPenghuni)))
+        ->filter()
+        ->map(fn ($kata) => strtoupper(substr($kata, 0, 1)))
+        ->take(2)
+        ->implode('');
 
-        <div class="nav-label">MENU PENGHUNI</div>
+    $formatRupiah = fn ($nominal) => 'Rp ' . number_format((float) $nominal, 0, ',', '.');
 
-        <nav class="nav-menu">
-            <a href="{{ route('penghuni.dashboard') }}">
-                <i class="bi bi-grid-1x2"></i>
-                Dashboard
-            </a>
+    $fotoKamar = $kamar?->foto
+        ? asset('storage/' . $kamar->foto)
+        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
 
-            <a href="{{ route('penghuni.kamar.index') }}" class="active" aria-current="page">
-                <i class="bi bi-door-open"></i>
-                Kamar Saya
-            </a>
+    $namaTipeKamar = fn ($tipe) => match ($tipe) {
+        'single' => 'Single',
+        'double' => 'Double',
+        default => ucfirst($tipe ?? '-'),
+    };
 
-            <a href="{{ route('penghuni.tagihan.index') }}">
-                <i class="bi bi-receipt"></i>
-                Tagihan Bulanan
-            </a>
+    $jenisKamarMandi = fn ($jenis) => match ($jenis) {
+        'dalam_kamar' => 'Kamar mandi dalam',
+        'bersama' => 'Kamar mandi bersama',
+        default => '-',
+    };
 
-            <a href="{{ route('penghuni.riwayat.index') }}">
-                <i class="bi bi-clock-history"></i>
-                Riwayat Pembayaran
-            </a>
+    $tanggalMasuk = $bookingAktif?->tanggal_masuk;
+@endphp
 
-            <a href="{{ route('penghuni.fasilitas.index') }}">
-                <i class="bi bi-house-check"></i>
-                Fasilitas Kos
-            </a>
 
-            <a href="{{ route('penghuni.profil.index') }}">
-                <i class="bi bi-person-circle"></i>
-                Profil Saya
-            </a>
-        </nav>
+    
 
-        <div class="sidebar-bottom">
-            <div class="profile-mini">
-                <div class="avatar">{{ $inisial ?: 'P' }}</div>
-                <div style="min-width:0">
-                    <div class="profile-name">{{ $namaPenghuni }}</div>
-                    <div class="profile-role">Penghuni KosHaven</div>
-                </div>
-            </div>
+    
 
-            <div class="logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-        </div>
-    </aside>
-
-    <main class="main">
-        <header class="topbar">
-            <div class="topbar-left">
-                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Buka menu" aria-expanded="false">
-                    <i class="bi bi-list"></i>
-                </button>
-
-                <div>
-                    <div class="topbar-title">Kamar Saya</div>
-                    <div class="topbar-subtitle">Informasi dan pemesanan kamar</div>
-                </div>
-            </div>
-
-            <div class="topbar-date">
-                <i class="bi bi-calendar3"></i>
-                {{ now()->locale('id')->translatedFormat('l, d F Y') }}
-            </div>
-        </header>
+    
 
         <div class="content">
 
@@ -1668,105 +1644,6 @@
 
             {{-- PRIORITAS: BOOKING MENUNGGU HARUS DITAMPILKAN AGAR BISA DIBATALKAN --}}
             @if($bookingMenunggu)
-
-                @php
-                    $kamarMenunggu = $bookingMenunggu->kamar;
-
-                    $fotoMenunggu = $kamarMenunggu?->foto
-                        ? asset('storage/' . $kamarMenunggu->foto)
-                        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
-                @endphp
-
-                <div class="pending-card">
-                    <div class="pending-banner">
-                        <div class="pending-banner-icon">
-                            <i class="bi bi-hourglass-split"></i>
-                        </div>
-                        <div>
-                            <h3>Booking Sedang Ditinjau</h3>
-                            <p>Pengajuanmu sudah diterima dan sedang menunggu persetujuan Admin.</p>
-                        </div>
-                    </div>
-
-                    <div class="pending-content">
-                        <img
-                            src="{{ $fotoMenunggu }}"
-                            class="pending-image"
-                            alt="Foto kamar yang diajukan"
-                            loading="lazy"
-                            onerror="this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85'"
-                        >
-
-                        <div class="pending-info">
-                            <span class="status-badge status-pending">
-                                <i class="bi bi-clock"></i>
-                                Menunggu Persetujuan
-                            </span>
-
-                            <h2 style="margin-top:12px;">
-                                Kamar {{ $kamarMenunggu?->nomor_kamar ?? '-' }}
-                            </h2>
-
-                            <p>
-                                {{ $namaTipeKamar($kamarMenunggu?->tipe ?? '-') }}
-                                · Lantai {{ $kamarMenunggu?->lantai ?? 1 }}
-                                · {{ $jenisKamarMandi($kamarMenunggu?->jenis_kamar_mandi ?? '-') }}
-                            </p>
-
-                            <div class="pending-details">
-                                <div class="pending-detail">
-                                    Harga per Bulan
-                                    <strong>
-                                        {{ $formatRupiah($kamarMenunggu?->harga ?? 0) }}
-                                    </strong>
-                                </div>
-
-                                <div class="pending-detail">
-                                    Tanggal Booking
-                                    <strong>
-                                        {{ $bookingMenunggu->tanggal_booking?->locale('id')->translatedFormat('d F Y') ?? '-' }}
-                                    </strong>
-                                </div>
-
-                                <div class="pending-detail">
-                                    Rencana Masuk
-                                    <strong>
-                                        {{ $bookingMenunggu->tanggal_masuk?->locale('id')->translatedFormat('d F Y') ?? '-' }}
-                                    </strong>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="pending-actions" style="padding:0 22px 22px;">
-                        <form
-                            action="{{ route('penghuni.kamar.booking.batalkan', $bookingMenunggu) }}"
-                            method="POST"
-                            onsubmit="return confirm('Yakin ingin membatalkan booking ini? Jika DP sudah diverifikasi, DP akan hangus sesuai kebijakan. Jika DP belum diverifikasi, pengajuan pembayarannya akan ditolak otomatis.');"
-                        >
-                            @csrf
-                            <button type="submit" class="button button-outline" style="border-color:rgba(213,143,143,.35); color:var(--danger);">
-                                <i class="bi bi-x-circle"></i>
-                                Batalkan Booking
-                            </button>
-                        </form>
-                        <p style="margin-top:10px; color:var(--muted); font-size:11px; line-height:1.6;">
-                            Pembatalan hanya tersedia selama booking masih menunggu persetujuan Admin.
-                            DP yang sudah diverifikasi akan tercatat hangus sesuai kebijakan.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="alert alert-info" style="margin-top:20px;">
-                    <i class="bi bi-info-circle-fill"></i>
-                    <div>
-                        Kamu belum bisa mengajukan booking kamar lain selama pengajuan ini
-                        masih menunggu keputusan Admin. Silakan tunggu informasi selanjutnya.
-                    </div>
-                </div>
-
-            {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
-            @elseif($bookingAktif && $kamar)
 
                 <section class="active-hero">
                     <div class="active-hero-inner">
@@ -1917,17 +1794,20 @@
                 <div class="alert alert-info">
                     <i class="bi bi-info-circle-fill"></i>
                     <div>
-                        Gunakan formulir ini untuk mencatat laporan kondisi kamar.
-                        Data laporan pada halaman ini tersimpan di browser perangkat yang digunakan.
+                        Gunakan formulir ini untuk melaporkan kerusakan atau kendala kamar.
+                        Laporan akan tersimpan di sistem dan dapat ditinjau oleh pengelola.
                     </div>
                 </div>
 
                 <div class="report-box">
-                    <form id="reportForm">
+                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}">
+                        @csrf
+                        <input type="hidden" name="kamar_id" value="{{ $kamar->id }}">
+
                         <div class="form-grid">
                             <div class="form-group">
                                 <label for="kategoriLaporan">Kategori Laporan *</label>
-                                <select id="kategoriLaporan" class="form-control" required>
+                                <select id="kategoriLaporan" name="kategori" class="form-control" required>
                                     <option value="">Pilih kategori</option>
                                     <option value="Kerusakan fasilitas">Kerusakan fasilitas</option>
                                     <option value="Kebersihan kamar">Kebersihan kamar</option>
@@ -1942,6 +1822,7 @@
                                 <input
                                     type="date"
                                     id="tanggalLaporan"
+                                    name="tanggal_laporan"
                                     class="form-control"
                                     max="{{ now()->format('Y-m-d') }}"
                                     value="{{ now()->format('Y-m-d') }}"
@@ -1954,6 +1835,7 @@
                             <label for="deskripsiLaporan">Deskripsi Laporan *</label>
                             <textarea
                                 id="deskripsiLaporan"
+                                name="deskripsi"
                                 class="form-control"
                                 maxlength="500"
                                 placeholder="Jelaskan kondisi atau kendala yang ingin dilaporkan..."
@@ -1974,28 +1856,130 @@
                 <div class="section-heading">
                     <div>
                         <h2>Riwayat Laporan</h2>
-                        <p>Daftar laporan yang pernah kamu catat melalui browser ini.</p>
+                        <p>Daftar laporan yang sudah kamu kirimkan kepada pengelola.</p>
                     </div>
                 </div>
 
                 <div class="report-table-wrap">
                     <table class="report-table">
-                        <thead>
-                            <tr>
-                                <th>No.</th>
-                                <th>Tanggal</th>
-                                <th>Kategori</th>
-                                <th>Deskripsi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="reportTableBody">
-                            <tr>
-                                <td colspan="4" class="report-empty">
-                                    Belum ada laporan kamar.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Tanggal</th>
+                            <th>Kategori</th>
+                            <th>Deskripsi</th>
+                            <th>Status</th>
+                            <th>Catatan Petugas</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="reportTableBody">
+                        <tr>
+                            <td colspan="6" class="report-empty">
+                                Memuat riwayat laporan...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
+            @elseif($bookingAktif && $kamar)
+
+                @php
+                    $kamarMenunggu = $bookingMenunggu->kamar;
+
+                    $fotoMenunggu = $kamarMenunggu?->foto
+                        ? asset('storage/' . $kamarMenunggu->foto)
+                        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+                @endphp
+
+                <div class="pending-card">
+                    <div class="pending-banner">
+                        <div class="pending-banner-icon">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div>
+                            <h3>Booking Sedang Ditinjau</h3>
+                            <p>Pengajuanmu sudah diterima dan sedang menunggu persetujuan Admin.</p>
+                        </div>
+                    </div>
+
+                    <div class="pending-content">
+                        <img
+                            src="{{ $fotoMenunggu }}"
+                            class="pending-image"
+                            alt="Foto kamar yang diajukan"
+                            loading="lazy"
+                            onerror="this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85'"
+                        >
+
+                        <div class="pending-info">
+                            <span class="status-badge status-pending">
+                                <i class="bi bi-clock"></i>
+                                Menunggu Persetujuan
+                            </span>
+
+                            <h2 style="margin-top:12px;">
+                                Kamar {{ $kamarMenunggu?->nomor_kamar ?? '-' }}
+                            </h2>
+
+                            <p>
+                                {{ $namaTipeKamar($kamarMenunggu?->tipe ?? '-') }}
+                                · Lantai {{ $kamarMenunggu?->lantai ?? 1 }}
+                                · {{ $jenisKamarMandi($kamarMenunggu?->jenis_kamar_mandi ?? '-') }}
+                            </p>
+
+                            <div class="pending-details">
+                                <div class="pending-detail">
+                                    Harga per Bulan
+                                    <strong>
+                                        {{ $formatRupiah($kamarMenunggu?->harga ?? 0) }}
+                                    </strong>
+                                </div>
+
+                                <div class="pending-detail">
+                                    Tanggal Booking
+                                    <strong>
+                                        {{ $bookingMenunggu->tanggal_booking?->locale('id')->translatedFormat('d F Y') ?? '-' }}
+                                    </strong>
+                                </div>
+
+                                <div class="pending-detail">
+                                    Rencana Masuk
+                                    <strong>
+                                        {{ $bookingMenunggu->tanggal_masuk?->locale('id')->translatedFormat('d F Y') ?? '-' }}
+                                    </strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pending-actions" style="padding:0 22px 22px;">
+                        <form
+                            action="{{ route('penghuni.kamar.booking.batalkan', $bookingMenunggu) }}"
+                            method="POST"
+                            onsubmit="return confirm('Yakin ingin membatalkan booking ini? Jika DP sudah diverifikasi, DP akan hangus sesuai kebijakan. Jika DP belum diverifikasi, pengajuan pembayarannya akan ditolak otomatis.');"
+                        >
+                            @csrf
+                            <button type="submit" class="button button-outline" style="border-color:rgba(213,143,143,.35); color:var(--danger);">
+                                <i class="bi bi-x-circle"></i>
+                                Batalkan Booking
+                            </button>
+                        </form>
+                        <p style="margin-top:10px; color:var(--muted); font-size:11px; line-height:1.6;">
+                            Pembatalan hanya tersedia selama booking masih menunggu persetujuan Admin.
+                            DP yang sudah diverifikasi akan tercatat hangus sesuai kebijakan.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="alert alert-info" style="margin-top:20px;">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <div>
+                        Kamu belum bisa mengajukan booking kamar lain selama pengajuan ini
+                        masih menunggu keputusan Admin. Silakan tunggu informasi selanjutnya.
+                    </div>
                 </div>
 
             {{-- KONDISI 3: BELUM PUNYA KAMAR DAN BELUM BOOKING --}}
@@ -2491,7 +2475,7 @@
             </div>
 
         </div>
-    </main>
+    
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -2699,18 +2683,15 @@
                 }, 3000);
             }
 
-            // LAPORAN KAMAR - PENYIMPANAN LOCAL STORAGE
+            // LAPORAN KONDISI KAMAR - TERHUBUNG KE DATABASE
             const reportForm = document.getElementById('reportForm');
             const reportTableBody = document.getElementById('reportTableBody');
 
-            const reportStorageKey = @json(
-                'koshaven_penghuni_laporan_kamar_' .
-                auth()->id() . '_' .
-                ($kamar?->id ?? 'tanpa-kamar')
-            );
+            const reportIndexUrl = @json(route('penghuni.kamar.laporan-kondisi.index'));
+            const reportStoreUrl = @json(route('penghuni.kamar.laporan-kondisi.store'));
 
             function escapeHTML(value) {
-                return String(value).replace(/[&<>"']/g, function (character) {
+                return String(value ?? '').replace(/[&<>"']/g, function (character) {
                     const entities = {
                         '&': '&amp;',
                         '<': '&lt;',
@@ -2723,55 +2704,202 @@
                 });
             }
 
-            function getReports() {
-                try {
-                    const data = JSON.parse(
-                        localStorage.getItem(reportStorageKey) || '[]'
-                    );
+            function formatReportDate(value) {
+                if (!value) return '-';
 
-                    return Array.isArray(data) ? data : [];
-                } catch (error) {
-                    return [];
+                // Ambil bagian tanggal agar tidak bergeser karena perbedaan zona waktu.
+                const dateOnly = String(value).slice(0, 10);
+                const parts = dateOnly.split('-');
+
+                if (parts.length !== 3) return escapeHTML(value);
+
+                const date = new Date(
+                    Number(parts[0]),
+                    Number(parts[1]) - 1,
+                    Number(parts[2])
+                );
+
+                if (Number.isNaN(date.getTime())) return escapeHTML(value);
+
+                return date.toLocaleDateString('id-ID', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            }
+
+            function showReportMessage(message, isError = false) {
+                if (!reportTableBody) return;
+
+                reportTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="report-empty">
+                            ${escapeHTML(message)}
+                        </td>
+                    </tr>
+                `;
+
+                if (isError) {
+                    console.error(message);
                 }
             }
 
-            function renderReports() {
+            function renderReports(reports) {
                 if (!reportTableBody) return;
 
-                const reports = getReports();
-
-                if (reports.length === 0) {
-                    reportTableBody.innerHTML = `
-                        <tr>
-                            <td colspan="4" class="report-empty">
-                                Belum ada laporan kamar.
-                            </td>
-                        </tr>
-                    `;
-
+                if (!Array.isArray(reports) || reports.length === 0) {
+                    showReportMessage('Belum ada laporan kondisi kamar.');
                     return;
                 }
 
-                reportTableBody.innerHTML = reports
-                    .slice()
-                    .reverse()
-                    .map((report, index) => `
+                const statusConfig = {
+                    baru: {
+                        label: 'Menunggu',
+                        icon: 'bi-hourglass-split'
+                    },
+                    diproses: {
+                        label: 'Sedang Diproses',
+                        icon: 'bi-tools'
+                    },
+                    selesai: {
+                        label: 'Selesai',
+                        icon: 'bi-check-circle-fill'
+                    }
+                };
+
+                reportTableBody.innerHTML = reports.map((report, index) => {
+                    const tanggal = report.tanggal_laporan
+                        ?? report.tanggal
+                        ?? report.created_at
+                        ?? '';
+
+                    const status = String(report.status || 'baru').toLowerCase();
+                    const statusInfo = statusConfig[status] || statusConfig.baru;
+
+                    const catatan = report.catatan_petugas
+                        ? escapeHTML(report.catatan_petugas)
+                        : '';
+
+                    return `
                         <tr>
                             <td>${reports.length - index}</td>
-                            <td>${escapeHTML(report.tanggal)}</td>
-                            <td>${escapeHTML(report.kategori)}</td>
-                            <td>${escapeHTML(report.deskripsi)}</td>
+
+                            <td>
+                                ${formatReportDate(tanggal)}
+                            </td>
+
+                            <td>
+                                ${escapeHTML(report.kategori || '-')}
+                            </td>
+
+                            <td class="report-description-cell">
+                                ${escapeHTML(report.deskripsi || '-')}
+                            </td>
+
+                            <td>
+                                <span class="report-status ${escapeHTML(status)}">
+                                    <i class="bi ${statusInfo.icon}"></i>
+                                    ${statusInfo.label}
+                                </span>
+                            </td>
+
+                            <td class="report-note-cell">
+                                ${
+                                    catatan
+                                        ? `<span class="report-note">${catatan}</span>`
+                                        : `<span class="report-note-empty">Belum ada catatan dari petugas.</span>`
+                                }
+                            </td>
                         </tr>
-                    `)
-                    .join('');
+                    `;
+                }).join('');
             }
 
-            reportForm?.addEventListener('submit', function (event) {
+            function renderReports(reports) {
+                if (!reportTableBody) return;
+
+                if (!Array.isArray(reports) || reports.length === 0) {
+                    showReportMessage('Belum ada laporan kondisi kamar.');
+                    return;
+                }
+
+                reportTableBody.innerHTML = reports.map((report, index) => {
+                    const tanggal = report.tanggal_laporan
+                        ?? report.tanggal
+                        ?? report.created_at
+                        ?? '';
+
+                    return `
+                        <tr>
+                            <td>${reports.length - index}</td>
+                            <td>${formatReportDate(tanggal)}</td>
+                            <td>${escapeHTML(report.kategori || '-')}</td>
+                            <td>${escapeHTML(report.deskripsi || '-')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            async function loadReports() {
+                if (!reportTableBody) return;
+
+                const kamarId = reportForm?.querySelector('[name="kamar_id"]')?.value;
+
+                if (!kamarId) {
+                    showReportMessage('Data kamar tidak ditemukan. Muat ulang halaman atau hubungi pengelola.');
+                    return;
+                }
+
+                showReportMessage('Memuat riwayat laporan...');
+
+                try {
+                    const response = await fetch(
+                        `${reportIndexUrl}?kamar_id=${encodeURIComponent(kamarId)}`,
+                        {
+                            method: 'GET',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            credentials: 'same-origin'
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            result.message || 'Riwayat laporan gagal dimuat.'
+                        );
+                    }
+
+                    // Mendukung respons berupa array langsung maupun { data: [...] }.
+                    const reports = Array.isArray(result)
+                        ? result
+                        : (Array.isArray(result.data) ? result.data : []);
+
+                    renderReports(reports);
+                } catch (error) {
+                    console.error('Gagal memuat laporan kamar:', error);
+                    showReportMessage(
+                        error.message || 'Tidak dapat memuat riwayat laporan. Silakan muat ulang halaman.',
+                        true
+                    );
+                }
+            }
+
+            reportForm?.addEventListener('submit', async function (event) {
                 event.preventDefault();
 
-                const kategori = document.getElementById('kategoriLaporan')?.value;
-                const tanggal = document.getElementById('tanggalLaporan')?.value;
-                const deskripsi = document.getElementById('deskripsiLaporan')?.value.trim();
+                if (reportForm.dataset.submitting === 'true') return;
+
+                const kategoriInput = document.getElementById('kategoriLaporan');
+                const tanggalInput = document.getElementById('tanggalLaporan');
+                const deskripsiInput = document.getElementById('deskripsiLaporan');
+
+                const kategori = kategoriInput?.value.trim() || '';
+                const tanggal = tanggalInput?.value || '';
+                const deskripsi = deskripsiInput?.value.trim() || '';
 
                 if (!kategori || !tanggal || !deskripsi) {
                     showToast('Lengkapi seluruh kolom laporan terlebih dahulu.');
@@ -2780,57 +2908,92 @@
 
                 if (deskripsi.length > 500) {
                     showToast('Deskripsi laporan maksimal 500 karakter.');
+                    deskripsiInput?.focus();
                     return;
                 }
 
-                const tanggalDipilih = new Date(tanggal + 'T00:00:00');
+                const tanggalDipilih = new Date(`${tanggal}T00:00:00`);
                 const hariIni = new Date();
                 hariIni.setHours(0, 0, 0, 0);
 
-                if (Number.isNaN(tanggalDipilih.getTime()) || tanggalDipilih > hariIni) {
+                if (
+                    Number.isNaN(tanggalDipilih.getTime()) ||
+                    tanggalDipilih > hariIni
+                ) {
                     showToast('Tanggal laporan tidak boleh melebihi hari ini.');
+                    tanggalInput?.focus();
                     return;
                 }
 
-                const reports = getReports();
-
-                reports.push({
-                    kategori: kategori,
-                    tanggal: tanggal,
-                    deskripsi: deskripsi,
-                    dibuatPada: new Date().toISOString()
-                });
+                const submitButton = reportForm.querySelector('button[type="submit"]');
+                const originalButtonContent = submitButton?.innerHTML;
 
                 try {
-                    localStorage.setItem(
-                        reportStorageKey,
-                        JSON.stringify(reports)
-                    );
+                    reportForm.dataset.submitting = 'true';
+
+                    if (submitButton) {
+                        submitButton.disabled = true;
+                        submitButton.innerHTML = `
+                            <i class="bi bi-hourglass-split"></i>
+                            Mengirim...
+                        `;
+                    }
+
+                    const formData = new FormData(reportForm);
+
+                    const response = await fetch(reportStoreUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        let message = result.message || 'Laporan gagal disimpan.';
+
+                        if (result.errors) {
+                            const firstError = Object.values(result.errors).flat()[0];
+                            if (firstError) message = firstError;
+                        }
+
+                        throw new Error(message);
+                    }
+
+                    reportForm.reset();
+
+                    // Isi kembali tanggal dengan tanggal lokal hari ini.
+                    if (tanggalInput) {
+                        const now = new Date();
+                        tanggalInput.value = [
+                            now.getFullYear(),
+                            String(now.getMonth() + 1).padStart(2, '0'),
+                            String(now.getDate()).padStart(2, '0')
+                        ].join('-');
+                    }
+
+                    showToast(result.message || 'Laporan kondisi kamar berhasil dikirim.');
+                    await loadReports();
                 } catch (error) {
-                    showToast('Browser tidak dapat menyimpan laporan. Periksa ruang penyimpanan.');
-                    return;
+                    console.error('Gagal mengirim laporan kamar:', error);
+                    showToast(error.message || 'Terjadi kesalahan saat mengirim laporan.');
+                } finally {
+                    reportForm.dataset.submitting = 'false';
+
+                    if (submitButton) {
+                        submitButton.disabled = false;
+                        submitButton.innerHTML = originalButtonContent
+                            || '<i class="bi bi-send"></i> Simpan Laporan';
+                    }
                 }
-
-                reportForm.reset();
-
-                const dateInput = document.getElementById('tanggalLaporan');
-
-                if (dateInput) {
-                    const now = new Date();
-                    const localDate = [
-                        now.getFullYear(),
-                        String(now.getMonth() + 1).padStart(2, '0'),
-                        String(now.getDate()).padStart(2, '0')
-                    ].join('-');
-
-                    dateInput.value = localDate;
-                }
-
-                renderReports();
-                showToast('Laporan kamar berhasil dicatat.');
             });
 
-            renderReports();
+            // Riwayat laporan selalu diambil dari database, bukan penyimpanan browser.
+            loadReports();
 
             // Pastikan sidebar tidak tertinggal dalam kondisi terbuka saat berpindah ukuran layar.
             window.addEventListener('resize', function () {
@@ -2840,6 +3003,4 @@
             });
         });
     </script>
-
-</body>
-</html>
+@endsection

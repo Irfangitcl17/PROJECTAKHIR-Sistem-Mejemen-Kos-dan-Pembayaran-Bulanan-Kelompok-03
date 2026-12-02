@@ -8,7 +8,7 @@ class StorePembayaranRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->isPenghuni();
+        return $this->user() !== null && $this->user()->isUser();
     }
 
     public function rules(): array

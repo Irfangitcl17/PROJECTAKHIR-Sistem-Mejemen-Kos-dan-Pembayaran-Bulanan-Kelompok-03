@@ -53,7 +53,7 @@ class Kamar extends Model
     }
 
     /**
-     * Perbarui status berdasarkan kapasitas.
+     * Perbarui status berdasarkan kapasitas dan booking aktif.
      */
     public function perbaruiStatusOtomatis(): void
     {
@@ -61,13 +61,14 @@ class Kamar extends Model
             return;
         }
 
-        // Kamar tetap ditahan selama masih ada booking yang menunggu proses.
-        // Setelah booking dibatalkan/ditolak, status booked_dp harus dilepas.
-        $masihAdaBookingMenunggu = $this->bookings()
-            ->where('status', 'menunggu')
+        // Booking menunggu atau disetujui tanpa kontrak
+        // tetap menahan kamar sampai dibatalkan atau check-in.
+        $masihAdaBookingAktif = $this->bookings()
+            ->whereIn('status', ['menunggu', 'disetujui'])
+            ->whereDoesntHave('contract')
             ->exists();
 
-        if ($this->status === 'booked_dp' && $masihAdaBookingMenunggu) {
+        if ($this->status === 'booked_dp' && $masihAdaBookingAktif) {
             return;
         }
 

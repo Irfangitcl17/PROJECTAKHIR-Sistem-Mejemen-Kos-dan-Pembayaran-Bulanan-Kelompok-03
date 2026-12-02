@@ -19,44 +19,54 @@ class AuthController extends Controller
     }
 
     /**
-     * Memproses login pengguna.
+     * Memproses login menggunakan email dan password.
      */
     public function login(Request $request)
     {
-        $credentials = $request->validate([
+        $validated = $request->validate([
             'email' => [
                 'required',
+                'string',
                 'email',
                 'max:255',
             ],
+
             'password' => [
                 'required',
                 'string',
             ],
         ], [
             'email.required' => 'Email wajib diisi.',
+            'email.string' => 'Email harus berupa teks.',
             'email.email' => 'Format email tidak valid.',
             'email.max' => 'Email maksimal 255 karakter.',
+
             'password.required' => 'Password wajib diisi.',
+            'password.string' => 'Password harus berupa teks.',
         ]);
 
+        $email = trim($validated['email']);
         $remember = $request->boolean('remember');
 
-        // Memeriksa email dan password.
+        $credentials = [
+            'email' => $email,
+            'password' => $validated['password'],
+        ];
+
         if (!Auth::guard('web')->attempt($credentials, $remember)) {
             return back()
                 ->withErrors([
                     'email' => 'Email atau password yang kamu masukkan salah.',
                 ])
-                ->onlyInput('email');
+                ->withInput($request->only('email'));
         }
 
-        // Memperbarui session setelah login berhasil.
+        // Regenerasi session setelah login berhasil.
         $request->session()->regenerate();
 
-        $user = Auth::guard('web')->user();
+        $authenticatedUser = Auth::guard('web')->user();
 
-        if (!$user) {
+        if (!$authenticatedUser) {
             Auth::guard('web')->logout();
 
             $request->session()->invalidate();
@@ -69,7 +79,7 @@ class AuthController extends Controller
                 ]);
         }
 
-        return $this->redirectByRole($user);
+        return $this->redirectByRole($authenticatedUser);
     }
 
     /**
@@ -81,7 +91,11 @@ class AuthController extends Controller
     }
 
     /**
-     * Memproses registrasi penghuni.
+     * Memproses registrasi akun User.
+     *
+     * Registrasi publik hanya dapat membuat akun User.
+     * Owner dan Petugas dibuat melalui pengelolaan akun
+     * oleh pihak yang memiliki kewenangan.
      */
     public function register(Request $request)
     {
@@ -135,19 +149,19 @@ class AuthController extends Controller
             'password.numbers' => 'Password harus mengandung angka.',
         ]);
 
-        // Membuat akun penghuni baru.
+        // Registrasi publik selalu membuat role User.
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
             'password' => $validated['password'],
-            'role' => 'penghuni',
+            'role' => 'user',
         ]);
 
         $user->notify(new UserActivityNotification([
             'key' => 'welcome-' . $user->id,
             'title' => 'Selamat Datang di KosHaven!',
-            'message' => 'Halo ' . $user->name . ', selamat bergabung menjadi penghuni KosHaven. Semoga nyaman dan betah selama tinggal di sini!',
+            'message' => 'Halo ' . $user->name . ', selamat bergabung menjadi bagian dari KosHaven. Semoga nyaman dan betah selama tinggal di sini!',
             'type' => 'welcome',
             'icon' => 'bi-house-heart',
             'url' => route('penghuni.dashboard'),
@@ -165,13 +179,16 @@ class AuthController extends Controller
 
     /**
      * Mengarahkan pengguna sesuai role.
+     *
+     * Nama route lama tetap digunakan sementara
+     * agar tidak merusak struktur routes/web.php.
      */
     private function redirectByRole(User $user)
     {
         $routes = [
-            'admin' => 'admin.dashboard',
+            'owner' => 'admin.dashboard',
             'petugas' => 'petugas.dashboard',
-            'penghuni' => 'penghuni.dashboard',
+            'user' => 'penghuni.dashboard',
         ];
 
         if (!isset($routes[$user->role])) {
@@ -183,7 +200,7 @@ class AuthController extends Controller
             return redirect()
                 ->route('login')
                 ->withErrors([
-                    'email' => 'Role akun tidak dikenali. Silakan hubungi administrator.',
+                    'email' => 'Role akun tidak dikenali. Silakan hubungi pengelola KosHaven.',
                 ]);
         }
 

@@ -17,7 +17,15 @@ class Complaint extends Model
         'foto',
         'catatan_petugas',
         'status',
+        'tanggal_laporan',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_laporan' => 'date',
+        ];
+    }
 
     public function user(): BelongsTo
     {

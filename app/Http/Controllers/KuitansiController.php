@@ -22,7 +22,7 @@ class KuitansiController extends Controller
             || (int) ($pembayaran->tagihan?->booking?->user_id) === (int) $user->id
             || (int) ($pembayaran->booking?->user_id) === (int) $user->id;
 
-        if (! $user->isAdmin() && ! $user->isPetugas() && ! $isOwner) {
+        if (! $user->isOwner() && ! $user->isPetugas() && ! $isOwner) {
             abort(403, 'Anda tidak memiliki izin untuk melihat kuitansi ini.');
         }
 
@@ -33,7 +33,7 @@ class KuitansiController extends Controller
         return view('kuitansi.show', [
             'k' => $this->kuitansiService->susunData($pembayaran),
             'kembaliUrl' => match (true) {
-                $user->isAdmin() => route('admin.pembayaran.index'),
+                $user->isOwner() => route('admin.pembayaran.index'),
                 $user->isPetugas() => route('petugas.pembayaran.index'),
                 default => route('penghuni.riwayat.index'),
             },

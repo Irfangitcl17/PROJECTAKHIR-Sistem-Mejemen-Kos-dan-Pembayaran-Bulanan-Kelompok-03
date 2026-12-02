@@ -17,11 +17,28 @@
 
     <style>
         :root {
-            --teal: #173d3a;
-            --gold: #c5a46d;
-            --ivory: #f8f7f2;
-            --text: #333b38;
-            --muted: #777f7b;
+            --bg: #F8F7F2;
+            --bg-soft: #F3F1E9;
+            --surface: #FFFFFF;
+            --surface-soft: #F3F5F0;
+
+            --green: #24483D;
+            --green-dark: #18372E;
+            --green-light: #315F50;
+
+            --gold: #B99A5D;
+            --gold-light: #D0B77F;
+
+            --text: #263C34;
+            --muted: #78877F;
+
+            --border: rgba(36, 72, 61, .14);
+
+            --success: #397B58;
+            --success-bg: #EAF4EC;
+
+            --danger: #B95F58;
+            --danger-bg: #F8EAE8;
         }
 
         * {
@@ -30,12 +47,13 @@
 
         html {
             scroll-behavior: smooth;
+            scroll-padding-top: 90px;
         }
 
         body {
             margin: 0;
             min-height: 100vh;
-            background: var(--ivory);
+            background: var(--bg);
             color: var(--text);
             font-family: 'DM Sans', sans-serif;
             overflow-x: hidden;
@@ -46,14 +64,24 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        button,
+        input {
+            font-family: inherit;
+        }
+
         /* ==============================
            NAVBAR
         ============================== */
 
         .detail-navbar {
-            background: #fff;
-            border-bottom: 1px solid #eae9e3;
-            padding: 18px 7%;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, .96);
+            border-bottom: 1px solid var(--border);
+            padding: 17px 7%;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
         }
 
         .detail-nav {
@@ -66,10 +94,19 @@
         }
 
         .detail-logo {
-            color: var(--teal);
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--green-dark);
+            font-family: 'Playfair Display', serif;
             font-size: 25px;
             font-weight: 700;
             flex-shrink: 0;
+        }
+
+        .detail-logo i {
+            color: var(--gold);
+            font-size: 23px;
         }
 
         .detail-logo span {
@@ -80,14 +117,15 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            color: var(--teal);
+            color: var(--green);
             font-weight: 600;
-            font-size: 14px;
-            transition: color 0.2s;
+            font-size: 13px;
+            transition: color .2s ease, transform .2s ease;
         }
 
         .back-link:hover {
-            color: #a38655;
+            color: var(--gold);
+            transform: translateX(-3px);
         }
 
         /* ==============================
@@ -97,7 +135,7 @@
         .detail-container {
             max-width: 1120px;
             width: 90%;
-            margin: 45px auto 70px;
+            margin: 42px auto 70px;
             min-width: 0;
         }
 
@@ -109,19 +147,26 @@
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 9px;
             color: var(--muted);
-            font-size: 13px;
+            font-size: 12px;
             margin-bottom: 25px;
             line-height: 1.7;
         }
 
         .breadcrumb a {
-            color: var(--teal);
+            color: var(--green);
+            transition: color .2s ease;
         }
 
         .breadcrumb a:hover {
+            color: var(--gold);
             text-decoration: underline;
+        }
+
+        .breadcrumb i {
+            color: #AAB5AE;
+            font-size: 10px;
         }
 
         /* ==============================
@@ -133,26 +178,42 @@
         }
 
         .detail-label {
-            color: #a38655;
-            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gold);
+            font-size: 11px;
             font-weight: 700;
             letter-spacing: 2px;
         }
 
+        .detail-label::before {
+            content: "";
+            width: 25px;
+            height: 2px;
+            border-radius: 5px;
+            background: var(--gold);
+        }
+
         .detail-heading h1 {
             font-family: 'Playfair Display', serif;
-            color: var(--teal);
-            font-size: clamp(28px, 3.5vw, 38px);
+            color: var(--green-dark);
+            font-size: clamp(29px, 3.5vw, 39px);
             line-height: 1.25;
-            margin: 10px 0;
+            margin: 11px 0;
             overflow-wrap: anywhere;
         }
 
         .detail-heading p {
             color: var(--muted);
             margin: 0;
-            font-size: 14px;
+            font-size: 13px;
             line-height: 1.7;
+        }
+
+        .detail-heading p i {
+            color: var(--gold);
+            margin-right: 5px;
         }
 
         /* ==============================
@@ -162,7 +223,7 @@
         .detail-layout {
             display: grid;
             grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
-            gap: 30px;
+            gap: 28px;
             align-items: start;
         }
 
@@ -174,14 +235,47 @@
            FOTO KAMAR
         ============================== */
 
+        .photo-wrapper {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            border-radius: 13px;
+            background: #E8EDE7;
+            box-shadow: 0 10px 28px rgba(36, 72, 61, .08);
+        }
+
         .detail-photo {
             width: 100%;
             height: 390px;
             object-fit: cover;
             object-position: center;
-            border-radius: 8px;
             display: block;
-            background: #e9e7df;
+            transition: transform .5s ease;
+        }
+
+        .photo-wrapper:hover .detail-photo {
+            transform: scale(1.025);
+        }
+
+        .photo-caption {
+            position: absolute;
+            left: 16px;
+            bottom: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 13px;
+            border: 1px solid rgba(255, 255, 255, .25);
+            border-radius: 30px;
+            background: rgba(24, 55, 46, .82);
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 600;
+            backdrop-filter: blur(8px);
+        }
+
+        .photo-caption i {
+            color: var(--gold-light);
         }
 
         /* ==============================
@@ -189,26 +283,27 @@
         ============================== */
 
         .detail-card {
-            background: #fff;
-            border: 1px solid #eeece5;
-            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
             padding: 25px;
-            margin-top: 22px;
+            margin-top: 21px;
             min-width: 0;
+            box-shadow: 0 5px 18px rgba(36, 72, 61, .035);
         }
 
         .detail-card h2 {
             font-family: 'Playfair Display', serif;
-            color: var(--teal);
+            color: var(--green-dark);
             font-size: 22px;
             line-height: 1.3;
             margin: 0 0 15px;
         }
 
         .description {
-            color: #68716d;
-            line-height: 1.8;
-            font-size: 14px;
+            color: #68766E;
+            line-height: 1.9;
+            font-size: 13px;
             margin: 0;
             overflow-wrap: anywhere;
         }
@@ -226,17 +321,23 @@
         .facility-item {
             display: flex;
             align-items: center;
-            gap: 10px;
-            color: #59635e;
-            font-size: 14px;
+            gap: 11px;
+            color: #596A61;
+            font-size: 13px;
             min-width: 0;
             overflow-wrap: anywhere;
         }
 
-        .facility-item i {
-            color: var(--gold);
-            font-size: 18px;
-            flex-shrink: 0;
+        .facility-icon {
+            width: 35px;
+            height: 35px;
+            flex: 0 0 35px;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            background: var(--surface-soft);
+            color: var(--green);
+            font-size: 16px;
         }
 
         /* ==============================
@@ -244,21 +345,24 @@
         ============================== */
 
         .booking-card {
-            background: #fff;
-            border: 1px solid #eeece5;
-            border-radius: 8px;
+            position: sticky;
+            top: 105px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
             padding: 26px;
             min-width: 0;
+            box-shadow: 0 8px 25px rgba(36, 72, 61, .055);
         }
 
         .status {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
-            padding: 7px 12px;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: 600;
+            gap: 8px;
+            padding: 8px 13px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 700;
             margin-bottom: 20px;
         }
 
@@ -267,27 +371,27 @@
         }
 
         .status.available {
-            color: #39734f;
-            background: #eaf4ec;
+            color: var(--success);
+            background: var(--success-bg);
         }
 
         .status.unavailable {
-            color: #a34b45;
-            background: #f8eae8;
+            color: var(--danger);
+            background: var(--danger-bg);
         }
 
         .booking-card h2 {
-            color: var(--teal);
+            color: var(--green-dark);
             font-family: 'Playfair Display', serif;
-            font-size: 22px;
+            font-size: 23px;
             line-height: 1.35;
             margin: 0 0 10px;
         }
 
-        .booking-card p {
+        .booking-card > p {
             color: var(--muted);
-            font-size: 14px;
-            line-height: 1.7;
+            font-size: 12px;
+            line-height: 1.8;
             margin: 0;
         }
 
@@ -296,22 +400,22 @@
         ============================== */
 
         .login-price {
-            border-top: 1px solid #eeece5;
-            border-bottom: 1px solid #eeece5;
-            padding: 18px 0;
-            margin: 20px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 19px 0;
+            margin: 21px 0;
         }
 
         .login-price span {
             display: block;
             color: var(--muted);
-            font-size: 12px;
-            margin-bottom: 7px;
+            font-size: 11px;
+            margin-bottom: 8px;
         }
 
         .login-price strong {
-            color: var(--teal);
-            font-size: 16px;
+            color: var(--green);
+            font-size: 15px;
             line-height: 1.5;
             display: block;
         }
@@ -327,27 +431,32 @@
             gap: 9px;
             width: 100%;
             min-height: 48px;
-            background: var(--teal);
-            color: #fff;
+            background: linear-gradient(110deg, var(--green), var(--green-light));
+            color: #FFFFFF;
             text-align: center;
             padding: 13px 15px;
-            border-radius: 5px;
-            font-size: 13px;
-            font-weight: 600;
+            border: 1px solid rgba(36, 72, 61, .15);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
             line-height: 1.5;
-            transition: background 0.2s, transform 0.2s;
+            box-shadow: 0 7px 18px rgba(36, 72, 61, .13);
+            transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
         }
 
         .login-button:hover {
-            background: #24534e;
+            background: linear-gradient(110deg, var(--green-dark), var(--green));
+            color: #FFFFFF;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(36, 72, 61, .19);
         }
 
         .login-button:active {
-            transform: scale(0.99);
+            transform: scale(.99);
         }
 
         .booking-note {
-            font-size: 12px !important;
+            font-size: 10px !important;
             text-align: center;
             margin-top: 14px !important;
         }
@@ -359,19 +468,19 @@
         .not-found-card {
             max-width: 600px;
             margin: 50px auto;
-            padding: 35px;
+            padding: 38px;
             text-align: center;
         }
 
         .not-found-icon {
-            width: 65px;
-            height: 65px;
+            width: 68px;
+            height: 68px;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 20px;
             border-radius: 50%;
-            background: #f4f0e6;
+            background: #F3F1E9;
             color: var(--gold);
             font-size: 27px;
         }
@@ -381,7 +490,7 @@
         }
 
         .not-found-card .login-button {
-            max-width: 250px;
+            max-width: 260px;
             margin: 23px auto 0;
         }
 
@@ -390,12 +499,16 @@
         ============================== */
 
         .detail-footer {
-            background: var(--teal);
-            color: #e8e8df;
-            padding: 23px 7%;
+            background: var(--green-dark);
+            color: rgba(255, 255, 255, .78);
+            padding: 24px 7%;
             text-align: center;
-            font-size: 13px;
+            font-size: 11px;
             line-height: 1.7;
+        }
+
+        .detail-footer span {
+            color: var(--gold-light);
         }
 
         /* ==============================
@@ -403,7 +516,7 @@
         ============================== */
 
         a:focus-visible {
-            outline: 3px solid rgba(197, 164, 109, 0.6);
+            outline: 3px solid rgba(185, 154, 93, .65);
             outline-offset: 4px;
         }
 
@@ -436,12 +549,16 @@
 
         @media (max-width: 768px) {
             .detail-navbar {
-                padding: 17px 5%;
+                padding: 16px 5%;
             }
 
             .detail-layout {
                 grid-template-columns: 1fr;
                 gap: 22px;
+            }
+
+            .booking-card {
+                position: static;
             }
 
             .detail-container {
@@ -477,7 +594,7 @@
 
         @media (max-width: 520px) {
             .detail-navbar {
-                padding: 15px 5%;
+                padding: 14px 5%;
             }
 
             .detail-nav {
@@ -488,8 +605,12 @@
                 font-size: 21px;
             }
 
+            .detail-logo i {
+                font-size: 20px;
+            }
+
             .back-link {
-                font-size: 11px;
+                font-size: 10px;
                 gap: 5px;
                 text-align: right;
             }
@@ -501,7 +622,7 @@
             }
 
             .breadcrumb {
-                font-size: 11px;
+                font-size: 10px;
                 gap: 6px;
                 margin-bottom: 20px;
             }
@@ -511,7 +632,7 @@
             }
 
             .detail-label {
-                font-size: 10px;
+                font-size: 9px;
             }
 
             .detail-heading h1 {
@@ -520,12 +641,19 @@
             }
 
             .detail-heading p {
-                font-size: 12px;
+                font-size: 11px;
             }
 
             .detail-photo {
                 height: 250px;
-                border-radius: 7px;
+                border-radius: 9px;
+            }
+
+            .photo-caption {
+                left: 11px;
+                bottom: 11px;
+                font-size: 9px;
+                padding: 7px 10px;
             }
 
             .detail-card {
@@ -538,48 +666,51 @@
             }
 
             .description {
-                font-size: 13px;
+                font-size: 12px;
             }
 
             .facility-list {
                 grid-template-columns: 1fr 1fr;
-                gap: 15px 10px;
+                gap: 14px 10px;
             }
 
             .facility-item {
-                font-size: 12px;
+                font-size: 11px;
                 gap: 8px;
             }
 
-            .facility-item i {
-                font-size: 17px;
+            .facility-icon {
+                width: 32px;
+                height: 32px;
+                flex-basis: 32px;
+                font-size: 15px;
             }
 
             .booking-card {
                 padding: 21px;
-                border-radius: 7px;
+                border-radius: 9px;
             }
 
             .booking-card h2 {
                 font-size: 21px;
             }
 
-            .booking-card p {
-                font-size: 13px;
+            .booking-card > p {
+                font-size: 11px;
             }
 
             .login-price strong {
-                font-size: 15px;
+                font-size: 14px;
             }
 
             .login-button {
-                font-size: 12px;
+                font-size: 11px;
                 padding: 12px;
             }
 
             .detail-footer {
                 padding: 20px 5%;
-                font-size: 11px;
+                font-size: 10px;
             }
         }
 
@@ -627,14 +758,13 @@
             *::before,
             *::after {
                 scroll-behavior: auto !important;
-                transition-duration: 0.01ms !important;
-                animation-duration: 0.01ms !important;
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
             }
         }
     </style>
 </head>
-
 <body>
 
 @php
@@ -647,6 +777,7 @@
             'description' => 'Kamar dengan konsep minimalis yang dirancang untuk memberikan suasana istirahat yang nyaman dan tenang. Cocok untuk kamu yang membutuhkan tempat tinggal praktis dengan fasilitas sehari-hari.',
             'facilities' => ['WiFi', 'AC', 'Kamar Mandi']
         ],
+
         2 => [
             'name' => 'Kamar Modern Deluxe',
             'type' => 'KAMAR DELUXE',
@@ -655,6 +786,7 @@
             'description' => 'Kamar dengan desain modern dan suasana yang lebih luas. Dilengkapi fasilitas untuk mendukung kenyamanan aktivitas dan waktu istirahat sehari-hari.',
             'facilities' => ['WiFi', 'AC', 'TV']
         ],
+
         3 => [
             'name' => 'Kamar Premium Eksklusif',
             'type' => 'KAMAR PREMIUM',
@@ -663,6 +795,7 @@
             'description' => 'Pilihan kamar dengan suasana yang lebih eksklusif dan fasilitas tambahan. Dirancang untuk memberikan pengalaman tinggal yang nyaman.',
             'facilities' => ['WiFi', 'AC', 'Pantry']
         ],
+
         4 => [
             'name' => 'Kamar Elegan dan Luas',
             'type' => 'KAMAR DELUXE',
@@ -685,11 +818,12 @@
 
     <div class="detail-nav">
 
-        <a href="{{ url('/') }}" class="detail-logo">
+        <a href="{{ route('home') }}" class="detail-logo">
+            <i class="bi bi-house-heart-fill"></i>
             Kos<span>Haven</span>
         </a>
 
-        <a href="{{ url('/#kamar') }}" class="back-link">
+        <a href="{{ route('home') }}#kamar" class="back-link">
             <i class="bi bi-arrow-left"></i>
             Kembali ke pilihan kamar
         </a>
@@ -709,19 +843,19 @@
 
         <!-- BREADCRUMB -->
 
-        <div class="breadcrumb">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
 
-            <a href="{{ url('/') }}">Beranda</a>
+            <a href="{{ route('home') }}">Beranda</a>
 
-            <span>/</span>
+            <i class="bi bi-chevron-right"></i>
 
-            <a href="{{ url('/#kamar') }}">Pilihan Kamar</a>
+            <a href="{{ route('home') }}#kamar">Pilihan Kamar</a>
 
-            <span>/</span>
+            <i class="bi bi-chevron-right"></i>
 
             <span>Detail Kamar</span>
 
-        </div>
+        </nav>
 
 
         <!-- JUDUL KAMAR -->
@@ -735,8 +869,8 @@
             <h1>{{ $room['name'] }}</h1>
 
             <p>
-                <i class="bi bi-geo-alt"></i>
-                Informasi lokasi dapat dilihat setelah login
+                <i class="bi bi-geo-alt-fill"></i>
+                Informasi lokasi tersedia setelah login
             </p>
 
         </div>
@@ -753,12 +887,21 @@
 
                 <!-- FOTO KAMAR -->
 
-                <img
-                    src="{{ $room['image'] }}"
-                    alt="{{ $room['name'] }}"
-                    class="detail-photo"
-                    loading="eager"
-                >
+                <div class="photo-wrapper">
+
+                    <img
+                        src="{{ $room['image'] }}"
+                        alt="Foto {{ $room['name'] }}"
+                        class="detail-photo"
+                        loading="eager"
+                    >
+
+                    <div class="photo-caption">
+                        <i class="bi bi-house-heart-fill"></i>
+                        Hunian nyaman bersama KosHaven
+                    </div>
+
+                </div>
 
 
                 <!-- DESKRIPSI KAMAR -->
@@ -786,31 +929,35 @@
 
                             <div class="facility-item">
 
-                                @if ($facility === 'WiFi')
+                                <span class="facility-icon">
 
-                                    <i class="bi bi-wifi"></i>
+                                    @if ($facility === 'WiFi')
 
-                                @elseif ($facility === 'AC')
+                                        <i class="bi bi-wifi"></i>
 
-                                    <i class="bi bi-snow"></i>
+                                    @elseif ($facility === 'AC')
 
-                                @elseif ($facility === 'TV')
+                                        <i class="bi bi-snow"></i>
 
-                                    <i class="bi bi-tv"></i>
+                                    @elseif ($facility === 'TV')
 
-                                @elseif ($facility === 'Pantry')
+                                        <i class="bi bi-tv"></i>
 
-                                    <i class="bi bi-cup-hot"></i>
+                                    @elseif ($facility === 'Pantry')
 
-                                @elseif ($facility === 'Lemari')
+                                        <i class="bi bi-cup-hot"></i>
 
-                                    <i class="bi bi-door-closed"></i>
+                                    @elseif ($facility === 'Lemari')
 
-                                @else
+                                        <i class="bi bi-door-closed"></i>
 
-                                    <i class="bi bi-droplet"></i>
+                                    @else
 
-                                @endif
+                                        <i class="bi bi-droplet"></i>
+
+                                    @endif
+
+                                </span>
 
                                 <span>{{ $facility }}</span>
 
@@ -855,7 +1002,9 @@
 
                     <span>Harga sewa kamar</span>
 
-                    <strong>Login untuk melihat harga</strong>
+                    <strong>
+                        Login untuk melihat harga
+                    </strong>
 
                 </div>
 
@@ -917,7 +1066,7 @@
                 kamar lainnya.
             </p>
 
-            <a href="{{ url('/#kamar') }}" class="login-button">
+            <a href="{{ route('home') }}#kamar" class="login-button">
 
                 Kembali ke pilihan kamar
 
@@ -938,7 +1087,7 @@
 
 <footer class="detail-footer">
 
-    © {{ date('Y') }} KosHaven. All Rights Reserved.
+    © {{ date('Y') }} <span>KosHaven.</span> All Rights Reserved.
 
 </footer>
 

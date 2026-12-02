@@ -11,13 +11,30 @@ use Illuminate\Support\Facades\DB;
 class PenggunaController extends Controller
 {
     /**
+     * Memastikan akun yang sedang login adalah Owner Master.
+     */
+    private function isOwnerMaster(?User $user): bool
+    {
+        return $user !== null
+            && $user->role === 'owner'
+            && $user->is_master === true;
+    }
+
+    /**
      * Menampilkan seluruh akun pengguna.
      */
     public function index(Request $request)
     {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => [
+                'nullable',
+                Rule::in(['owner', 'petugas', 'user']),
+            ],
+        ]);
+
         $query = User::query();
 
-        // Pencarian nama, email, dan nomor HP.
         if ($request->filled('search')) {
             $keyword = trim($request->search);
 
@@ -28,7 +45,6 @@ class PenggunaController extends Controller
             });
         }
 
-        // Filter berdasarkan role.
         if ($request->filled('role')) {
             $query->where('role', $request->role);
         }
@@ -45,9 +61,9 @@ class PenggunaController extends Controller
 
         $ringkasan = [
             'total' => User::count(),
-            'admin' => User::where('role', 'admin')->count(),
+            'owner' => User::where('role', 'owner')->count(),
             'petugas' => User::where('role', 'petugas')->count(),
-            'penghuni' => User::where('role', 'penghuni')->count(),
+            'user' => User::where('role', 'user')->count(),
         ];
 
         return view('admin.pengguna.index', compact(
@@ -58,9 +74,14 @@ class PenggunaController extends Controller
 
     /**
      * Menambahkan akun pengguna.
+     *
+     * Hanya Owner Master yang boleh membuat Owner tambahan.
+     * Owner biasa hanya boleh membuat akun Petugas dan Penghuni.
      */
     public function store(Request $request)
     {
+        $userLogin = $request->user();
+
         $validated = $request->validate([
             'name' => [
                 'required',
@@ -89,7 +110,7 @@ class PenggunaController extends Controller
             ],
             'role' => [
                 'required',
-                Rule::in(['admin', 'petugas', 'penghuni']),
+                Rule::in(['owner', 'petugas', 'user']),
             ],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
@@ -104,13 +125,28 @@ class PenggunaController extends Controller
             'role.in' => 'Role pengguna tidak valid.',
         ]);
 
+        // Owner biasa tidak boleh membuat akun Owner.
+        if (
+            $validated['role'] === 'owner'
+            && !$this->isOwnerMaster($userLogin)
+        ) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'role' => 'Hanya Owner Master yang dapat menambahkan akun Owner.',
+                ]);
+        }
+
         $validated['name'] = trim($validated['name']);
         $validated['email'] = strtolower(trim($validated['email']));
         $validated['phone'] = isset($validated['phone'])
             ? trim($validated['phone'])
             : null;
 
-        // Password otomatis di-hash melalui cast model User.
+        // Akun baru selalu bukan akun Master.
+        // is_master tidak berasal dari input pengguna.
+        $validated['is_master'] = false;
+
         User::create($validated);
 
         return redirect()
@@ -123,6 +159,32 @@ class PenggunaController extends Controller
      */
     public function update(Request $request, User $pengguna)
     {
+        $userLogin = $request->user();
+
+        $isMaster = $this->isOwnerMaster($userLogin);
+
+        // Akun Master hanya boleh dikelola oleh dirinya sendiri
+        // atau tidak boleh diubah oleh Owner tambahan.
+        if ($pengguna->is_master && !$isMaster) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'role' => 'Akun Master dilindungi dan tidak dapat diubah oleh Owner tambahan.',
+                ]);
+        }
+
+        // Owner tambahan tidak boleh mengelola akun Owner lain.
+        if (
+            $pengguna->role === 'owner'
+            && !$isMaster
+        ) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'role' => 'Hanya Owner Master yang dapat mengelola akun Owner.',
+                ]);
+        }
+
         $validated = $request->validate([
             'name' => [
                 'required',
@@ -151,7 +213,7 @@ class PenggunaController extends Controller
             ],
             'role' => [
                 'required',
-                Rule::in(['admin', 'petugas', 'penghuni']),
+                Rule::in(['owner', 'petugas', 'user']),
             ],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
@@ -165,31 +227,42 @@ class PenggunaController extends Controller
             'role.in' => 'Role pengguna tidak valid.',
         ]);
 
-        $userLogin = $request->user();
-
-        // Admin tidak boleh mengubah role akunnya sendiri.
+        // Akun yang sedang digunakan tidak boleh mengganti role sendiri.
         if (
-            $userLogin &&
-            $userLogin->id === $pengguna->id &&
-            $validated['role'] !== 'admin'
+            $userLogin->id === $pengguna->id
+            && $validated['role'] !== $pengguna->role
         ) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'role' => 'Kamu tidak dapat mengubah role akun yang sedang digunakan.',
+                    'role' => 'Role akun yang sedang digunakan tidak dapat diubah.',
                 ]);
         }
 
-        // Lindungi satu-satunya akun Admin.
+        // Status Master tidak boleh diubah menjadi role selain role asalnya.
         if (
-            $pengguna->role === 'admin' &&
-            $validated['role'] !== 'admin' &&
-            User::where('role', 'admin')->count() <= 1
+            $pengguna->is_master
+            && (
+                ($pengguna->id === $userLogin->id)
+                || $pengguna->role !== $validated['role']
+            )
         ) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'role' => 'Tidak dapat mengubah role karena sistem harus memiliki minimal satu Admin.',
+                    'role' => 'Role akun Master tidak dapat diubah.',
+                ]);
+        }
+
+        // Hanya Owner Master yang boleh memberikan role Owner.
+        if (
+            $validated['role'] === 'owner'
+            && !$isMaster
+        ) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'role' => 'Hanya Owner Master yang dapat menetapkan role Owner.',
                 ]);
         }
 
@@ -203,6 +276,9 @@ class PenggunaController extends Controller
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
+
+        // Jangan pernah menerima perubahan is_master dari form.
+        unset($validated['is_master']);
 
         $pengguna->update($validated);
 
@@ -218,42 +294,62 @@ class PenggunaController extends Controller
     {
         $userLogin = $request->user();
 
-        // Tidak boleh menghapus akun sendiri.
-        if ($userLogin && $userLogin->id === $pengguna->id) {
+        $isMaster = $this->isOwnerMaster($userLogin);
+
+        // Akun sendiri tidak boleh dihapus.
+        if ($userLogin->id === $pengguna->id) {
             return back()->with(
                 'error',
                 'Akun yang sedang digunakan tidak dapat dihapus.'
             );
         }
 
-        // Lindungi Admin terakhir.
-        if (
-            $pengguna->role === 'admin' &&
-            User::where('role', 'admin')->count() <= 1
-        ) {
+        // Akun Master tidak boleh dihapus oleh siapa pun.
+        if ($pengguna->is_master) {
             return back()->with(
                 'error',
-                'Akun Admin terakhir tidak dapat dihapus.'
+                'Akun Master dilindungi dan tidak dapat dihapus.'
             );
         }
 
-        // Cek seluruh relasi yang dapat membuat penghapusan berisiko.
+        // Owner tambahan tidak boleh menghapus akun Owner lain.
+        if (
+            $pengguna->role === 'owner'
+            && !$isMaster
+        ) {
+            return back()->with(
+                'error',
+                'Hanya Owner Master yang dapat menghapus akun Owner.'
+            );
+        }
+
+        // Periksa relasi dan riwayat transaksi sebelum penghapusan.
         $memilikiBooking = $pengguna->bookings()->exists();
 
         $memilikiPembayaran = $pengguna->pembayarans()->exists();
 
-        $PernahMemverifikasi = $pengguna
+        $pernahMemverifikasi = $pengguna
             ->pembayaranDiverifikasi()
             ->exists();
 
+        $memilikiProfilPenyewa = $pengguna
+            ->tenantProfile()
+            ->exists();
+
+        $memilikiKontrak = $pengguna
+            ->contracts()
+            ->exists();
+
         if (
-            $memilikiBooking ||
-            $memilikiPembayaran ||
-            $PernahMemverifikasi
+            $memilikiBooking
+            || $memilikiPembayaran
+            || $pernahMemverifikasi
+            || $memilikiProfilPenyewa
+            || $memilikiKontrak
         ) {
             return back()->with(
                 'error',
-                'Akun tidak dapat dihapus karena masih memiliki riwayat booking atau pembayaran. Data akun tetap dipertahankan.'
+                'Akun tidak dapat dihapus karena masih memiliki riwayat booking, pembayaran, profil penyewa, atau kontrak. Data akun tetap dipertahankan.'
             );
         }
 
