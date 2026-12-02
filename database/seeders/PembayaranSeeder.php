@@ -7,6 +7,7 @@ use App\Models\Tagihan;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
 class PembayaranSeeder extends Seeder
@@ -29,8 +30,14 @@ class PembayaranSeeder extends Seeder
                 ->first();
 
             if (!$verifikator) {
-                throw new RuntimeException(
-                    'Akun Admin atau Petugas belum tersedia untuk verifikasi pembayaran.'
+                $verifikator = User::firstOrCreate(
+                    ['email' => 'admin@koshaven.test'],
+                    [
+                        'name' => 'Admin KosHaven',
+                        'password' => Hash::make('password'),
+                        'role' => 'admin',
+                        'phone' => '081200000001',
+                    ]
                 );
             }
 
@@ -90,10 +97,6 @@ class PembayaranSeeder extends Seeder
                     $jumlahDibuat++;
                 }
 
-                /*
-                 * Sesuaikan status tagihan berdasarkan
-                 * status pembayaran yang tersimpan.
-                 */
                 if ($pembayaran->status === 'disetujui') {
                     $tagihan->update([
                         'status' => 'lunas',
