@@ -907,26 +907,30 @@
 
 {{-- DATA JADWAL UNTUK MODAL --}}
 @foreach($jadwals as $jadwal)
-    <script type="application/json" id="schedule-data-{{ $jadwal->id }}">@json([
-        'id' => $jadwal->id,
-        'judul' => $jadwal->judul,
-        'area' => $jadwal->area,
-        'nomor_kamar' => $jadwal->kamar?->nomor_kamar,
-        'tanggal' => $jadwal->tanggal?->format('d M Y'),
-        'waktu_mulai' => $jadwal->waktu_mulai,
-        'waktu_selesai' => $jadwal->waktu_selesai,
-        'instruksi' => $jadwal->instruksi,
-        'status' => $jadwal->status,
-        'catatan_petugas' => $jadwal->catatan_petugas,
-        'checklists' => $jadwal->checklists->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'nama_tugas' => $item->nama_tugas,
-                'selesai' => (bool) $item->selesai,
-                'catatan' => $item->catatan,
-            ];
-        })->values(),
-    ])</script>
+    @php
+        $scheduleData = [
+            'id' => $jadwal->id,
+            'judul' => $jadwal->judul,
+            'area' => $jadwal->area,
+            'nomor_kamar' => $jadwal->kamar?->nomor_kamar,
+            'tanggal' => $jadwal->tanggal?->format('d M Y'),
+            'waktu_mulai' => $jadwal->waktu_mulai,
+            'waktu_selesai' => $jadwal->waktu_selesai,
+            'instruksi' => $jadwal->instruksi,
+            'status' => $jadwal->status,
+            'catatan_petugas' => $jadwal->catatan_petugas,
+            'checklists' => $jadwal->checklists->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'nama_tugas' => $item->nama_tugas,
+                    'selesai' => (bool) $item->selesai,
+                    'catatan' => $item->catatan,
+                ];
+            })->values(),
+        ];
+    @endphp
+
+    <script type="application/json" id="schedule-data-{{ $jadwal->id }}">@json($scheduleData)</script>
 @endforeach
 
 <script>
