@@ -1650,10 +1650,11 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                         <img
                             class="active-hero-image"
                             src="{{ $fotoKamar }}"
-                            alt="Foto kamar {{ $kamar->nomor_kamar }}"
+                            alt="Foto kamar {{ $kamar?->nomor_kamar ?? $bookingMenunggu?->kamar?->nomor_kamar ?? '' }}"
                             onerror="this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85'"
                         >
-
+                        
+                        @if($kamar)
                         <div class="active-hero-info">
                             <div class="eyebrow">Kamar Tempat Tinggalmu</div>
                             <h2>Kamar {{ $kamar->nomor_kamar }}</h2>
@@ -1670,39 +1671,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                         </div>
                     </div>
                 </section>
+                @endif
 
-                <div class="summary-grid">
-                    <div class="summary-card">
-                        <i class="bi bi-calendar-check"></i>
-                        <span>Tanggal Mulai Menempati</span>
-                        <strong>
-                            {{ $tanggalMasuk?->locale('id')->translatedFormat('d F Y') ?? '-' }}
-                        </strong>
-                    </div>
-
-                    <div class="summary-card">
-                        <i class="bi bi-wallet2"></i>
-                        <span>Harga Sewa Bulanan</span>
-                        <strong>{{ $formatRupiah($kamar->harga) }}</strong>
-                    </div>
-
-                    <div class="summary-card">
-                        <i class="bi bi-people"></i>
-                        <span>Kapasitas Kamar</span>
-                        <strong>
-                            {{ $kamar->jumlah_penghuni }} / {{ $kamar->kapasitas }} orang
-                        </strong>
-                    </div>
-                </div>
-
-                <div class="section-heading">
-                    <div>
-                        <h2>Detail Kamar</h2>
-                        <p>Informasi lengkap mengenai kamar yang kamu tempati.</p>
-                    </div>
-                </div>
-
-                <div class="detail-grid">
+               <div class="detail-grid">
                     <div class="detail-item">
                         <span>Nama Kos</span>
                         <strong>KosHaven</strong>
@@ -1710,37 +1681,37 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
                     <div class="detail-item">
                         <span>Nomor Kamar</span>
-                        <strong>{{ $kamar->nomor_kamar }}</strong>
+                        <strong>{{ $kamar?->nomor_kamar ?? '-' }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Tipe Kamar</span>
-                        <strong>{{ $namaTipeKamar($kamar->tipe) }}</strong>
+                        <strong>{{ $namaTipeKamar($kamar?->tipe) }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Lantai</span>
-                        <strong>Lantai {{ $kamar->lantai ?? 1 }}</strong>
+                        <strong>Lantai {{ $kamar?->lantai ?? 1 }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Kamar Mandi</span>
-                        <strong>{{ $jenisKamarMandi($kamar->jenis_kamar_mandi) }}</strong>
+                        <strong>{{ $jenisKamarMandi($kamar?->jenis_kamar_mandi) }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Kapasitas</span>
-                        <strong>{{ $kamar->kapasitas }} orang</strong>
+                        <strong>{{ $kamar?->kapasitas ?? 0 }} orang</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Jumlah Penghuni</span>
-                        <strong>{{ $kamar->jumlah_penghuni }} orang</strong>
+                        <strong>{{ $kamar?->jumlah_penghuni ?? 0 }} orang</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Harga Bulanan</span>
-                        <strong>{{ $formatRupiah($kamar->harga) }}</strong>
+                        <strong>{{ $formatRupiah($kamar?->harga ?? 0) }}</strong>
                     </div>
 
                     <div class="detail-item">
@@ -1756,7 +1727,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                     <div class="detail-item">
                         <span>Tanggal Keluar</span>
                         <strong>
-                            {{ $bookingAktif->tanggal_keluar?->locale('id')->translatedFormat('d F Y') ?? 'Belum ditentukan' }}
+                            {{ $bookingAktif?->tanggal_keluar?->locale('id')->translatedFormat('d F Y') ?? 'Belum ditentukan' }}
                         </strong>
                     </div>
                 </div>
@@ -1802,7 +1773,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 <div class="report-box">
                     <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}">
                         @csrf
-                        <input type="hidden" name="kamar_id" value="{{ $kamar->id }}">
+                        <input type="hidden" name="kamar_id" value="{{ $kamar?->id }}">
 
                         <div class="form-grid">
                             <div class="form-group">
