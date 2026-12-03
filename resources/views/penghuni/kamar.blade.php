@@ -1530,70 +1530,14 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
 
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-    <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <div class="brand-icon">
-                <i class="bi bi-house-heart-fill"></i>
-            </div>
-            <div>
-                <div class="brand-name">KosHaven.</div>
-            </div>
-        </div>
-
-        <div class="nav-label">MENU PENGHUNI</div>
-
-        <nav class="nav-menu">
-            <a href="{{ route('penghuni.dashboard') }}">
-                <i class="bi bi-grid-1x2"></i>
-                Dashboard
-            </a>
-
-            <a href="{{ route('penghuni.kamar.index') }}" class="active" aria-current="page">
-                <i class="bi bi-door-open"></i>
-                Kamar Saya
-            </a>
-
-            <a href="{{ route('penghuni.tagihan.index') }}">
-                <i class="bi bi-receipt"></i>
-                Tagihan Bulanan
-            </a>
-
-            <a href="{{ route('penghuni.riwayat.index') }}">
-                <i class="bi bi-clock-history"></i>
-                Riwayat Pembayaran
-            </a>
-
-            <a href="{{ route('penghuni.fasilitas.index') }}">
-                <i class="bi bi-house-check"></i>
-                Fasilitas Kos
-            </a>
-
-            <a href="{{ route('penghuni.profil.index') }}">
-                <i class="bi bi-person-circle"></i>
-                Profil Saya
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <div class="profile-mini">
-                <div class="avatar">{{ $inisial ?: 'P' }}</div>
-                <div style="min-width:0">
-                    <div class="profile-name">{{ $namaPenghuni }}</div>
-                    <div class="profile-role">Penghuni KosHaven</div>
-                </div>
-            </div>
-
-            <div class="logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-        </div>
-    </aside>
+    @include('penghuni.partials.sidebar')
 
     <main class="main">
         <header class="topbar">
@@ -1684,7 +1628,7 @@
 
                             <p>
                                 {{ $namaTipeKamar($kamar->tipe) }}
-                                · {{ $jenisKamarMandi($kamar->jenis_kamar_mandi) }}
+                                Â· {{ $jenisKamarMandi($kamar->jenis_kamar_mandi) }}
                             </p>
 
                             <div class="hero-price">
@@ -1808,74 +1752,81 @@
                     </div>
                 @endif
 
-                <div class="section-heading">
+                <div class="section-heading" id="keluhan">
                     <div>
-                        <h2>Laporan Kondisi Kamar</h2>
-                        <p>Sampaikan jika terdapat kerusakan atau kendala pada kamar.</p>
-                    </div>
-                </div>
-
-                <div class="alert alert-info">
-                    <i class="bi bi-info-circle-fill"></i>
-                    <div>
-                        Gunakan formulir ini untuk mencatat laporan kondisi kamar.
-                        Data laporan pada halaman ini tersimpan di browser perangkat yang digunakan.
+                        <h2>Ajukan Keluhan Kamar / Fasilitas</h2>
+                        <p>Keluhan wajib disertai bukti gambar agar Petugas dapat segera menindaklanjuti.</p>
                     </div>
                 </div>
 
                 <div class="report-box">
-                    <form id="reportForm">
+                    <form action="{{ route('penghuni.kamar.keluhan.store') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+                        <input type="hidden" name="kamar_id" value="{{ $kamar->id }}">
                         <div class="form-grid">
                             <div class="form-group">
-                                <label for="kategoriLaporan">Kategori Laporan *</label>
-                                <select id="kategoriLaporan" class="form-control" required>
+                                <label for="kategoriKeluhan">Kategori Keluhan *</label>
+                                <select id="kategoriKeluhan" name="kategori" class="form-control" required>
                                     <option value="">Pilih kategori</option>
-                                    <option value="Kerusakan fasilitas">Kerusakan fasilitas</option>
-                                    <option value="Kebersihan kamar">Kebersihan kamar</option>
-                                    <option value="Kelistrikan">Kelistrikan</option>
-                                    <option value="Air dan kamar mandi">Air dan kamar mandi</option>
-                                    <option value="Lainnya">Lainnya</option>
+                                    <option value="kamar">Kondisi Kamar</option>
+                                    <option value="kamar_mandi">Air &amp; Kamar Mandi</option>
+                                    <option value="dapur_gas">Dapur &amp; Gas</option>
+                                    <option value="listrik_air">Listrik / AC / Wi-Fi</option>
+                                    <option value="kebersihan">Kebersihan</option>
+                                    <option value="keamanan">Keamanan</option>
+                                    <option value="lainnya">Lainnya</option>
                                 </select>
                             </div>
 
                             <div class="form-group">
-                                <label for="tanggalLaporan">Tanggal Laporan *</label>
+                                <label for="judulKeluhan">Judul Keluhan *</label>
                                 <input
-                                    type="date"
-                                    id="tanggalLaporan"
+                                    type="text"
+                                    id="judulKeluhan"
+                                    name="judul"
                                     class="form-control"
-                                    max="{{ now()->format('Y-m-d') }}"
-                                    value="{{ now()->format('Y-m-d') }}"
+                                    maxlength="150"
+                                    placeholder="Contoh: Keran kamar mandi bocor / Gas dapur habis"
                                     required
                                 >
                             </div>
                         </div>
 
                         <div class="form-group">
-                            <label for="deskripsiLaporan">Deskripsi Laporan *</label>
+                            <label for="deskripsiKeluhan">Deskripsi Keluhan *</label>
                             <textarea
-                                id="deskripsiLaporan"
+                                id="deskripsiKeluhan"
+                                name="deskripsi"
                                 class="form-control"
-                                maxlength="500"
-                                placeholder="Jelaskan kondisi atau kendala yang ingin dilaporkan..."
+                                maxlength="1000"
+                                placeholder="Jelaskan kendala secara detail agar Petugas mudah menangani..."
                                 required
                             ></textarea>
-                            <small style="display:block; margin-top:5px; color:var(--muted); font-size:10px;">
-                                Maksimal 500 karakter.
-                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fotoKeluhan">Bukti Gambar / Foto * (Disimpan ke Storage Â· JPG/PNG/WEBP maks 3MB)</label>
+                            <input
+                                type="file"
+                                id="fotoKeluhan"
+                                name="foto"
+                                class="form-control"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                required
+                            >
                         </div>
 
                         <button type="submit" class="button button-primary">
                             <i class="bi bi-send"></i>
-                            Simpan Laporan
+                            Kirim Keluhan + Bukti Foto
                         </button>
                     </form>
                 </div>
 
                 <div class="section-heading">
                     <div>
-                        <h2>Riwayat Laporan</h2>
-                        <p>Daftar laporan yang pernah kamu catat melalui browser ini.</p>
+                        <h2>Riwayat Keluhan Saya</h2>
+                        <p>Pantau status penanganan keluhan oleh Petugas KosHaven.</p>
                     </div>
                 </div>
 
@@ -1883,20 +1834,144 @@
                     <table class="report-table">
                         <thead>
                             <tr>
-                                <th>No.</th>
                                 <th>Tanggal</th>
-                                <th>Kategori</th>
-                                <th>Deskripsi</th>
+                                <th>Kategori &amp; Judul</th>
+                                <th>Bukti Foto</th>
+                                <th>Status &amp; Catatan Petugas</th>
                             </tr>
                         </thead>
-                        <tbody id="reportTableBody">
-                            <tr>
-                                <td colspan="4" class="report-empty">
-                                    Belum ada laporan kamar.
-                                </td>
-                            </tr>
+                        <tbody>
+                            @forelse($keluhanList as $keluhan)
+                                <tr>
+                                    <td>{{ $keluhan->created_at?->format('d/m/Y H:i') }}</td>
+                                    <td>
+                                        <strong>{{ $keluhan->judul }}</strong><br>
+                                        <small style="color:var(--muted);">{{ ucfirst(str_replace('_', ' ', $keluhan->kategori)) }} Â· {{ $keluhan->deskripsi }}</small>
+                                    </td>
+                                    <td>
+                                        @if($keluhan->foto)
+                                            <a href="{{ route('keluhan.foto', $keluhan) }}" target="_blank" style="color:var(--primary-light);text-decoration:underline;">
+                                                <i class="bi bi-image"></i> Lihat Bukti
+                                            </a>
+                                        @else
+                                            -
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="status-badge {{ $keluhan->status === 'selesai' ? 'status-available' : 'status-pending' }}">
+                                            {{ ucfirst($keluhan->status) }}
+                                        </span>
+                                        @if($keluhan->catatan_petugas)
+                                            <div style="margin-top:6px;font-size:11px;color:var(--muted);">
+                                                Catatan: {{ $keluhan->catatan_petugas }}
+                                            </div>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="report-empty">
+                                        Belum ada pengajuan keluhan kamar.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
+                </div>
+
+                <div class="section-heading" id="berhenti-ngekos" style="margin-top:28px;">
+                    <div>
+                        <h2>Pengajuan Pemberhentian Ngekos</h2>
+                        <p>Ajukan rencana berhenti ngekos (check-out) agar Petugas/Owner dapat meninjau kamar dan tagihan.</p>
+                    </div>
+                </div>
+
+                @php
+                    $adaBerhentiMenunggu = $pengajuanBerhenti->contains('status', 'menunggu');
+                @endphp
+
+                <div class="report-box">
+                    @if(! $adaBerhentiMenunggu)
+                        <form action="{{ route('penghuni.kamar.pemberhentian.store') }}" method="POST">
+                            @csrf
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="tanggalKeluarRencana">Rencana Tanggal Keluar *</label>
+                                    <input
+                                        type="date"
+                                        id="tanggalKeluarRencana"
+                                        name="tanggal_keluar_rencana"
+                                        class="form-control"
+                                        min="{{ now()->format('Y-m-d') }}"
+                                        value="{{ old('tanggal_keluar_rencana', now()->addDays(7)->format('Y-m-d')) }}"
+                                        required
+                                    >
+                                </div>
+                                <div class="form-group">
+                                    <label for="alasanBerhenti">Alasan Berhenti Ngekos *</label>
+                                    <input
+                                        type="text"
+                                        id="alasanBerhenti"
+                                        name="alasan"
+                                        class="form-control"
+                                        maxlength="500"
+                                        placeholder="Contoh: Pindah kerja / lulus kuliah"
+                                        required
+                                    >
+                                </div>
+                            </div>
+                            <button type="submit" class="button button-outline" style="border-color:rgba(213,143,143,.4);color:var(--danger);">
+                                <i class="bi bi-box-arrow-right"></i>
+                                Ajukan Pemberhentian Ngekos
+                            </button>
+                        </form>
+                    @else
+                        <div class="alert alert-info">
+                            <i class="bi bi-hourglass-split"></i>
+                            <div>Pengajuan pemberhentian ngekos Anda sedang menunggu peninjauan Petugas/Owner.</div>
+                        </div>
+                    @endif
+
+                    @if($pengajuanBerhenti->isNotEmpty())
+                        <div class="report-table-wrap" style="margin-top:14px;">
+                            <table class="report-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rencana Keluar</th>
+                                        <th>Alasan</th>
+                                        <th>Status</th>
+                                        <th>Aksi / Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($pengajuanBerhenti as $req)
+                                        <tr>
+                                            <td>{{ $req->tanggal_keluar_rencana?->format('d/m/Y') }}</td>
+                                            <td>{{ $req->alasan }}</td>
+                                            <td>
+                                                <span class="status-badge {{ $req->status === 'disetujui' ? 'status-available' : 'status-pending' }}">
+                                                    {{ ucfirst($req->status) }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                @if($req->status === 'menunggu')
+                                                    <form action="{{ route('penghuni.kamar.pemberhentian.batalkan', $req) }}" method="POST" style="display:inline;">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="button button-outline" style="padding:5px 10px;font-size:11px;">
+                                                            Batalkan
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <small style="color:var(--muted);">{{ $req->catatan_petugas ?: '-' }}</small>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
                 </div>
 
             {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
@@ -1942,8 +2017,8 @@
 
                             <p>
                                 {{ $namaTipeKamar($kamarMenunggu?->tipe ?? '-') }}
-                                · Lantai {{ $kamarMenunggu?->lantai ?? 1 }}
-                                · {{ $jenisKamarMandi($kamarMenunggu?->jenis_kamar_mandi ?? '-') }}
+                                Â· Lantai {{ $kamarMenunggu?->lantai ?? 1 }}
+                                Â· {{ $jenisKamarMandi($kamarMenunggu?->jenis_kamar_mandi ?? '-') }}
                             </p>
 
                             <div class="pending-details">
@@ -1962,13 +2037,96 @@
                                 </div>
 
                                 <div class="pending-detail">
-                                    Rencana Masuk
+                                    Tanggal Penempatan
                                     <strong>
                                         {{ $bookingMenunggu->tanggal_masuk?->locale('id')->translatedFormat('d F Y') ?? '-' }}
+                                        {{ $bookingMenunggu->jam_kedatangan ? 'Â· ' . $bookingMenunggu->jam_kedatangan : '' }}
+                                    </strong>
+                                </div>
+
+                                <div class="pending-detail">
+                                    Siklus Tagihan
+                                    <strong>
+                                        {{ $bookingMenunggu->siklus_tagihan === 'per_6_bulan' ? 'Per 6 Bulan' : 'Bulanan (1 Bulan)' }}
                                     </strong>
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- FORM ATUR TANGGAL PENEMPATAN SETELAH DP (#18) -->
+                    <div style="margin:0 22px 20px;padding:18px;border-radius:12px;background:#EEF6F7;border:1px solid rgba(40,150,152,.25);">
+                        <h3 style="font-size:15px;margin-bottom:6px;color:var(--primary-light);">
+                            <i class="bi bi-calendar2-check"></i> Tentukan / Perbarui Tanggal Penempatan Kamar
+                        </h3>
+                        <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">
+                            Karena Anda sudah melakukan DP, silakan tentukan tanggal penempatan (check-in), perkiraan jam tiba, dan kontak darurat agar Petugas dapat menyiapkan kamar.
+                        </p>
+                        <form action="{{ route('penghuni.kamar.booking.penempatan', $bookingMenunggu) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="updateTanggalMasuk">Tanggal Penempatan *</label>
+                                    <input
+                                        type="date"
+                                        id="updateTanggalMasuk"
+                                        name="tanggal_masuk"
+                                        class="form-control"
+                                        min="{{ now()->format('Y-m-d') }}"
+                                        value="{{ old('tanggal_masuk', $bookingMenunggu->tanggal_masuk?->format('Y-m-d') ?? now()->format('Y-m-d')) }}"
+                                        required
+                                    >
+                                </div>
+                                <div class="form-group">
+                                    <label for="jamKedatanganUpdate">Perkiraan Jam Kedatangan</label>
+                                    <input
+                                        type="time"
+                                        id="jamKedatanganUpdate"
+                                        name="jam_kedatangan"
+                                        class="form-control"
+                                        value="{{ old('jam_kedatangan', $bookingMenunggu->jam_kedatangan) }}"
+                                    >
+                                </div>
+                                <div class="form-group">
+                                    <label for="kontakDaruratNama">Kontak Darurat (Nama)</label>
+                                    <input
+                                        type="text"
+                                        id="kontakDaruratNama"
+                                        name="kontak_darurat_nama"
+                                        class="form-control"
+                                        value="{{ old('kontak_darurat_nama', $user->tenantProfile?->kontak_darurat_nama) }}"
+                                        placeholder="Nama keluarga/kerabat"
+                                    >
+                                </div>
+                                <div class="form-group">
+                                    <label for="kontakDaruratTelp">Kontak Darurat (Telepon)</label>
+                                    <input
+                                        type="text"
+                                        id="kontakDaruratTelp"
+                                        name="kontak_darurat_telepon"
+                                        class="form-control"
+                                        value="{{ old('kontak_darurat_telepon', $user->tenantProfile?->kontak_darurat_telepon) }}"
+                                        placeholder="08xxxxxxxxxx"
+                                    >
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="catatanPenempatan">Catatan Penempatan</label>
+                                <input
+                                    type="text"
+                                    id="catatanPenempatan"
+                                    name="catatan_penempatan"
+                                    class="form-control"
+                                    value="{{ old('catatan_penempatan', $bookingMenunggu->catatan_penempatan) }}"
+                                    placeholder="Contoh: Membawa motor / butuh bantuan angkat barang"
+                                >
+                            </div>
+                            <button type="submit" class="button button-primary">
+                                <i class="bi bi-check2-circle"></i>
+                                Simpan Tanggal &amp; Detail Penempatan
+                            </button>
+                        </form>
                     </div>
 
                     <div class="pending-actions" style="padding:0 22px 22px;">
@@ -2145,7 +2303,7 @@
                                                 <h3>Kamar {{ $item->nomor_kamar }}</h3>
                                                 <p>
                                                     {{ $namaTipeKamar($item->tipe) }}
-                                                    · {{ $jenisKamarMandi($item->jenis_kamar_mandi) }}
+                                                    Â· {{ $jenisKamarMandi($item->jenis_kamar_mandi) }}
                                                 </p>
                                             </div>
 
@@ -2224,7 +2382,7 @@
                                             <h3>Booking Kamar dengan DP (Uang Muka)</h3>
 
                                             <p>
-                                                Kamar <strong>{{ $item->nomor_kamar }}</strong> · Harga Sewa Bulanan
+                                                Kamar <strong>{{ $item->nomor_kamar }}</strong> Â· Harga Sewa Bulanan
                                                 <strong style="color:var(--primary-light);">{{ $formatRupiah($hargaSewa) }}/bulan</strong>.
                                                 Lengkapi data diri dan pembayaran DP minimal {{ $formatRupiah($minimalDpItem) }}.
                                             </p>
@@ -2236,7 +2394,7 @@
                                                     </strong>
                                                     @foreach($bankAccounts as $bank)
                                                         <div style="color:var(--text);">
-                                                            {{ $bank->nama_bank }} — <strong>{{ $bank->nomor_rekening }}</strong> (a.n. {{ $bank->atas_nama }})
+                                                            {{ $bank->nama_bank }} â€” <strong>{{ $bank->nomor_rekening }}</strong> (a.n. {{ $bank->atas_nama }})
                                                         </div>
                                                     @endforeach
                                                 </div>
@@ -2302,7 +2460,7 @@
 
                                                     <div class="form-group">
                                                         <label for="tanggalMasuk{{ $item->id }}">
-                                                            Rencana Tanggal Check-in *
+                                                            Tanggal Penempatan (Check-in) *
                                                         </label>
                                                         <input
                                                             type="date"
@@ -2318,6 +2476,36 @@
                                                                 <span class="field-error">{{ $message }}</span>
                                                             @enderror
                                                         @endif
+                                                    </div>
+                                                </div>
+
+                                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                                    <div class="form-group">
+                                                        <label for="siklusTagihan{{ $item->id }}">
+                                                            Siklus Tagihan Sewa *
+                                                        </label>
+                                                        <select
+                                                            id="siklusTagihan{{ $item->id }}"
+                                                            name="siklus_tagihan"
+                                                            class="form-control"
+                                                            data-siklus-select
+                                                            required
+                                                        >
+                                                            <option value="bulanan" {{ ($isOldItem ? old('siklus_tagihan') : 'bulanan') === 'bulanan' ? 'selected' : '' }}>Per 1 Bulan ({{ $formatRupiah($hargaSewa) }})</option>
+                                                            <option value="per_6_bulan" {{ ($isOldItem ? old('siklus_tagihan') : '') === 'per_6_bulan' ? 'selected' : '' }}>Per 6 Bulan ({{ $formatRupiah($hargaSewa * 6) }})</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label for="jamKedatangan{{ $item->id }}">
+                                                            Perkiraan Jam Kedatangan
+                                                        </label>
+                                                        <input
+                                                            type="time"
+                                                            id="jamKedatangan{{ $item->id }}"
+                                                            name="jam_kedatangan"
+                                                            class="form-control"
+                                                            value="{{ $isOldItem ? old('jam_kedatangan') : '10:00' }}"
+                                                        >
                                                     </div>
                                                 </div>
 
@@ -2401,7 +2589,7 @@
 
                                                 <div class="form-group">
                                                     <label for="buktiDp{{ $item->id }}">
-                                                        Bukti Pembayaran DP (Opsional · JPG/PNG/WEBP/PDF maks 2MB)
+                                                        Bukti Pembayaran DP (Opsional Â· JPG/PNG/WEBP/PDF maks 2MB)
                                                     </label>
                                                     <input
                                                         type="file"
@@ -2417,7 +2605,7 @@
                                                     @endif
                                                 </div>
 
-                                                <div style="margin:12px 0 14px;padding:13px 15px;border-radius:11px;background:#171B20;border:1px solid rgba(198,164,119,.3);display:grid;gap:7px;font-size:12px;">
+                                                <div style="margin:12px 0 14px;padding:13px 15px;border-radius:11px;background:#EEF6F7;border:1px solid rgba(40,150,152,.28);display:grid;gap:7px;font-size:12px;">
                                                     <div style="display:flex;justify-content:space-between;color:var(--muted);">
                                                         <span>Harga Kamar</span>
                                                         <strong style="color:var(--text);" data-summary-price>{{ $formatRupiah($hargaSewa) }}</strong>
@@ -2487,7 +2675,7 @@
             @endif
 
             <div class="footer">
-                © {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
+                Â© {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
             </div>
 
         </div>
@@ -2617,15 +2805,21 @@
             }
 
             document.querySelectorAll('[data-dp-form-area]').forEach(area => {
-                const price = Number(area.dataset.price || 0);
+                const monthlyPrice = Number(area.dataset.price || 0);
                 const minDp = Number(area.dataset.minDp || 300000);
                 const input = area.querySelector('[data-dp-input]');
                 const form = area.querySelector('[data-dp-booking-form]');
+                const priceEl = area.querySelector('[data-summary-price]');
                 const dpEl = area.querySelector('[data-summary-dp]');
                 const remEl = area.querySelector('[data-summary-remaining]');
                 const errEl = area.querySelector('[data-dp-inline-error]');
                 const metodeSelect = area.querySelector('[data-dp-metode-select]');
+                const siklusSelect = area.querySelector('[data-siklus-select]');
                 const qrisBox = area.querySelector('[data-kh-qris-box]');
+
+                function getTotalPeriode() {
+                    return siklusSelect?.value === 'per_6_bulan' ? monthlyPrice * 6 : monthlyPrice;
+                }
 
                 function syncDpQris() {
                     if (!metodeSelect || !qrisBox) return;
@@ -2637,10 +2831,14 @@
 
                 function syncDpSummary() {
                     if (!input) return true;
+                    const totalPeriode = getTotalPeriode();
+                    input.max = String(totalPeriode);
+                    if (priceEl) priceEl.textContent = formatIdr(totalPeriode);
+
                     const raw = input.value.trim();
                     const dp = Number(raw || 0);
                     const safeDp = Number.isFinite(dp) && dp > 0 ? dp : 0;
-                    const sisa = Math.max(0, price - safeDp);
+                    const sisa = Math.max(0, totalPeriode - safeDp);
 
                     if (dpEl) dpEl.textContent = formatIdr(safeDp);
                     if (remEl) remEl.textContent = formatIdr(sisa);
@@ -2649,9 +2847,9 @@
                     if (!raw || !Number.isInteger(dp) || dp <= 0) {
                         msg = 'Nominal DP harus berupa angka bulat lebih dari Rp 0.';
                     } else if (dp < minDp) {
-                        msg = `Nominal DP minimal ${formatIdr(minDp)} (30% dari harga kamar).`;
-                    } else if (dp > price) {
-                        msg = `Nominal DP tidak boleh melebihi harga sewa kamar (${formatIdr(price)}).`;
+                        msg = `Nominal DP minimal ${formatIdr(minDp)} (30% dari harga sewa 1 bulan).`;
+                    } else if (dp > totalPeriode) {
+                        msg = `Nominal DP tidak boleh melebihi total tagihan periode (${formatIdr(totalPeriode)}).`;
                     }
 
                     if (errEl) {
@@ -2661,6 +2859,7 @@
                     return msg === '';
                 }
 
+                siklusSelect?.addEventListener('change', syncDpSummary);
                 input?.addEventListener('input', syncDpSummary);
                 form?.addEventListener('submit', function (event) {
                     if (!syncDpSummary()) {

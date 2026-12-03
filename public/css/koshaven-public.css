@@ -1,0 +1,249 @@
+/* =========================================================
+   KosHaven Public Pages Theme (Home, Login, Register, Detail, Kuitansi)
+   Palette:
+   #F48120 | #F9B916 | #2A7289 | #1B5568 | #3AB8BA | #289698 | #FFFFFF
+========================================================= */
+
+:root {
+    --bg: #F4F8F9;
+    --bg-dark: #1B5568;
+    --bg-deep: #1B5568;
+    --surface: #FFFFFF;
+    --surface-2: #EEF6F7;
+    --surface-light: #EEF6F7;
+    --gold: #F48120;
+    --gold-light: #F9B916;
+    --primary: #1B5568;
+    --primary-light: #289698;
+    --ivory: #1B5568;
+    --text: #1B5568;
+    --muted: #527482;
+    --silver: #527482;
+    --border: rgba(27, 85, 104, .14);
+}
+
+body {
+    background: #F4F8F9 !important;
+    color: #1B5568 !important;
+}
+
+/* NAVBAR */
+.navbar,
+header.navbar {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid rgba(27, 85, 104, .10) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 0 2px 14px rgba(27, 85, 104, .06) !important;
+}
+
+.navbar a,
+.navbar .logo,
+.navbar .nav-links a {
+    color: #1B5568 !important;
+}
+
+.navbar .logo span,
+.logo-gold {
+    color: #F48120 !important;
+}
+
+.navbar .btn-login,
+.navbar .nav-login {
+    border-color: rgba(27, 85, 104, .25) !important;
+    color: #1B5568 !important;
+    background: #FFFFFF !important;
+}
+
+.navbar .btn-register,
+.navbar .nav-register,
+.btn-primary,
+.login-button,
+.register-button,
+.search-button {
+    background: #F48120 !important;
+    color: #FFFFFF !important;
+    border-color: #F48120 !important;
+}
+
+.navbar .btn-register:hover,
+.btn-primary:hover,
+.login-button:hover,
+.register-button:hover,
+.search-button:hover {
+    background: #1B5568 !important;
+    border-color: #1B5568 !important;
+}
+
+/* HERO & VISUAL PANELS */
+.hero,
+.login-visual,
+.register-visual {
+    background: linear-gradient(135deg, #1B5568, #2A7289) !important;
+    color: #FFFFFF !important;
+}
+
+.hero h1,
+.hero p,
+.login-visual h1,
+.login-visual h2,
+.login-visual p,
+.register-visual h1,
+.register-visual h2,
+.register-visual p {
+    color: #FFFFFF !important;
+}
+
+.hero h1 span,
+.section-header h2 span,
+.section-label {
+    color: #F9B916 !important;
+}
+
+.section .section-label {
+    color: #289698 !important;
+}
+
+.section h2,
+.section h3 {
+    color: #1B5568 !important;
+}
+
+.section h2 span {
+    color: #F48120 !important;
+}
+
+/* HOME OCCUPANCY PANEL & CARDS */
+.occupancy-panel {
+    background: #1B5568 !important;
+    border: 1px solid #2A7289 !important;
+    color: #FFFFFF !important;
+}
+
+.occupancy-panel h3 {
+    color: #FFFFFF !important;
+}
+
+.occupancy-bar-fill {
+    background: linear-gradient(90deg, #3AB8BA, #F9B916) !important;
+}
+
+.availability-summary-card {
+    background: rgba(255, 255, 255, .10) !important;
+    border: 1px solid rgba(255, 255, 255, .16) !important;
+    color: #FFFFFF !important;
+}
+
+.availability-summary-card span {
+    color: rgba(255, 255, 255, .78) !important;
+}
+
+.availability-summary-card strong {
+    color: #FFFFFF !important;
+}
+
+.status-pill {
+    background: #FFFFFF !important;
+    color: #1B5568 !important;
+    border: 1px solid rgba(27, 85, 104, .18) !important;
+}
+
+.status-pill.active,
+.status-pill:hover {
+    background: #1B5568 !important;
+    color: #FFFFFF !important;
+    border-color: #1B5568 !important;
+}
+
+.room-card,
+.feature-card,
+.facility-card,
+.search-box,
+.search-bar,
+.login-content,
+.register-content {
+    background: #FFFFFF !important;
+    border-color: rgba(27, 85, 104, .12) !important;
+    color: #1B5568 !important;
+}
+
+.room-info h3,
+.room-footer strong {
+    color: #1B5568 !important;
+}
+
+.room-type {
+    color: #289698 !important;
+}
+
+.room-status.available {
+    background: #289698 !important;
+    color: #FFFFFF !important;
+}
+
+.room-status.unavailable {
+    background: #F48120 !important;
+    color: #FFFFFF !important;
+}
+
+.room-status.booked-dp {
+    background: #F9B916 !important;
+    color: #1B5568 !important;
+}
+
+.room-status.maintenance {
+    background: #2A7289 !important;
+    color: #FFFFFF !important;
+}
+
+.room-button {
+    background: #1B5568 !important;
+    color: #FFFFFF !important;
+}
+
+.room-button:hover {
+    background: #F48120 !important;
+}
+
+/* LOGIN & REGISTER FORM INPUTS */
+.login-content input:not([type="checkbox"]),
+.register-content input:not([type="checkbox"]),
+.search-box select,
+.search-box input {
+    background: #F8FBFC !important;
+    color: #1B5568 !important;
+    border: 1px solid rgba(27, 85, 104, .20) !important;
+}
+
+.login-content label,
+.register-content label,
+.form-heading h2 {
+    color: #1B5568 !important;
+}
+
+.form-heading span {
+    color: #289698 !important;
+}
+
+.form-heading p,
+.register-text,
+.back-home {
+    color: #527482 !important;
+}
+
+.register-text a,
+.forgot-link {
+    color: #F48120 !important;
+}
+
+footer,
+.footer {
+    background: #1B5568 !important;
+    color: #FFFFFF !important;
+}
+
+footer a,
+footer p,
+footer span {
+    color: rgba(255, 255, 255, .82) !important;
+}

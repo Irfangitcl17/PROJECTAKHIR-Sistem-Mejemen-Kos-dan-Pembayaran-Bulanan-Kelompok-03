@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1259,6 +1259,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1276,66 +1277,7 @@
 @endphp
 
 
-<aside class="sidebar" id="sidebar">
-    <div class="brand">
-        <div class="brand-icon">
-            <i class="bi bi-house-heart-fill"></i>
-        </div>
-        <div>
-            <div class="brand-name">KosHaven.</div>
-        </div>
-    </div>
-
-    <div class="nav-label">MENU PENGHUNI</div>
-
-    <nav class="nav-menu">
-        <a href="{{ route('penghuni.dashboard') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-grid-1x2"></i> Dashboard
-        </a>
-
-        <a href="{{ route('penghuni.kamar.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-door-open"></i> Kamar Saya
-        </a>
-
-        <a href="{{ route('penghuni.tagihan.index') }}" class="nav-link active" aria-current="page">
-            <i class="bi bi-receipt"></i> Tagihan Bulanan
-        </a>
-
-        <a href="{{ route('penghuni.riwayat.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-clock-history"></i> Riwayat Pembayaran
-        </a>
-
-        <a href="{{ route('penghuni.fasilitas.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-house-check"></i> Fasilitas Kos
-        </a>
-
-        <a href="{{ route('penghuni.profil.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-person-circle"></i> Profil Saya
-        </a>
-    </nav>
-
-    @php
-        $namaPenghuni = auth()->user()?->name ?? 'Penghuni KosHaven';
-        $inisialPenghuni = collect(preg_split('/\s+/', trim($namaPenghuni)))
-            ->filter()
-            ->take(2)
-            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
-            ->implode('') ?: 'PG';
-    @endphp
-    <div class="sidebar-bottom">
-        <div class="profile-mini">
-            <div class="avatar" id="sidebarAvatar">{{ $inisialPenghuni }}</div>
-            <div>
-                <strong id="sidebarName">{{ $namaPenghuni }}</strong>
-                <span>Penghuni KosHaven</span>
-            </div>
-        </div>
-
-        <div class="logout-component-wrapper">
-            @include('components.logout-modal')
-        </div>
-    </div>
-</aside>
+@include('penghuni.partials.sidebar')
 
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
@@ -1516,6 +1458,11 @@
                                     <span class="bill-amount">
                                         Rp {{ number_format($tagihan['jumlah'], 0, ',', '.') }}
                                     </span>
+                                    @if (($tagihan['denda'] ?? 0) > 0)
+                                        <span class="bill-code" style="color:var(--danger);font-weight:700;">
+                                            Termasuk Denda: Rp {{ number_format($tagihan['denda'], 0, ',', '.') }}
+                                        </span>
+                                    @endif
                                 </td>
 
                                 <td>
@@ -1615,6 +1562,16 @@
                 <div class="detail-row">
                     <span>Metode Pembayaran</span>
                     <strong id="detailMethod">-</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Tagihan Pokok Sewa</span>
+                    <strong id="detailPokok">Rp 0</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Denda Keterlambatan</span>
+                    <strong id="detailDenda" style="color:var(--danger);">Rp 0</strong>
                 </div>
 
                 <div class="detail-row">
@@ -1927,6 +1884,9 @@
                             <span class="bill-amount">
                                 ${formatRupiah(item.jumlah)}
                             </span>
+                            ${Number(item.denda || 0) > 0
+                                ? `<span class="bill-code" style="color:var(--danger);font-weight:700;">Termasuk Denda: ${formatRupiah(item.denda)}</span>`
+                                : ''}
                         </td>
 
                         <td>${formatTanggal(item.jatuh_tempo)}</td>
@@ -2066,6 +2026,12 @@
         document.getElementById('detailMethod').textContent =
             item.metode || '-';
 
+        document.getElementById('detailPokok').textContent =
+            formatRupiah(item.jumlah_pokok ?? item.jumlah);
+
+        document.getElementById('detailDenda').textContent =
+            Number(item.denda || 0) > 0 ? formatRupiah(item.denda) : 'Rp 0';
+
         document.getElementById('detailTerbayar').textContent =
             formatRupiah(item.terbayar ?? 0);
 
@@ -2109,11 +2075,11 @@
                     <div class="installment-item">
                         <div class="installment-meta">
                             <strong>${formatTanggal(c.tanggal)}</strong>
-                            <small>${escapeHTML(c.metode || '-')} · ${escapeHTML(c.status_label || c.status || '-')}</small>
+                            <small>${escapeHTML(c.metode || '-')} Â· ${escapeHTML(c.status_label || c.status || '-')}</small>
                         </div>
                         <div class="installment-right">
                             <span class="installment-amount">${formatRupiah(c.jumlah)}</span>
-                            ${links.length ? `<div class="installment-links">${links.join(' · ')}</div>` : ''}
+                            ${links.length ? `<div class="installment-links">${links.join(' Â· ')}</div>` : ''}
                         </div>
                     </div>
                 `;

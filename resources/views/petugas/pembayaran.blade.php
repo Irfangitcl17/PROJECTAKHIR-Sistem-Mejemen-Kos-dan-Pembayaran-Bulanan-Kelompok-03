@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -924,6 +924,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>

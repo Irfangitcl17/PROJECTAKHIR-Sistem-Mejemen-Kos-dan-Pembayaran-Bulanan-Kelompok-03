@@ -25,15 +25,15 @@ class PembayaranSeeder extends Seeder
                 );
             }
 
-            $verifikator = User::whereIn('role', ['admin', 'petugas'])
-                ->orderByRaw("CASE WHEN role = 'admin' THEN 0 ELSE 1 END")
+            $verifikator = User::whereIn('role', ['owner', 'admin', 'petugas'])
+                ->orderByRaw("CASE WHEN role IN ('owner', 'admin') THEN 0 ELSE 1 END")
                 ->first();
 
             if (!$verifikator) {
                 $this->call(AdminPetugasSeeder::class);
 
-                $verifikator = User::whereIn('role', ['admin', 'petugas'])
-                    ->orderByRaw("CASE WHEN role = 'admin' THEN 0 ELSE 1 END")
+                $verifikator = User::whereIn('role', ['owner', 'admin', 'petugas'])
+                    ->orderByRaw("CASE WHEN role IN ('owner', 'admin') THEN 0 ELSE 1 END")
                     ->first();
             }
 
@@ -41,9 +41,9 @@ class PembayaranSeeder extends Seeder
                 $verifikator = User::firstOrCreate(
                     ['email' => 'admin@koshaven.test'],
                     [
-                        'name' => 'Admin KosHaven',
+                        'name' => 'Owner KosHaven',
                         'password' => Hash::make('password'),
-                        'role' => 'admin',
+                        'role' => 'owner',
                         'phone' => '081200000001',
                     ]
                 );

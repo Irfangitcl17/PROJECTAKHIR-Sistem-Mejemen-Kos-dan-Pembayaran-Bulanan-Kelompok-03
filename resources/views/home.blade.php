@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -737,6 +737,69 @@
         .room-status.unavailable {
             color: #F0B7B7;
             background: rgba(105,42,42,.9);
+        }
+
+        .room-status.booked-dp {
+            color: #F6DFB5;
+            background: rgba(126,90,34,.92);
+        }
+
+        .room-status.maintenance {
+            color: #CBE0F5;
+            background: rgba(45,70,98,.92);
+        }
+
+        .occupancy-panel {
+            background: linear-gradient(135deg, rgba(36, 42, 49, .95), rgba(22, 27, 33, .98));
+            border: 1px solid rgba(198, 164, 119, .24);
+            border-radius: 18px;
+            padding: 20px 22px;
+            margin-bottom: 24px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, .2);
+        }
+
+        .occupancy-bar-wrap {
+            margin-top: 14px;
+            background: rgba(255, 255, 255, .06);
+            border-radius: 999px;
+            height: 10px;
+            overflow: hidden;
+        }
+
+        .occupancy-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #C6A477, #E0C49B);
+            transition: width .4s ease;
+        }
+
+        .status-filter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 15px;
+            border-radius: 999px;
+            border: 1px solid rgba(187, 196, 205, .18);
+            background: rgba(36, 42, 49, .85);
+            color: #BBC4CD;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .status-pill:hover,
+        .status-pill.active {
+            border-color: rgba(198, 164, 119, .6);
+            background: rgba(198, 164, 119, .18);
+            color: #F4F0E8;
         }
 
         .room-info {
@@ -2211,6 +2274,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-public.css') }}">
 </head>
 
 <body>
@@ -2411,33 +2475,69 @@
                 </a>
             </div>
 
-            <!-- RINGKASAN KAMAR -->
-            <div class="room-availability-summary">
-
-                <div class="availability-summary-card">
-                    <div class="availability-summary-icon"><i class="bi bi-door-open"></i></div>
+            <!-- RINGKASAN STATUS HUNIAN REAL-TIME (#14) -->
+            <div class="occupancy-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
-                        <span>Kamar Single Tersedia</span>
-                        <strong>{{ $totalSingle }} Kamar</strong>
+                        <span style="font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#E0C49B;font-weight:700;">STATUS KETERSEDIAAN &amp; HUNIAN REAL-TIME</span>
+                        <h3 style="margin-top:4px;font-size:20px;color:#F4F0E8;">
+                            {{ $totalTersedia }} Kamar Siap Huni dari {{ $totalKamar }} Total Kamar
+                        </h3>
+                    </div>
+                    <div style="text-align:right;">
+                        <span style="font-size:12px;color:#A9B0B8;">Tingkat Okupansi</span>
+                        <div style="font-size:22px;font-weight:800;color:#E0C49B;">{{ $occupancyPercent }}% Terisi</div>
                     </div>
                 </div>
 
-                <div class="availability-summary-card">
-                    <div class="availability-summary-icon"><i class="bi bi-buildings"></i></div>
-                    <div>
-                        <span>Kamar Double Tersedia</span>
-                        <strong>{{ $totalDouble }} Kamar</strong>
-                    </div>
+                <div class="occupancy-bar-wrap" aria-label="Persentase hunian {{ $occupancyPercent }}%">
+                    <div class="occupancy-bar-fill" style="width: {{ $occupancyPercent }}%;"></div>
                 </div>
 
-                <div class="availability-summary-card">
-                    <div class="availability-summary-icon"><i class="bi bi-house-check"></i></div>
-                    <div>
-                        <span>Total Kamar Tersedia</span>
-                        <strong>{{ $totalTersedia }} Kamar</strong>
+                <div class="room-availability-summary" style="margin-top:18px;margin-bottom:0;">
+                    <div class="availability-summary-card">
+                        <div class="availability-summary-icon" style="color:#91AE9B;"><i class="bi bi-check-circle"></i></div>
+                        <div>
+                            <span>Kamar Tersedia</span>
+                            <strong>{{ $totalTersedia }} Kamar (Single: {{ $totalSingle }} Â· Double: {{ $totalDouble }})</strong>
+                        </div>
+                    </div>
+
+                    <div class="availability-summary-card">
+                        <div class="availability-summary-icon" style="color:#D58F8F;"><i class="bi bi-house-lock"></i></div>
+                        <div>
+                            <span>Kamar Terisi</span>
+                            <strong>{{ $totalTerisi }} Kamar</strong>
+                        </div>
+                    </div>
+
+                    <div class="availability-summary-card">
+                        <div class="availability-summary-icon" style="color:#D9B77F;"><i class="bi bi-bookmark-check"></i></div>
+                        <div>
+                            <span>Booked (DP) / Perbaikan</span>
+                            <strong>{{ $totalBookedDp }} Booked DP Â· {{ $totalMaintenance }} Perbaikan</strong>
+                        </div>
                     </div>
                 </div>
+            </div>
 
+            <!-- FILTER CEPAT STATUS KAMAR -->
+            <div class="status-filter-pills" role="group" aria-label="Filter status kamar">
+                <button type="button" class="status-pill active" data-status-filter="">
+                    <i class="bi bi-grid"></i> Semua ({{ $totalKamar }})
+                </button>
+                <button type="button" class="status-pill" data-status-filter="tersedia">
+                    <i class="bi bi-check-circle-fill" style="color:#91AE9B;"></i> Tersedia ({{ $totalTersedia }})
+                </button>
+                <button type="button" class="status-pill" data-status-filter="terisi">
+                    <i class="bi bi-people-fill" style="color:#D58F8F;"></i> Terisi ({{ $totalTerisi }})
+                </button>
+                <button type="button" class="status-pill" data-status-filter="booked_dp">
+                    <i class="bi bi-bookmark-star-fill" style="color:#D9B77F;"></i> Booked DP ({{ $totalBookedDp }})
+                </button>
+                <button type="button" class="status-pill" data-status-filter="maintenance">
+                    <i class="bi bi-tools" style="color:#9BB5D1;"></i> Perbaikan ({{ $totalMaintenance }})
+                </button>
             </div>
 
             <!-- DATA KAMAR DARI DATABASE -->
@@ -2449,9 +2549,26 @@
                         $tersedia = $kamar->status === 'tersedia'
                             && (int) $kamar->jumlah_penghuni < (int) $kamar->kapasitas;
 
-                        $statusLabel = $kamar->status === 'maintenance'
-                            ? 'Maintenance'
-                            : ($tersedia ? 'Tersedia' : 'Terisi');
+                        $statusKey = match (true) {
+                            $kamar->status === 'maintenance' => 'maintenance',
+                            $kamar->status === 'booked_dp' => 'booked_dp',
+                            $tersedia => 'tersedia',
+                            default => 'terisi',
+                        };
+
+                        $statusLabel = match ($statusKey) {
+                            'maintenance' => 'Perbaikan',
+                            'booked_dp' => 'Booked (DP)',
+                            'tersedia' => 'Tersedia',
+                            default => 'Terisi',
+                        };
+
+                        $statusClass = match ($statusKey) {
+                            'maintenance' => 'maintenance',
+                            'booked_dp' => 'booked-dp',
+                            'tersedia' => 'available',
+                            default => 'unavailable',
+                        };
 
                         $fotoKamar = $kamar->foto
                             ? asset('storage/' . $kamar->foto)
@@ -2490,6 +2607,7 @@
                         class="room-card"
                         data-type="{{ $kamar->tipe }}"
                         data-price="{{ $kamar->harga }}"
+                        data-status="{{ $statusKey }}"
                     >
 
                         <div class="room-image">
@@ -2500,7 +2618,7 @@
                                 onerror="this.onerror=null;this.src='{{ asset('image/gambar utama navbar.jpeg') }}';"
                             >
 
-                            <span class="room-status {{ $tersedia ? 'available' : 'unavailable' }}">
+                            <span class="room-status {{ $statusClass }}">
                                 {{ $statusLabel }}
                             </span>
                         </div>
@@ -2813,7 +2931,7 @@
 
         <div class="footer-bottom">
             <div class="container">
-                <p>© {{ date('Y') }} KosHaven. All Rights Reserved.</p>
+                <p>Â© {{ date('Y') }} KosHaven. All Rights Reserved.</p>
                 <p>Dibuat untuk hunian yang lebih nyaman.</p>
             </div>
         </div>
@@ -3640,6 +3758,17 @@
 
             const roomCards = document.querySelectorAll('.room-card');
             const searchMessage = document.getElementById('searchMessage');
+            const statusPills = document.querySelectorAll('.status-pill');
+            let selectedStatus = '';
+
+            statusPills.forEach(function (pill) {
+                pill.addEventListener('click', function () {
+                    statusPills.forEach(p => p.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedStatus = this.dataset.statusFilter || '';
+                    filterRooms(false);
+                });
+            });
 
             function matchesBudget(price, budget) {
                 const roomPrice = Number(price);
@@ -3672,6 +3801,7 @@
                 roomCards.forEach(function (card) {
                     const roomType = card.dataset.type;
                     const roomPrice = card.dataset.price;
+                    const roomStatus = card.dataset.status || '';
 
                     const matchesType =
                         selectedType === '' || roomType === selectedType;
@@ -3679,7 +3809,10 @@
                     const matchesPrice =
                         matchesBudget(roomPrice, selectedBudget);
 
-                    const shouldShow = matchesType && matchesPrice;
+                    const matchesStatus =
+                        selectedStatus === '' || roomStatus === selectedStatus;
+
+                    const shouldShow = matchesType && matchesPrice && matchesStatus;
 
                     card.hidden = !shouldShow;
 

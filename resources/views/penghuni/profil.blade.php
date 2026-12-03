@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1151,62 +1151,12 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
 
-<aside class="sidebar" id="sidebar">
-    <div class="brand">
-        <div class="brand-icon">
-            <i class="bi bi-house-heart-fill"></i>
-        </div>
-        <div>
-            <div class="brand-name">KosHaven.</div>
-        </div>
-    </div>
-
-    <div class="nav-label">MENU PENGHUNI</div>
-
-    <nav class="nav-menu">
-        <a href="{{ route('penghuni.dashboard') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-grid-1x2"></i> Dashboard
-        </a>
-
-        <a href="{{ route('penghuni.kamar.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-door-open"></i> Kamar Saya
-        </a>
-
-        <a href="{{ route('penghuni.tagihan.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-receipt"></i> Tagihan Bulanan
-        </a>
-
-        <a href="{{ route('penghuni.riwayat.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-clock-history"></i> Riwayat Pembayaran
-        </a>
-
-        <a href="{{ route('penghuni.fasilitas.index') }}" class="nav-link" data-page-transition>
-            <i class="bi bi-house-check"></i> Fasilitas Kos
-        </a>
-
-        <a href="{{ route('penghuni.profil.index') }}" class="nav-link active" aria-current="page">
-            <i class="bi bi-person-circle"></i> Profil Saya
-        </a>
-    </nav>
-
-    <div class="sidebar-bottom">
-        <div class="profile-mini">
-            <div class="avatar" id="sidebarAvatar">{{ $profileData['initials'] ?? 'PG' }}</div>
-            <div>
-                <strong id="sidebarName">{{ $profileData['name'] ?? auth()->user()?->name ?? 'Penghuni KosHaven' }}</strong>
-                <span>Penghuni KosHaven</span>
-            </div>
-        </div>
-
-        <div class="logout-component-wrapper">
-            @include('components.logout-modal')
-        </div>
-    </div>
-</aside>
+@include('penghuni.partials.sidebar')
 
 <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
 
@@ -1232,6 +1182,7 @@
 
         <div class="topbar-right">
             <span class="topbar-date" id="currentDate"></span>
+            @include('penghuni.partials.notification-bell')
             <div class="topbar-avatar" id="topbarAvatar">AP</div>
         </div>
     </header>

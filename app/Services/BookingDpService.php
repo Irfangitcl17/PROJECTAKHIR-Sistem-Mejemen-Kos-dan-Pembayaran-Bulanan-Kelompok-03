@@ -52,6 +52,11 @@ class BookingDpService
             }
 
             $hargaKamar = (int) $lockedKamar->harga;
+            $rawSiklus = $data['siklus_tagihan'] ?? 'bulanan';
+            $siklusTagihan = in_array($rawSiklus, ['bulanan', 'per_6_bulan'], true)
+                ? $rawSiklus
+                : 'bulanan';
+            $totalSewaPeriode = $siklusTagihan === 'per_6_bulan' ? $hargaKamar * 6 : $hargaKamar;
             $nominalDp = (int) $data['nominal_dp'];
             $minimalDp = self::hitungMinimalDp($hargaKamar);
 
@@ -60,30 +65,30 @@ class BookingDpService
                     'ok' => false,
                     'status' => 422,
                     'field' => 'nominal_dp',
-                    'message' => 'Nominal DP minimal Rp ' . number_format($minimalDp, 0, ',', '.') . ' (30% dari harga kamar).',
+                    'message' => 'Nominal DP minimal Rp ' . number_format($minimalDp, 0, ',', '.') . ' (30% dari harga sewa 1 bulan).',
                 ];
             }
 
-            if ($nominalDp > $hargaKamar) {
+            if ($nominalDp > $totalSewaPeriode) {
                 return [
                     'ok' => false,
                     'status' => 422,
                     'field' => 'nominal_dp',
-                    'message' => 'Nominal DP tidak boleh melebihi harga sewa kamar (Rp ' . number_format($hargaKamar, 0, ',', '.') . ').',
+                    'message' => 'Nominal DP tidak boleh melebihi total tagihan periode (Rp ' . number_format($totalSewaPeriode, 0, ',', '.') . ').',
                 ];
             }
 
             $phoneNormalized = preg_replace('/[^0-9+]/', '', trim((string) $data['no_whatsapp']));
             $namaLengkap = trim((string) $data['nama_lengkap']);
 
-            // Cari akun penghuni berdasarkan nomor WA atau buat akun calon penghuni baru
+            // Cari akun user berdasarkan nomor WA atau buat akun calon user baru
             $penghuni = User::query()
-                ->where('role', 'penghuni')
+                ->whereIn('role', ['user', 'penghuni'])
                 ->where('phone', $phoneNormalized)
                 ->first();
 
             if (! $penghuni) {
-                $slug = Str::slug($namaLengkap, '.') ?: 'penghuni';
+                $slug = Str::slug($namaLengkap, '.') ?: 'user';
                 $digits = preg_replace('/\D/', '', $phoneNormalized) ?: (string) random_int(1000, 9999);
                 $baseEmail = $slug . '.' . substr($digits, -4) . '@koshaven.test';
                 $email = $baseEmail;
@@ -98,7 +103,7 @@ class BookingDpService
                     'email' => $email,
                     'phone' => $phoneNormalized,
                     'password' => Hash::make(Str::random(12)),
-                    'role' => 'penghuni',
+                    'role' => 'user',
                 ]);
             } else {
                 $penghuni->update([
@@ -120,8 +125,10 @@ class BookingDpService
                 'kamar_id' => $lockedKamar->id,
                 'tanggal_booking' => today()->toDateString(),
                 'tanggal_masuk' => $rencanaCheckIn->toDateString(),
+                'penempatan_dikonfirmasi_at' => now(),
                 'nominal_dp' => $nominalDp,
-                'kebijakan_dp' => 'DP minimal 30% dari harga kamar. Sisa pelunasan dibayarkan saat check-in.',
+                'kebijakan_dp' => 'DP minimal 30% dari harga sewa kamar. Sisa pelunasan dibayarkan saat check-in.',
+                'siklus_tagihan' => $siklusTagihan,
                 'status' => 'menunggu',
                 'catatan' => 'Booking dengan DP oleh ' . $admin->name . ' (' . $namaLengkap . ' / ' . $phoneNormalized . ').',
             ]);
@@ -131,17 +138,18 @@ class BookingDpService
                 'status' => 'booked_dp',
             ]);
 
-            $statusTagihan = $nominalDp >= $hargaKamar ? 'lunas' : 'dibayar_sebagian';
+            $statusTagihan = $nominalDp >= $totalSewaPeriode ? 'lunas' : 'dibayar_sebagian';
+            $labelSiklus = $siklusTagihan === 'per_6_bulan' ? 'Paket 6 Bulan' : 'Bulan Pertama';
 
             $tagihan = Tagihan::create([
                 'booking_id' => $booking->id,
                 'periode' => $periode,
-                'jumlah' => $hargaKamar,
+                'jumlah' => $totalSewaPeriode,
                 'denda' => 0,
                 'tanggal_terbit' => $tanggalBayarDp->toDateString(),
                 'tanggal_jatuh_tempo' => $rencanaCheckIn->toDateString(),
                 'status' => $statusTagihan,
-                'keterangan' => 'Tagihan bulan pertama Kamar ' . $lockedKamar->nomor_kamar . ' (DP Booking)',
+                'keterangan' => 'Tagihan ' . $labelSiklus . ' Kamar ' . $lockedKamar->nomor_kamar . ' (DP Booking)',
             ]);
 
             $tagihan->forceFill([

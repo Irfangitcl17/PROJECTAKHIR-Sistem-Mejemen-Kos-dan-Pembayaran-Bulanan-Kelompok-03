@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -1177,6 +1177,7 @@
         }
 
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1650,9 +1651,19 @@
 
                     <x-qris-instruction
                         id="adminDpQrisBox"
-                        title="QRIS KosHaven — Booking DP"
+                        title="QRIS KosHaven â€” Booking DP"
                         subtitle="Tunjukkan atau unduh QRIS resmi KosHaven untuk pembayaran DP calon penghuni."
                     />
+
+                    <div>
+                        <label for="dpSiklusTagihan" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
+                            Siklus Tagihan Sewa <span style="color:#D58F8F;">*</span>
+                        </label>
+                        <select id="dpSiklusTagihan" name="siklus_tagihan" class="field-control" style="width:100%;" required>
+                            <option value="bulanan">Bulanan (Per 1 Bulan)</option>
+                            <option value="per_6_bulan">Per 6 Bulan (6x Sewa Bulanan)</option>
+                        </select>
+                    </div>
 
                     <div>
                         <label for="dpNominal" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
@@ -1731,7 +1742,7 @@
 
                 <x-qris-instruction
                     id="adminPelQrisBox"
-                    title="QRIS KosHaven — Pelunasan Check-in"
+                    title="QRIS KosHaven â€” Pelunasan Check-in"
                     subtitle="Tunjukkan atau unduh QRIS resmi KosHaven untuk pelunasan sisa tagihan check-in."
                 />
             </div>
@@ -2262,7 +2273,7 @@ function renderRooms() {
     }
 
     $('paginationInfo').textContent = filtered.length
-        ? `Menampilkan ${start + 1}–${Math.min(start + ITEMS_PER_PAGE, filtered.length)} dari ${filtered.length} kamar`
+        ? `Menampilkan ${start + 1}â€“${Math.min(start + ITEMS_PER_PAGE, filtered.length)} dari ${filtered.length} kamar`
         : 'Menampilkan 0 kamar';
 
     renderPagination(totalPages);
@@ -2974,7 +2985,7 @@ function openBookingDpModal(id) {
     $('dpNominal').min = room.minDp;
     $('dpNominal').max = room.price;
     $('dpNominal').value = room.minDp;
-    $('dpNominalHint').textContent = `Minimal DP ${formatRupiah(room.minDp)} — Maksimal ${formatRupiah(room.price)}.`;
+    $('dpNominalHint').textContent = `Minimal DP ${formatRupiah(room.minDp)} â€” Maksimal ${formatRupiah(room.price)}.`;
     $('dpRencanaCheckin').value = @json(now()->toDateString());
     $('dpTanggalBayar').value = @json(now()->toDateString());
 
@@ -3016,6 +3027,7 @@ $('bookingDpForm').addEventListener('submit', async event => {
             nama_lengkap: $('dpNamaLengkap').value.trim(),
             no_whatsapp: $('dpWhatsapp').value.trim(),
             rencana_checkin: $('dpRencanaCheckin').value,
+            siklus_tagihan: $('dpSiklusTagihan')?.value || 'bulanan',
             metode_pembayaran: $('dpMetode').value,
             nominal_dp: Number($('dpNominal').value),
             tanggal_bayar_dp: $('dpTanggalBayar').value

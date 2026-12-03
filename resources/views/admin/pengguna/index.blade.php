@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -731,6 +731,7 @@
             white-space: nowrap;
         }
 
+        .role-owner,
         .role-admin {
             background: var(--yellow-bg);
             color: var(--gold-light);
@@ -743,6 +744,7 @@
             border: 1px solid rgba(156, 184, 216, .2);
         }
 
+        .role-user,
         .role-penghuni {
             background: var(--green-bg);
             color: #A8CCB3;
@@ -1231,6 +1233,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1239,9 +1242,11 @@
     $admin = auth()->user();
 
     $roleLabels = [
-        'admin' => 'Admin',
-        'petugas' => 'Petugas',
-        'penghuni' => 'Penghuni',
+        'owner' => 'Owner / Admin',
+        'admin' => 'Owner / Admin',
+        'petugas' => 'Petugas (Penjaga & Pembersih)',
+        'user' => 'User (Penghuni)',
+        'penghuni' => 'User (Penghuni)',
     ];
 @endphp
 
@@ -1324,11 +1329,11 @@
 
         <div class="sidebar-profile">
             <div class="sidebar-profile-avatar">
-                {{ strtoupper(substr($admin->name ?? 'A', 0, 1)) }}
+                {{ strtoupper(substr($admin->name ?? 'O', 0, 1)) }}
             </div>
             <div>
-                <div class="sidebar-profile-name">{{ $admin->name ?? 'Administrator' }}</div>
-                <div class="sidebar-profile-role">Admin KosHaven</div>
+                <div class="sidebar-profile-name">{{ $admin->name ?? 'Owner' }}</div>
+                <div class="sidebar-profile-role">Owner KosHaven</div>
             </div>
         </div>
 
@@ -1354,27 +1359,27 @@
             </button>
 
             <div>
-                <div class="breadcrumb">Admin <span>/</span> Manajemen Pengguna</div>
+                <div class="breadcrumb">Owner <span>/</span> Manajemen Pengguna</div>
                 <h1 class="page-title">Manajemen Pengguna</h1>
             </div>
         </div>
 
         <div class="admin-info">
             <div class="admin-avatar">
-                {{ strtoupper(substr($admin->name ?? 'A', 0, 1)) }}
+                {{ strtoupper(substr($admin->name ?? 'O', 0, 1)) }}
             </div>
             <div>
-                <div class="admin-name">{{ $admin->name ?? 'Administrator' }}</div>
-                <div class="admin-role">Administrator</div>
+                <div class="admin-name">{{ $admin->name ?? 'Owner' }}</div>
+                <div class="admin-role">Owner / Admin</div>
             </div>
         </div>
     </header>
 
     <section class="welcome" data-scroll-reveal>
-        <h2>Kelola Akun Pengguna</h2>
+        <h2>Kelola Akun Owner, Petugas &amp; User</h2>
         <p>
-            Kelola akun Admin, Petugas, dan Penghuni yang terdaftar
-            dalam sistem manajemen KosHaven.
+            Kelola perbedaan role secara jelas: <strong>Owner</strong> (pemilik &amp; admin penuh, dapat menambah Owner/Admin lain),
+            <strong>Petugas</strong> (penjaga kos, pembersih, &amp; pengelola harian), serta <strong>User</strong> (penghuni kos).
         </p>
     </section>
 
@@ -1419,13 +1424,13 @@
 
         <div class="stat-card" data-motion-card>
             <div class="stat-top">
-                <span class="stat-label">Administrator</span>
+                <span class="stat-label">Owner / Admin</span>
                 <span class="stat-icon gold">
                     <i class="bi bi-shield-lock-fill"></i>
                 </span>
             </div>
-            <div class="stat-number">{{ number_format($ringkasan['admin']) }}</div>
-            <div class="stat-description">Akun dengan role Admin</div>
+            <div class="stat-number">{{ number_format($ringkasan['owner']) }}</div>
+            <div class="stat-description">Akun dengan role Owner / Admin</div>
         </div>
 
         <div class="stat-card" data-motion-card>
@@ -1436,18 +1441,18 @@
                 </span>
             </div>
             <div class="stat-number">{{ number_format($ringkasan['petugas']) }}</div>
-            <div class="stat-description">Akun dengan role Petugas</div>
+            <div class="stat-description">Penjaga, pembersih &amp; pengelola</div>
         </div>
 
         <div class="stat-card" data-motion-card>
             <div class="stat-top">
-                <span class="stat-label">Penghuni</span>
+                <span class="stat-label">User</span>
                 <span class="stat-icon gold">
                     <i class="bi bi-house-check-fill"></i>
                 </span>
             </div>
-            <div class="stat-number">{{ number_format($ringkasan['penghuni']) }}</div>
-            <div class="stat-description">Akun dengan role Penghuni</div>
+            <div class="stat-number">{{ number_format($ringkasan['user']) }}</div>
+            <div class="stat-description">Akun penghuni / calon penghuni</div>
         </div>
 
     </section>
@@ -1458,13 +1463,19 @@
         <div class="card-heading">
             <div>
                 <h3>Daftar Akun Pengguna</h3>
-                <p>Data akun yang tersimpan di database KosHaven.</p>
+                <p>Data akun beserta kode ID unik masing-masing pengguna.</p>
             </div>
 
-            <button type="button" class="btn-primary" onclick="openAddModal()">
-                <i class="bi bi-plus-lg"></i>
-                Tambah Pengguna
-            </button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" onclick="openAddModal('owner')">
+                    <i class="bi bi-shield-plus"></i>
+                    Tambah Owner / Admin
+                </button>
+                <button type="button" class="btn-primary" onclick="openAddModal()">
+                    <i class="bi bi-plus-lg"></i>
+                    Tambah Pengguna
+                </button>
+            </div>
         </div>
 
         <!-- SEARCH DAN FILTER -->
@@ -1483,9 +1494,9 @@
 
             <select name="role" aria-label="Filter role">
                 <option value="">Semua Role</option>
-                <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
+                <option value="owner" {{ in_array(request('role'), ['owner', 'admin'], true) ? 'selected' : '' }}>Owner / Admin</option>
                 <option value="petugas" {{ request('role') === 'petugas' ? 'selected' : '' }}>Petugas</option>
-                <option value="penghuni" {{ request('role') === 'penghuni' ? 'selected' : '' }}>Penghuni</option>
+                <option value="user" {{ in_array(request('role'), ['user', 'penghuni'], true) ? 'selected' : '' }}>User</option>
             </select>
 
             <button type="submit" class="btn-filter">
@@ -1529,7 +1540,7 @@
                                     </div>
                                     <div>
                                         <div class="user-name">{{ $user->name }}</div>
-                                        <div class="user-email">ID Akun: #{{ $user->id }}</div>
+                                        <div class="user-email">ID: {{ $user->kode_identitas }}</div>
                                     </div>
                                 </div>
                             </td>
@@ -1687,9 +1698,9 @@
                         <label for="role">Role Pengguna *</label>
                         <select name="role" id="role" required>
                             <option value="">Pilih Role</option>
-                            <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
+                            <option value="owner" {{ in_array(old('role'), ['owner', 'admin'], true) ? 'selected' : '' }}>Owner / Admin</option>
                             <option value="petugas" {{ old('role') === 'petugas' ? 'selected' : '' }}>Petugas</option>
-                            <option value="penghuni" {{ old('role') === 'penghuni' ? 'selected' : '' }}>Penghuni</option>
+                            <option value="user" {{ in_array(old('role'), ['user', 'penghuni'], true) ? 'selected' : '' }}>User (Penghuni)</option>
                         </select>
                     </div>
 
@@ -1751,14 +1762,18 @@
     const storeUrl = @json(route('admin.pengguna.store'));
     const penggunaBaseUrl = @json(url('/admin/pengguna'));
 
-    function openAddModal() {
+    function openAddModal(defaultRole = '') {
         userForm.reset();
 
         userForm.action = storeUrl;
         methodField.innerHTML = '';
         editUserId.value = '';
 
-        modalTitle.textContent = 'Tambah Pengguna';
+        if (defaultRole) {
+            roleInput.value = defaultRole;
+        }
+
+        modalTitle.textContent = defaultRole === 'owner' ? 'Tambah Owner / Admin' : 'Tambah Pengguna';
         submitButton.disabled = false;
         submitButton.innerHTML = '<i class="bi bi-check-lg"></i> Simpan Pengguna';
 

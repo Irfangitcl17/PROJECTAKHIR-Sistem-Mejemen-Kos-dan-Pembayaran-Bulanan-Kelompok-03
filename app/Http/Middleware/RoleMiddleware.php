@@ -19,11 +19,13 @@ class RoleMiddleware
             return redirect()->route('login');
         }
 
-        if (!in_array($user->role, $roles, true)) {
-            $dashboard = match ($user->role) {
-                'admin' => 'admin.dashboard',
-                'petugas' => 'petugas.dashboard',
-                'penghuni' => 'penghuni.dashboard',
+        $allowed = collect($roles)->contains(fn (string $role) => $user->hasRole($role));
+
+        if (! $allowed) {
+            $dashboard = match (true) {
+                $user->isOwner() => 'admin.dashboard',
+                $user->isPetugas() => 'petugas.dashboard',
+                $user->isUser() => 'penghuni.dashboard',
                 default => 'home',
             };
 

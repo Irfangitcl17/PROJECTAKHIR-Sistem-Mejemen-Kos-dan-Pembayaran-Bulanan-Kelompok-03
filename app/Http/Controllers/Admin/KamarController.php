@@ -604,6 +604,7 @@ class KamarController extends Controller
             'nama_lengkap' => ['required', 'string', 'min:3', 'max:120'],
             'no_whatsapp' => ['required', 'string', 'min:8', 'max:20', 'regex:/^\+?[0-9\s\-]{8,20}$/'],
             'rencana_checkin' => ['required', 'date', 'after_or_equal:today'],
+            'siklus_tagihan' => ['nullable', 'in:bulanan,per_6_bulan'],
             'metode_pembayaran' => ['required', 'in:transfer,tunai,qris'],
             'nominal_dp' => ['required', 'integer', 'min:1'],
             'tanggal_bayar_dp' => ['required', 'date', 'before_or_equal:today'],

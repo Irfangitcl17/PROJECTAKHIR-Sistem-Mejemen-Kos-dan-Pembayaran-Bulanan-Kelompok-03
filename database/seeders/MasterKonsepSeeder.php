@@ -16,14 +16,14 @@ class MasterKonsepSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Akun Uji untuk 3 Role (Admin, Petugas, Penghuni)
+        // 1. Akun Uji untuk 3 Role (Owner, Petugas, User)
         $admin = User::updateOrCreate(
             ['email' => 'admin@kos.test'],
             [
-                'name' => 'Admin KosHaven',
+                'name' => 'Owner KosHaven',
                 'phone' => '08815693992',
                 'password' => Hash::make('password123'),
-                'role' => 'admin',
+                'role' => 'owner',
             ]
         );
 
@@ -43,7 +43,7 @@ class MasterKonsepSeeder extends Seeder
                 'name' => 'Budi Santoso',
                 'phone' => '081234567892',
                 'password' => Hash::make('password123'),
-                'role' => 'penghuni',
+                'role' => 'user',
             ]
         );
 
@@ -147,7 +147,7 @@ class MasterKonsepSeeder extends Seeder
             'tenggat_dp_jam' => '24', // batas bayar DP 24 jam
             'kebijakan_dp' => 'DP minimal 30% dibayarkan maksimal 24 jam setelah booking di KosHaven. Pembatalan sepihak oleh calon penghuni menyebabkan DP hangus 50%.',
             'nominal_deposit_default' => '500000',
-            'masa_tenggang_hari' => '3', // 3 hari setelah jatuh tempo sebelum kena denda
+            'masa_tenggang_hari' => '0', // denda berlaku langsung setelah tanggal jatuh tempo
             'denda_harian' => '25000', // Rp 25.000 per hari keterlambatan
         ];
 

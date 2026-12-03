@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\UserActivityNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -19,14 +20,17 @@ class AuthController extends Controller
     }
 
     /**
-     * Memproses login pengguna.
+     * Memproses login pengguna via Email atau Nomor Telepon + Password.
      */
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => [
+        $rawIdentifier = $request->input('login') ?? $request->input('email');
+        $request->merge(['login' => is_string($rawIdentifier) ? trim($rawIdentifier) : $rawIdentifier]);
+
+        $validated = $request->validate([
+            'login' => [
                 'required',
-                'email',
+                'string',
                 'max:255',
             ],
             'password' => [
@@ -34,29 +38,59 @@ class AuthController extends Controller
                 'string',
             ],
         ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.max' => 'Email maksimal 255 karakter.',
+            'login.required' => 'Email atau nomor telepon wajib diisi.',
+            'login.max' => 'Email atau nomor telepon maksimal 255 karakter.',
             'password.required' => 'Password wajib diisi.',
         ]);
 
+        $identifier = trim((string) $validated['login']);
         $remember = $request->boolean('remember');
+        $user = null;
 
-        // Memeriksa email dan password.
-        if (!Auth::guard('web')->attempt($credentials, $remember)) {
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            $user = User::query()
+                ->whereRaw('LOWER(email) = ?', [mb_strtolower($identifier)])
+                ->first();
+        } else {
+            $digits = preg_replace('/\D/', '', $identifier) ?: '';
+            $candidates = array_values(array_unique(array_filter([
+                $identifier,
+                $digits,
+                str_starts_with($digits, '62') ? '0' . substr($digits, 2) : null,
+                str_starts_with($digits, '0') ? '62' . substr($digits, 1) : null,
+                str_starts_with($digits, '0') ? '+62' . substr($digits, 1) : null,
+                str_starts_with($digits, '62') ? '+' . $digits : null,
+            ])));
+
+            if (! empty($candidates)) {
+                $user = User::query()
+                    ->whereIn('phone', $candidates)
+                    ->first();
+            }
+
+            if (! $user) {
+                $user = User::query()
+                    ->whereRaw('LOWER(email) = ?', [mb_strtolower($identifier)])
+                    ->first();
+            }
+        }
+
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
             return back()
                 ->withErrors([
-                    'email' => 'Email atau password yang kamu masukkan salah.',
+                    'login' => 'Email/nomor telepon atau password yang kamu masukkan salah.',
                 ])
-                ->onlyInput('email');
+                ->onlyInput('login', 'email');
         }
+
+        Auth::guard('web')->login($user, $remember);
 
         // Memperbarui session setelah login berhasil.
         $request->session()->regenerate();
 
-        $user = Auth::guard('web')->user();
+        $loggedInUser = Auth::guard('web')->user();
 
-        if (!$user) {
+        if (! $loggedInUser) {
             Auth::guard('web')->logout();
 
             $request->session()->invalidate();
@@ -65,11 +99,11 @@ class AuthController extends Controller
             return redirect()
                 ->route('login')
                 ->withErrors([
-                    'email' => 'Login gagal. Silakan coba kembali.',
+                    'login' => 'Login gagal. Silakan coba kembali.',
                 ]);
         }
 
-        return $this->redirectByRole($user);
+        return $this->redirectByRole($loggedInUser);
     }
 
     /**
@@ -105,6 +139,7 @@ class AuthController extends Controller
                 'required',
                 'string',
                 'regex:/^08[0-9]{8,11}$/',
+                'unique:users,phone',
             ],
 
             'password' => [
@@ -127,6 +162,7 @@ class AuthController extends Controller
             'phone.required' => 'Nomor HP wajib diisi.',
             'phone.string' => 'Nomor HP harus berupa teks.',
             'phone.regex' => 'Nomor HP harus diawali 08 dan terdiri dari 10 sampai 13 digit angka.',
+            'phone.unique' => 'Nomor HP sudah terdaftar. Gunakan nomor lain atau langsung masuk.',
 
             'password.required' => 'Password wajib diisi.',
             'password.confirmed' => 'Konfirmasi password tidak sama.',
@@ -135,19 +171,19 @@ class AuthController extends Controller
             'password.numbers' => 'Password harus mengandung angka.',
         ]);
 
-        // Membuat akun penghuni baru.
+        // Membuat akun user baru.
         $user = User::create([
             'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => trim($validated['phone']),
             'password' => $validated['password'],
-            'role' => 'penghuni',
+            'role' => 'user',
         ]);
 
         $user->notify(new UserActivityNotification([
             'key' => 'welcome-' . $user->id,
             'title' => 'Selamat Datang di KosHaven!',
-            'message' => 'Halo ' . $user->name . ', selamat bergabung menjadi penghuni KosHaven. Semoga nyaman dan betah selama tinggal di sini!',
+            'message' => 'Halo ' . $user->name . ' (ID: ' . $user->kode_identitas . '), selamat bergabung di KosHaven. Semoga nyaman dan betah selama tinggal di sini!',
             'type' => 'welcome',
             'icon' => 'bi-house-heart',
             'url' => route('penghuni.dashboard'),
@@ -168,13 +204,14 @@ class AuthController extends Controller
      */
     private function redirectByRole(User $user)
     {
-        $routes = [
-            'admin' => 'admin.dashboard',
-            'petugas' => 'petugas.dashboard',
-            'penghuni' => 'penghuni.dashboard',
-        ];
+        $route = match (true) {
+            $user->isOwner() => 'admin.dashboard',
+            $user->isPetugas() => 'petugas.dashboard',
+            $user->isUser() => 'penghuni.dashboard',
+            default => null,
+        };
 
-        if (!isset($routes[$user->role])) {
+        if (! $route) {
             Auth::guard('web')->logout();
 
             request()->session()->invalidate();
@@ -183,11 +220,11 @@ class AuthController extends Controller
             return redirect()
                 ->route('login')
                 ->withErrors([
-                    'email' => 'Role akun tidak dikenali. Silakan hubungi administrator.',
+                    'login' => 'Role akun tidak dikenali. Silakan hubungi Owner.',
                 ]);
         }
 
-        return redirect()->route($routes[$user->role]);
+        return redirect()->route($route);
     }
 
     /**

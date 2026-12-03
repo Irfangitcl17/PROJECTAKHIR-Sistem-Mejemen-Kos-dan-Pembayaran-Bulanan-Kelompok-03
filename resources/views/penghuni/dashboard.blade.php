@@ -4,1231 +4,858 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Dashboard Penghuni - KosHaven</title>
+    <title>Dashboard User - KosHaven</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
         :root {
-            --primary: #C6A477;
-            --primary-light: #E0C49B;
-            --primary-soft: rgba(198,164,119,.13);
-            --background: #191D22;
-            --surface: #242A31;
-            --surface-2: #2D343D;
-            --surface-3: #363E48;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: rgba(187,196,205,.14);
-            --silver: #BBC4CD;
-            --danger: #D58F8F;
-            --green: #91AE9B;
-            --yellow: #D9B77F;
-            --blue: #9BB5D1;
-            --shadow: 0 12px 34px rgba(0,0,0,.18);
+            --orange: #F48120;
+            --amber: #F9B916;
+            --teal-mid: #2A7289;
+            --teal-deep: #1B5568;
+            --aqua: #3AB8BA;
+            --teal: #289698;
+            --white: #FFFFFF;
+            --canvas: #F4F8F9;
+            --muted: #527482;
+            --border: rgba(27, 85, 104, .11);
+            --shadow: 0 6px 24px rgba(27, 85, 104, .06);
+            --sidebar-w: 256px;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html {
-            scroll-behavior: smooth;
-            scroll-padding-top: 95px;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        [hidden] { display: none !important; }
         body {
             font-family: 'DM Sans', sans-serif;
-            background: var(--background);
-            color: var(--text);
+            background: var(--canvas);
+            color: var(--teal-deep);
             min-height: 100vh;
             overflow-x: hidden;
         }
+        a { text-decoration: none; color: inherit; }
+        button { font-family: inherit; cursor: pointer; }
 
-        a {
-            text-decoration: none;
-            color: inherit;
-        }
-
-        button {
-            font-family: inherit;
-        }
-
-        /* SIDEBAR */
-
+        /* SIDEBAR (#1B5568) */
         .sidebar {
-            width: 255px;
+            width: var(--sidebar-w);
             height: 100vh;
             height: 100dvh;
-            background: #12161B;
-            color: var(--text);
+            background: var(--teal-deep);
+            color: var(--white);
             position: fixed;
             top: 0;
             left: 0;
-            padding: 25px 17px 20px;
+            padding: 24px 16px 20px;
             display: flex;
             flex-direction: column;
-            z-index: 100;
+            z-index: 200;
             overflow-y: auto;
-            overflow-x: hidden;
-            overscroll-behavior: contain;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(198,164,119,.35) transparent;
             transition: transform .22s ease-out;
-        }
-
-        .sidebar::-webkit-scrollbar {
-            width: 5px;
-        }
-
-        .sidebar::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .sidebar::-webkit-scrollbar-thumb {
-            background: rgba(198,164,119,.35);
-            border-radius: 10px;
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 11px;
-            padding: 0 11px 24px;
-            border-bottom: 1px solid var(--border);
-            flex-shrink: 0;
+            gap: 12px;
+            padding: 0 8px 22px;
+            border-bottom: 1px solid rgba(255, 255, 255, .14);
         }
 
         .brand-icon {
-            width: 41px;
-            height: 41px;
-            background: var(--primary-soft);
-            color: var(--primary-light);
-            border: 1px solid rgba(198,164,119,.2);
-            border-radius: 11px;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--orange), var(--amber));
+            color: var(--white);
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 20px;
             flex-shrink: 0;
+            box-shadow: 0 6px 16px rgba(244, 129, 32, .32);
         }
 
         .brand-name {
             font-family: 'Playfair Display', serif;
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 700;
-            color: var(--primary-light);
-            letter-spacing: -.5px;
+            color: var(--white);
+            line-height: 1.1;
         }
 
-        .brand span {
+        .brand-sub {
             display: block;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 8px;
-            font-weight: 600;
-            letter-spacing: 1.25px;
-            color: var(--muted-dark);
-            margin-top: 4px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: rgba(255, 255, 255, .72);
+            margin-top: 3px;
         }
 
         .menu-label {
-            font-size: 9px;
-            color: var(--muted-dark);
-            letter-spacing: 1.5px;
-            padding: 25px 13px 12px;
+            font-size: 10px;
             font-weight: 700;
-            flex-shrink: 0;
+            letter-spacing: 1.4px;
+            color: rgba(255, 255, 255, .55);
+            padding: 22px 12px 10px;
         }
 
         .menu {
             display: flex;
             flex-direction: column;
             gap: 5px;
-            flex-shrink: 0;
         }
 
         .menu a {
             display: flex;
             align-items: center;
-            gap: 13px;
-            padding: 12px 14px;
-            border-radius: 8px;
-            color: #AEB7C0;
-            font-size: 12px;
+            gap: 12px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            color: rgba(255, 255, 255, .82);
+            font-size: 13.5px;
             font-weight: 500;
-            transition: background .2s ease, color .2s ease, border-color .2s ease;
-            border-left: 3px solid transparent;
+            transition: background .18s ease, color .18s ease;
         }
 
-        .menu a i {
-            font-size: 17px;
-            width: 19px;
-            text-align: center;
-            flex-shrink: 0;
+        .menu a i { font-size: 17px; width: 20px; text-align: center; }
+
+        .menu a:hover {
+            background: rgba(255, 255, 255, .11);
+            color: var(--white);
         }
 
-        .menu a:hover,
         .menu a.active {
-            background: rgba(198,164,119,.12);
-            color: var(--primary-light);
-            border-left-color: var(--primary);
+            background: var(--teal-mid);
+            color: var(--white);
+            font-weight: 700;
+            box-shadow: inset 3px 0 0 var(--amber);
         }
 
         .sidebar-bottom {
             margin-top: auto;
-            border-top: 1px solid var(--border);
-            padding-top: 16px;
-            flex-shrink: 0;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, .14);
         }
 
         .user-info {
             display: flex;
             align-items: center;
             gap: 11px;
-            padding: 11px 8px;
-            min-width: 0;
+            padding: 6px 8px 14px;
         }
 
         .user-avatar {
-            width: 39px;
-            height: 39px;
-            background: linear-gradient(135deg, #E0C49B, #A98B62);
-            color: #191D22;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            width: 38px;
+            height: 38px;
             border-radius: 50%;
-            font-weight: 700;
-            font-size: 14px;
+            background: var(--white);
+            color: var(--teal-deep);
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             flex-shrink: 0;
-            text-transform: uppercase;
-        }
-
-        .user-info > div:last-child {
-            min-width: 0;
         }
 
         .user-info strong {
             display: block;
-            font-size: 11px;
-            color: var(--text);
-            overflow-wrap: anywhere;
+            font-size: 13.5px;
+            color: var(--white);
         }
 
         .user-info small {
-            color: var(--muted-dark);
-            font-size: 10px;
-        }
-
-        /* LOGOUT MODAL TRIGGER */
-
-        .logout-component-wrapper {
-            width: 100%;
-            margin-top: 3px;
-        }
-
-        .logout-component-wrapper .kh-logout-trigger {
-            width: 100%;
-            justify-content: flex-start;
-            padding: 12px 14px;
-            color: #AEB7C0;
-            background: transparent;
-            border: 1px solid transparent;
-            border-radius: 8px;
-            font-size: 12px;
-        }
-
-        .logout-component-wrapper .kh-logout-trigger:hover {
-            color: #D58F8F;
-            background: rgba(213,143,143,.1);
-            border-color: rgba(213,143,143,.12);
-            transform: none;
-        }
-
-        .logout-component-wrapper .kh-logout-trigger svg {
-            width: 17px;
-            height: 17px;
+            display: block;
+            font-size: 11px;
+            color: rgba(255, 255, 255, .74);
         }
 
         .sidebar-overlay {
             display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(27, 85, 104, .45);
+            z-index: 150;
         }
+        .sidebar-overlay.show { display: block; }
 
         /* MAIN */
-
         .main {
-            margin-left: 255px;
+            margin-left: var(--sidebar-w);
             min-height: 100vh;
-            min-width: 0;
+            display: flex;
+            flex-direction: column;
         }
 
+        /* TOPBAR (#FFFFFF) */
         .topbar {
-            height: 76px;
-            background: rgba(25,29,34,.94);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            background: var(--white);
             border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            padding: 0 35px;
+            justify-content: space-between;
+            gap: 16px;
             position: sticky;
             top: 0;
-            z-index: 50;
+            z-index: 100;
         }
 
         .topbar-left {
             display: flex;
             align-items: center;
-            gap: 15px;
-            min-width: 0;
-        }
-
-        .topbar h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 21px;
-            color: var(--text);
-        }
-
-        .topbar p {
-            font-size: 11px;
-            color: var(--muted);
-            margin-top: 3px;
-        }
-
-        .menu-toggle {
-            display: none;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            width: 39px;
-            height: 39px;
-            border-radius: 9px;
-            font-size: 21px;
-            color: var(--primary-light);
-            cursor: pointer;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .notification {
-            width: 38px;
-            height: 38px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            color: var(--silver);
-            cursor: pointer;
-            position: relative;
-            transition: .2s ease;
-            flex-shrink: 0;
-        }
-
-        .notification:hover {
-            border-color: rgba(198,164,119,.45);
-            color: var(--primary-light);
-        }
-
-        .notification span {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: var(--primary);
-            position: absolute;
-            top: 6px;
-            right: 6px;
-        }
-
-        .notification-wrap {
-            position: relative;
-            flex-shrink: 0;
-        }
-
-        .notification .notification-count {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            min-width: 17px;
-            height: 17px;
-            padding: 0 4px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 20px;
-            background: #D58F8F;
-            color: #191D22;
-            border: 2px solid var(--background);
-            font-size: 9px;
-            font-weight: 800;
-        }
-
-        .notification .notification-count[hidden] {
-            display: none;
-        }
-
-        .notification-panel {
-            position: absolute;
-            top: calc(100% + 13px);
-            right: 0;
-            z-index: 120;
-            width: min(380px, calc(100vw - 30px));
-            max-height: min(520px, 75vh);
-            overflow: hidden;
-            display: none;
-            flex-direction: column;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 13px;
-            box-shadow: 0 18px 50px rgba(0,0,0,.35);
-        }
-
-        .notification-panel.open {
-            display: flex;
-        }
-
-        .notification-head {
-            padding: 16px 17px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .notification-head strong {
-            color: var(--text);
-            font-size: 13px;
-        }
-
-        .notification-head button {
-            color: var(--primary-light);
-            background: none;
-            border: 0;
-            font-size: 10px;
-            cursor: pointer;
-        }
-
-        .notification-list {
-            overflow-y: auto;
-        }
-
-        .notification-item {
-            display: flex;
             gap: 12px;
-            padding: 14px 16px;
-            color: inherit;
-            text-decoration: none;
-            border-bottom: 1px solid var(--border);
-            transition: background .2s ease;
-        }
-
-        .notification-item:hover {
-            background: rgba(255,255,255,.035);
-        }
-
-        .notification-item.unread {
-            background: rgba(198,164,119,.055);
-        }
-
-        .notification-item-icon {
-            width: 36px;
-            height: 36px;
-            flex: 0 0 36px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(198,164,119,.13);
-            color: var(--primary-light);
-            font-size: 16px;
-        }
-
-        .notification-item-copy {
             min-width: 0;
             flex: 1;
         }
 
-        .notification-item-copy strong {
-            display: block;
-            color: var(--text);
-            font-size: 11px;
-            margin-bottom: 4px;
-        }
-
-        .notification-item-copy p {
-            color: var(--muted);
-            font-size: 10px;
-            line-height: 1.55;
-            margin: 0 0 6px;
-            overflow-wrap: anywhere;
-        }
-
-        .notification-item-copy small {
-            color: var(--muted-dark);
-            font-size: 9px;
-        }
-
-        .notification-empty {
-            padding: 30px 18px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 11px;
-        }
-
-        .notification-empty i {
-            display: block;
-            color: var(--primary-light);
-            font-size: 25px;
-            margin-bottom: 8px;
-        }
-
-        .notification-loading {
-            padding: 22px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 11px;
-        }
-
-        @media (max-width:600px) {
-            .notification-panel {
-                right: -4px;
-            }
-        }
-
-        .content {
-            max-width: 1600px;
-            margin: auto;
-            padding: 32px 35px;
+        .topbar-left > div {
             min-width: 0;
         }
 
-        /* WELCOME */
+        .menu-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--canvas);
+            color: var(--teal-deep);
+            font-size: 20px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .topbar h2 {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--teal-deep);
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .topbar p {
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .topbar-date {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            color: var(--muted);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .notification-wrap { position: relative; flex-shrink: 0; }
+
+        .notification {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--white);
+            color: var(--teal-deep);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            position: relative;
+        }
+
+        .notification-count {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--orange);
+            color: var(--white);
+            font-size: 10px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-panel {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 10px);
+            width: 330px;
+            max-width: 90vw;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 16px 40px rgba(27, 85, 104, .16);
+            overflow: hidden;
+            z-index: 300;
+        }
+        .notification-panel.open { display: block; }
+
+        .notification-head {
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+        .notification-head button {
+            border: none;
+            background: none;
+            color: var(--teal);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .notification-list { max-height: 300px; overflow-y: auto; }
+        .notification-item {
+            display: flex;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(27, 85, 104, .06);
+            font-size: 12.5px;
+        }
+        .notification-item.unread { background: rgba(58, 184, 186, .08); }
+        .notification-loading, .notification-empty {
+            padding: 20px;
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .topbar-avatar {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: rgba(58, 184, 186, .18);
+            color: var(--teal-deep);
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* CONTENT */
+        .content {
+            padding: 28px 32px 44px;
+            max-width: 1240px;
+            width: 100%;
+        }
 
         .welcome {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 27px;
-            gap: 15px;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 24px;
         }
 
         .welcome h1 {
             font-family: 'Playfair Display', serif;
-            font-size: 27px;
-            color: var(--text);
-            overflow-wrap: anywhere;
-            line-height: 1.3;
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--teal-deep);
+            line-height: 1.2;
         }
 
         .welcome p {
+            margin-top: 6px;
+            font-size: 13.5px;
             color: var(--muted);
-            font-size: 12px;
-            margin-top: 7px;
-            line-height: 1.6;
         }
 
-        .date-label {
-            padding: 11px 15px;
-            background: var(--surface);
+        .date-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 15px;
+            border-radius: 10px;
+            background: var(--white);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            color: var(--silver);
-            font-size: 11px;
-            white-space: nowrap;
+            color: var(--teal-deep);
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: var(--shadow);
         }
 
-        .date-label i {
-            color: var(--primary);
-            margin-right: 5px;
-        }
+        .date-chip i { color: var(--orange); }
 
-        /* STATISTICS */
-
+        /* 3 STAT CARDS */
         .stats {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 17px;
+            gap: 20px;
             margin-bottom: 24px;
         }
 
         .stat-card {
-            background: var(--surface);
+            background: var(--white);
             border: 1px solid var(--border);
-            border-radius: 11px;
-            padding: 21px;
-            position: relative;
-            overflow: hidden;
-            min-width: 0;
-            transition: border-color .2s ease, transform .2s ease;
+            border-radius: 16px;
+            padding: 22px 24px;
+            box-shadow: var(--shadow);
+            transition: transform .18s ease, box-shadow .18s ease;
         }
 
         .stat-card:hover {
-            border-color: rgba(198,164,119,.35);
             transform: translateY(-2px);
-        }
-
-        .stat-card::after {
-            content: '';
-            position: absolute;
-            width: 90px;
-            height: 90px;
-            border-radius: 50%;
-            background: rgba(198,164,119,.06);
-            right: -28px;
-            top: -32px;
-            pointer-events: none;
+            box-shadow: 0 12px 30px rgba(27, 85, 104, .09);
         }
 
         .stat-icon {
-            width: 41px;
-            height: 41px;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: rgba(58, 184, 186, .14);
+            color: var(--teal-deep);
             display: flex;
-            justify-content: center;
             align-items: center;
-            background: var(--primary-soft);
-            color: var(--primary-light);
-            border: 1px solid rgba(198,164,119,.12);
-            border-radius: 9px;
+            justify-content: center;
             font-size: 19px;
-            margin-bottom: 17px;
+            margin-bottom: 20px;
+        }
+
+        .stat-icon.orange {
+            background: rgba(244, 129, 32, .13);
+            color: var(--orange);
+        }
+
+        .stat-icon.amber {
+            background: rgba(249, 185, 22, .18);
+            color: #A66E00;
         }
 
         .stat-card h3 {
             font-family: 'Playfair Display', serif;
-            font-size: 23px;
-            color: var(--text);
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--teal-deep);
             margin-bottom: 6px;
-            position: relative;
-            z-index: 1;
-            overflow-wrap: anywhere;
         }
 
         .stat-card p {
-            font-size: 11px;
+            font-size: 13px;
             color: var(--muted);
+            font-weight: 500;
         }
 
-        /* PANEL */
-
+        /* PANELS */
         .panel {
-            background: var(--surface);
+            background: var(--white);
             border: 1px solid var(--border);
-            border-radius: 11px;
-            padding: 23px;
-            margin-bottom: 21px;
-            min-width: 0;
-            box-shadow: 0 5px 20px rgba(0,0,0,.07);
+            border-radius: 18px;
+            padding: 24px 26px;
+            box-shadow: var(--shadow);
+            margin-bottom: 22px;
         }
 
         .panel-heading {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            flex-wrap: wrap;
             gap: 10px;
+            margin-bottom: 18px;
         }
 
         .panel-heading h3 {
             font-family: 'Playfair Display', serif;
-            font-size: 18px;
-            color: var(--text);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--teal-deep);
         }
 
         .panel-heading a {
-            color: var(--primary-light);
-            font-size: 11px;
+            font-size: 13px;
             font-weight: 700;
-            transition: color .2s ease;
+            color: var(--teal);
         }
+        .panel-heading a:hover { color: var(--orange); }
 
-        .panel-heading a:hover {
-            color: var(--text);
-        }
-
-        /* BILL */
-
+        /* FEATURED BILL CARD (Inner Soft Aqua Card) */
         .bill-card {
-            background: linear-gradient(120deg, #2D343D, #272E36);
-            border: 1px solid rgba(198,164,119,.18);
-            border-radius: 10px;
-            padding: 22px;
+            background: rgba(58, 184, 186, .09);
+            border: 1px solid rgba(40, 150, 152, .22);
+            border-radius: 14px;
+            padding: 22px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
             gap: 18px;
         }
 
         .bill-label {
+            font-size: 13px;
             color: var(--muted);
-            font-size: 11px;
-            margin-bottom: 8px;
+            font-weight: 500;
         }
 
         .bill-amount {
-            color: var(--primary-light);
-            font-size: 27px;
-            font-weight: 700;
-            margin-bottom: 8px;
-            overflow-wrap: anywhere;
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--teal-deep);
+            margin: 8px 0;
+            letter-spacing: -.5px;
         }
 
         .bill-period {
+            font-size: 13px;
             color: var(--muted);
-            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
         .bill-status {
-            text-align: right;
-            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
         }
 
         .status {
-            padding: 7px 12px;
-            border-radius: 20px;
-            font-size: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
             font-weight: 700;
-            display: inline-block;
-            white-space: nowrap;
         }
 
-        .pending {
-            color: #D9B77F;
-            background: rgba(217,183,127,.13);
-            border: 1px solid rgba(217,183,127,.15);
+        .status.paid {
+            background: rgba(40, 150, 152, .16);
+            color: var(--teal-deep);
         }
 
-        .paid {
-            color: #91AE9B;
-            background: rgba(145,174,155,.13);
-            border: 1px solid rgba(145,174,155,.15);
+        .status.pending {
+            background: rgba(249, 185, 22, .24);
+            color: #8A5E00;
         }
 
-        .overdue,
-        .rejected {
-            color: #D58F8F;
-            background: rgba(213,143,143,.13);
-            border: 1px solid rgba(213,143,143,.15);
+        .status.overdue,
+        .status.rejected {
+            background: rgba(244, 129, 32, .18);
+            color: #C25906;
         }
 
         .due-date {
-            margin-top: 12px;
+            font-size: 12.5px;
             color: var(--muted);
-            font-size: 11px;
-        }
-
-        .pay-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 16px;
-            padding: 11px 17px;
-            background: var(--primary);
-            color: #191D22;
-            border-radius: 7px;
-            font-size: 11px;
-            font-weight: 700;
-            border: 1px solid var(--primary);
-            cursor: pointer;
-            transition: background .2s ease, transform .2s ease;
-        }
-
-        .pay-button:hover {
-            background: var(--primary-light);
-            transform: translateY(-1px);
-        }
-
-        /* ROOM */
-
-        .room-card {
-            display: grid;
-            grid-template-columns: 180px minmax(0, 1fr);
-            gap: 22px;
-            align-items: center;
-        }
-
-        .room-image {
-            width: 100%;
-            height: 145px;
-            object-fit: cover;
-            border-radius: 9px;
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-        }
-
-        .room-details {
-            min-width: 0;
-        }
-
-        .room-details h4 {
-            font-family: 'Playfair Display', serif;
-            color: var(--text);
-            font-size: 20px;
-            margin-bottom: 10px;
-        }
-
-        .room-details p {
-            font-size: 11px;
-            color: var(--muted);
-            margin-bottom: 9px;
-            overflow-wrap: anywhere;
-            line-height: 1.5;
-        }
-
-        .room-details p i {
-            color: var(--primary);
-            margin-right: 5px;
-        }
-
-        .room-features {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px 14px;
-            margin-top: 15px;
-        }
-
-        .room-features span {
-            font-size: 10px;
-            color: var(--silver);
             display: flex;
             align-items: center;
             gap: 6px;
         }
 
-        .room-features i {
-            color: var(--primary-light);
-        }
-
-        /* GRID */
-
-        .section-grid {
-            display: grid;
-            grid-template-columns: 1.3fr 1fr;
-            gap: 20px;
-            align-items: start;
-        }
-
-        .section-grid .panel {
-            height: 100%;
-        }
-
-        /* FACILITIES */
-
-        .facility-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 11px;
-        }
-
-        .facility-item {
-            display: flex;
+        .pay-button {
+            display: inline-flex;
             align-items: center;
-            gap: 11px;
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-            padding: 12px;
-            border-radius: 8px;
-            min-width: 0;
-            transition: border-color .2s ease;
+            gap: 8px;
+            padding: 11px 20px;
+            border-radius: 10px;
+            background: var(--teal-deep);
+            color: var(--white);
+            font-size: 13px;
+            font-weight: 700;
+            transition: background .18s ease, transform .15s ease;
         }
 
-        .facility-item:hover {
-            border-color: rgba(198,164,119,.3);
+        .pay-button:hover {
+            background: var(--teal-mid);
+            transform: translateY(-1px);
         }
 
-        .facility-icon {
-            width: 35px;
-            height: 35px;
-            border-radius: 8px;
-            background: var(--primary-soft);
-            color: var(--primary-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-            flex-shrink: 0;
+        .pay-button.urgent {
+            background: var(--orange);
         }
 
-        .facility-item > div:last-child {
-            min-width: 0;
+        .pay-button.urgent:hover {
+            background: #DC6D12;
         }
 
-        .facility-item strong {
-            display: block;
-            color: var(--text);
-            font-size: 10px;
-            overflow-wrap: anywhere;
-        }
-
-        .facility-item small {
-            color: var(--muted-dark);
-            font-size: 9px;
-        }
-
-        /* PROFILE */
-
-        .profile-list {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .profile-item {
+        /* DP BANNER */
+        .dp-alert {
+            background: rgba(249, 185, 22, .14);
+            border: 1px solid rgba(244, 129, 32, .35);
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 22px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
             gap: 12px;
-            padding: 13px 0;
-            border-bottom: 1px solid var(--border);
-            font-size: 11px;
         }
 
-        .profile-item:last-child {
-            border-bottom: none;
+        /* ROOM & TABLE */
+        .room-card {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 20px;
+            align-items: center;
         }
 
-        .profile-item span {
-            color: var(--muted);
-            flex-shrink: 0;
-        }
-
-        .profile-item strong {
-            color: var(--silver);
-            text-align: right;
-            overflow-wrap: anywhere;
-            min-width: 0;
-        }
-
-        /* TABLE */
-
-        .table-wrapper {
-            overflow-x: auto;
+        .room-image {
             width: 100%;
+            height: 165px;
+            object-fit: cover;
+            border-radius: 12px;
             border: 1px solid var(--border);
-            border-radius: 8px;
-            scrollbar-width: thin;
-            scrollbar-color: var(--surface-3) transparent;
         }
 
-        .table-wrapper::-webkit-scrollbar {
-            height: 6px;
+        .room-details h4 {
+            font-size: 18px;
+            color: var(--teal-deep);
+            margin-bottom: 8px;
         }
 
-        .table-wrapper::-webkit-scrollbar-thumb {
-            background: var(--surface-3);
-            border-radius: 10px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 570px;
-        }
-
-        th {
-            background: var(--surface-2);
-            color: var(--silver);
-            font-size: 10px;
-            text-align: left;
-            padding: 13px 14px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        td {
-            padding: 14px;
-            border-bottom: 1px solid var(--border);
-            font-size: 11px;
+        .room-details p {
+            font-size: 13px;
             color: var(--muted);
-            white-space: nowrap;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
         }
 
-        tbody tr:last-child td {
-            border-bottom: none;
+        .room-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
         }
 
-        tbody tr:hover {
-            background: rgba(255,255,255,.025);
+        .room-features span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 999px;
+            background: rgba(58, 184, 186, .12);
+            color: var(--teal-deep);
+            font-size: 12px;
+            font-weight: 600;
         }
 
-        /* EMPTY STATE */
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 15px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--white);
+            color: var(--teal-deep);
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--teal);
+            background: rgba(58, 184, 186, .08);
+        }
+
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            text-align: left;
+            padding: 12px 14px;
+            background: var(--canvas);
+            color: var(--teal-mid);
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 13px 14px;
+            border-bottom: 1px solid rgba(27, 85, 104, .07);
+            color: var(--teal-deep);
+        }
 
         .empty-state {
             text-align: center;
-            padding: 28px 15px;
+            padding: 28px 16px;
             color: var(--muted);
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-            border-radius: 8px;
         }
-
         .empty-state i {
+            font-size: 30px;
+            color: var(--teal);
             display: block;
-            font-size: 29px;
-            color: var(--primary-light);
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
 
-        .empty-state strong {
+        .dash-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .dash-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--white);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            transition: .18s;
+        }
+        .dash-tab:hover {
+            border-color: var(--teal);
+            color: var(--teal-deep);
+        }
+        .dash-tab.active {
+            background: var(--teal-deep);
+            border-color: var(--teal-deep);
+            color: var(--white);
+        }
+        .dash-section[hidden] { display: none !important; }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
             display: block;
-            color: var(--text);
             font-size: 12px;
-            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 5px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(27, 85, 104, .18);
+            background: #F8FBFC;
+            color: var(--teal-deep);
+            font-size: 13px;
+        }
+        .alert-flash {
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .alert-flash.success {
+            background: rgba(40, 150, 152, .14);
+            border: 1px solid rgba(40, 150, 152, .3);
+            color: var(--teal-deep);
+        }
+        .alert-flash.error {
+            background: rgba(244, 129, 32, .14);
+            border: 1px solid rgba(244, 129, 32, .35);
+            color: #B85206;
         }
 
-        .empty-state p {
-            font-size: 10px;
-            line-height: 1.7;
-        }
-
-        /* FOOTER */
-
-        .footer {
-            text-align: center;
-            color: var(--muted-dark);
-            font-size: 10px;
-            padding: 15px 0 5px;
-        }
-
-        /* RESPONSIVE */
-
-        @media (max-width: 1200px) {
-            .content {
-                padding: 28px 25px;
-            }
-
-            .stats {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .section-grid {
-                grid-template-columns: 1fr;
-                gap: 0;
-            }
-
-            .section-grid .panel {
-                height: auto;
-            }
-        }
-
-        @media (max-width: 850px) {
-            .sidebar {
-                transform: translateX(-100%);
-                box-shadow: 12px 0 35px rgba(0,0,0,.3);
-            }
-
-            .sidebar.show {
-                transform: translateX(0);
-            }
-
-            .sidebar-overlay {
-                position: fixed;
-                inset: 0;
-                background: rgba(0,0,0,.62);
-                backdrop-filter: blur(2px);
-                -webkit-backdrop-filter: blur(2px);
-                z-index: 90;
-            }
-
-            .sidebar-overlay.show {
-                display: block;
-            }
-
-            .main {
-                margin-left: 0;
-            }
-
-            .menu-toggle {
-                display: flex;
-            }
-
-            .topbar {
-                padding: 0 25px;
-            }
+        @media (max-width: 960px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.show, .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; }
+            .menu-toggle { display: inline-flex; }
+            .topbar { padding: 12px 16px; gap: 10px; }
+            .topbar-date { display: none; }
+            .topbar h2 { font-size: 16.5px; }
+            .topbar p { font-size: 11.5px; }
+            .content { padding: 18px 16px 36px; }
+            .stats { grid-template-columns: 1fr; gap: 12px; }
+            .room-card { grid-template-columns: 1fr; }
+            .bill-status { align-items: flex-start; width: 100%; }
         }
 
         @media (max-width: 600px) {
-            .topbar {
-                height: 68px;
-                padding: 0 16px;
+            .topbar p { display: none; }
+            .welcome { margin-bottom: 18px; gap: 10px; }
+            .welcome h1 { font-size: 24px; }
+            .welcome p { font-size: 12.5px; }
+            .date-chip { padding: 7px 12px; font-size: 12px; }
+            .stat-card { padding: 16px 18px; }
+            .stat-icon { width: 38px; height: 38px; margin-bottom: 12px; font-size: 17px; }
+            .stat-card h3 { font-size: 22px; }
+            .panel { padding: 18px 16px; border-radius: 14px; }
+            .panel-heading h3 { font-size: 17.5px; }
+            .bill-card { padding: 16px; }
+            .bill-amount { font-size: 25px; }
+            .pay-button { width: 100%; justify-content: center; }
+            .dash-tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 4px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
             }
-
-            .topbar h2 {
-                font-size: 17px;
-            }
-
-            .topbar p {
-                display: none;
-            }
-
-            .content {
-                padding: 23px 15px;
-            }
-
-            .welcome {
-                align-items: flex-start;
-                flex-direction: column;
-                gap: 13px;
-            }
-
-            .welcome h1 {
-                font-size: 23px;
-            }
-
-            .welcome p {
-                font-size: 11px;
-            }
-
-            .date-label {
-                font-size: 10px;
-                padding: 9px 12px;
-            }
-
-            .stats {
-                grid-template-columns: 1fr;
-                gap: 10px;
-            }
-
-            .stat-card {
-                padding: 17px;
-            }
-
-            .stat-icon {
-                margin-bottom: 12px;
-            }
-
-            .stat-card h3 {
-                font-size: 21px;
-            }
-
-            .bill-card {
-                align-items: flex-start;
-                flex-direction: column;
-                padding: 18px;
-            }
-
-            .bill-status {
-                text-align: left;
-                width: 100%;
-                padding-top: 14px;
-                border-top: 1px solid var(--border);
-            }
-
-            .bill-amount {
-                font-size: 24px;
-            }
-
-            .room-card {
-                grid-template-columns: 1fr;
-                gap: 17px;
-            }
-
-            .room-image {
-                height: 190px;
-            }
-
-            .facility-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .panel {
-                padding: 17px;
-                margin-bottom: 15px;
-            }
-
-            .panel-heading {
-                align-items: flex-start;
-                flex-direction: column;
-                gap: 8px;
-            }
-
-            .panel-heading h3 {
-                font-size: 17px;
-            }
-
-            .profile-item {
-                flex-wrap: wrap;
-                gap: 5px;
-            }
-
-            .profile-item strong {
-                text-align: left;
-                width: 100%;
-            }
-
-            .section-grid {
-                gap: 0;
-            }
-        }
-
-        @media (max-width: 360px) {
-            .content {
-                padding-left: 11px;
-                padding-right: 11px;
-            }
-
-            .panel {
-                padding: 14px;
-            }
-
-            .brand-name {
-                font-size: 22px;
-            }
-
-            .bill-amount {
-                font-size: 21px;
-            }
-
-            .topbar h2 {
-                font-size: 15px;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
-            }
+            .dash-tabs::-webkit-scrollbar { display: none; }
+            .dash-tab { white-space: nowrap; flex-shrink: 0; padding: 8px 13px; font-size: 12.5px; }
+            .dp-alert { padding: 14px 16px; }
+            .notification-panel { right: -44px; width: min(320px, calc(100vw - 24px)); }
         }
     </style>
 </head>
-
 <body>
-
     @php
-        $namaPenghuni = $user->name ?? 'Penghuni';
-
+        $namaPenghuni = $user->name ?? 'User';
         $inisial = collect(preg_split('/\s+/', trim($namaPenghuni)))
             ->filter()
             ->take(2)
             ->map(fn ($kata) => mb_strtoupper(mb_substr($kata, 0, 1)))
-            ->implode('') ?: 'P';
+            ->implode('') ?: 'U';
 
-        $formatRupiah = function ($jumlah) {
-            return 'Rp' . number_format((int) $jumlah, 0, ',', '.');
-        };
-
-        $formatTanggal = function ($tanggal) {
-            return $tanggal
-                ? \Illuminate\Support\Carbon::parse($tanggal)->translatedFormat('d F Y')
-                : '-';
-        };
+        $formatRupiah = fn ($jumlah) => 'Rp' . number_format((int) $jumlah, 0, ',', '.');
+        $formatTanggal = fn ($tanggal) => $tanggal
+            ? \Illuminate\Support\Carbon::parse($tanggal)->locale('id')->translatedFormat('d F Y')
+            : '-';
 
         $formatPeriode = function ($periode) {
             try {
                 return \Illuminate\Support\Carbon::createFromFormat('Y-m', $periode)
+                    ->locale('id')
                     ->translatedFormat('F Y');
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 return $periode ?? '-';
             }
         };
@@ -1236,6 +863,7 @@
         $statusTagihan = [
             'belum_dibayar' => ['Belum Dibayar', 'pending'],
             'menunggu_verifikasi' => ['Menunggu Verifikasi', 'pending'],
+            'dibayar_sebagian' => ['Dicicil', 'pending'],
             'lunas' => ['Lunas', 'paid'],
             'terlambat' => ['Terlambat', 'overdue'],
         ];
@@ -1247,392 +875,444 @@
         ];
 
         $statusTagihanSaatIni = $tagihanUtama
-            ? ($statusTagihan[$tagihanUtama->status] ?? ['Tidak diketahui', 'pending'])
+            ? ($statusTagihan[$tagihanUtama->status] ?? ['Belum Dibayar', 'pending'])
             : null;
-
-        $fasilitasIkon = [
-            'wifi' => 'bi-wifi',
-            'internet' => 'bi-wifi',
-            'ac' => 'bi-snow',
-            'pendingin ruangan' => 'bi-snow',
-            'kamar mandi dalam' => 'bi-droplet',
-            'kamar mandi' => 'bi-droplet',
-            'lemari' => 'bi-door-closed',
-            'kasur' => 'bi-house',
-            'meja' => 'bi-table',
-            'kursi' => 'bi-chair',
-            'televisi' => 'bi-tv',
-            'tv' => 'bi-tv',
-            'parkir' => 'bi-car-front',
-            'cctv' => 'bi-camera-video',
-            'dapur' => 'bi-cup-hot',
-            'dapur bersama' => 'bi-cup-hot',
-            'air bersih' => 'bi-droplet',
-            'laundry' => 'bi-basket',
-        ];
     @endphp
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-
-        <div class="brand">
-            <div class="brand-icon">
-                <i class="bi bi-house-heart-fill"></i>
-            </div>
-
-            <div>
-                <div class="brand-name">KosHaven.</div>
-            </div>
-        </div>
-
-        <div class="menu-label">MENU PENGHUNI</div>
-
-        <nav class="menu">
-            <a href="{{ route('penghuni.dashboard') }}" class="active" aria-current="page">
-                <i class="bi bi-grid-1x2"></i>
-                Dashboard
-            </a>
-
-            <a href="{{ route('penghuni.kamar.index') }}">
-                <i class="bi bi-door-open"></i>
-                Kamar Saya
-            </a>
-
-            <a href="{{ route('penghuni.tagihan.index') }}">
-                <i class="bi bi-receipt"></i>
-                Tagihan Bulanan
-            </a>
-
-            <a href="{{ route('penghuni.riwayat.index') }}">
-                <i class="bi bi-clock-history"></i>
-                Riwayat Pembayaran
-            </a>
-
-            <a href="{{ route('penghuni.fasilitas.index') }}">
-                <i class="bi bi-house-check"></i>
-                Fasilitas Kos
-            </a>
-
-            <a href="{{ route('penghuni.profil.index') }}">
-                <i class="bi bi-person-circle"></i>
-                Profil Saya
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="user-info">
-                <div class="user-avatar">{{ $inisial }}</div>
-
-                <div>
-                    <strong>{{ $namaPenghuni }}</strong>
-                    <small>Penghuni KosHaven</small>
-                </div>
-            </div>
-
-            <!-- TOMBOL LOGOUT DENGAN MODAL -->
-            <div class="logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-
-        </div>
-
-    </aside>
+    <!-- SIDEBAR TERPADU USER -->
+    @include('penghuni.partials.sidebar')
 
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
     <!-- MAIN -->
     <main class="main">
-
         <!-- TOPBAR -->
         <header class="topbar">
-
             <div class="topbar-left">
-
                 <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Buka menu" aria-expanded="false" id="menuToggle">
                     <i class="bi bi-list"></i>
                 </button>
-
                 <div>
-                    <h2>Dashboard Penghuni</h2>
-                    <p>Informasi kamar dan pembayaran kos</p>
+                    <h2>Dashboard User</h2>
+                    <p>Ringkasan kamar, tagihan, dan aktivitas akun</p>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <div class="topbar-date">
+                    <i class="bi bi-calendar3"></i>
+                    <span id="topbarDate">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</span>
                 </div>
 
+                @include('penghuni.partials.notification-bell')
+
+                <div class="topbar-avatar" title="{{ $namaPenghuni }}">{{ $inisial }}</div>
             </div>
-
-            <div class="notification-wrap">
-                <button class="notification" type="button" id="notificationToggle"
-                    aria-label="Buka notifikasi" aria-expanded="false" aria-controls="notificationPanel">
-                    <i class="bi bi-bell"></i>
-                    <span class="notification-count" id="notificationCount" hidden>0</span>
-                </button>
-
-                <section class="notification-panel" id="notificationPanel" aria-label="Daftar notifikasi">
-                    <div class="notification-head">
-                        <strong>Notifikasi</strong>
-                        <button type="button" id="markAllNotificationsRead">Tandai semua dibaca</button>
-                    </div>
-
-                    <div class="notification-list" id="notificationList">
-                        <div class="notification-loading">Memuat notifikasi...</div>
-                    </div>
-                </section>
-            </div>
-
         </header>
 
         <div class="content" id="dashboard">
-
             <!-- WELCOME -->
             <section class="welcome">
-
                 <div>
                     <h1>Halo, {{ $namaPenghuni }}!</h1>
-                    <p>Selamat datang kembali di Dashboard Penghuni KosHaven.</p>
+                    <p>Selamat datang kembali di Dashboard User KosHaven · ID Akun: <strong style="color:var(--teal);">{{ $user->kode_identitas }}</strong></p>
                 </div>
 
-                <div class="date-label" id="currentDate">
+                <div class="date-chip" id="currentDate">
                     <i class="bi bi-calendar3"></i>
-                    Memuat tanggal...
+                    {{ now()->locale('id')->translatedFormat('l, d F Y') }}
                 </div>
-
             </section>
 
-            <!-- STATISTIK -->
-            <section class="stats">
+            @if ($bookingMenunggu)
+                <div class="dp-alert">
+                    <div>
+                        <strong style="color:var(--teal-deep);font-size:14px;">
+                            <i class="bi bi-calendar2-check" style="color:var(--orange);"></i>
+                            Booking DP Kamar {{ $bookingMenunggu->kamar?->nomor_kamar }} Menunggu Penempatan
+                        </strong>
+                        <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">
+                            Rencana penempatan: <strong>{{ $formatTanggal($bookingMenunggu->tanggal_masuk) }}</strong>. Anda dapat mengatur/memperbarui tanggal penempatan &amp; detail kedatangan.
+                        </p>
+                    </div>
+                    <a href="{{ route('penghuni.kamar.index') }}" class="pay-button urgent">
+                        <i class="bi bi-calendar-event"></i> Atur Tanggal Penempatan
+                    </a>
+                </div>
+            @endif
 
+            <!-- 3 STAT CARDS (SESUAI REFERENSI) -->
+            <section class="stats">
                 <div class="stat-card">
                     <div class="stat-icon">
                         <i class="bi bi-door-open"></i>
                     </div>
-
-                    <h3>{{ $kamar?->nomor_kamar ?? 'Belum ada' }}</h3>
+                    <h3>{{ $kamar?->nomor_kamar ?? ($bookingMenunggu?->kamar?->nomor_kamar ? $bookingMenunggu->kamar->nomor_kamar . ' (DP)' : 'Belum ada') }}</h3>
                     <p>Nomor Kamar</p>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon">
+                    <div class="stat-icon orange">
                         <i class="bi bi-wallet2"></i>
                     </div>
-
-                    <h3>
-                        {{ $tagihanUtama ? $formatRupiah($tagihanUtama->jumlah) : 'Belum ada' }}
-                    </h3>
-
-                    <p>Tagihan Bulan Ini</p>
+                    <h3>{{ $tagihanUtama ? $formatRupiah($totalSisaTagihan > 0 ? $totalSisaTagihan : $tagihanUtama->total_tagihan) : 'Rp0' }}</h3>
+                    <p>{{ $totalSisaTagihan > 0 ? 'Sisa Tagihan Aktif' : 'Tagihan Bulan Ini' }}</p>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-icon">
-                        <i class="bi bi-calendar-check"></i>
+                    <div class="stat-icon amber">
+                        <i class="bi bi-bell"></i>
                     </div>
-
-                    <h3>
-                        {{ $tagihanUtama ? $formatTanggal($tagihanUtama->tanggal_jatuh_tempo) : '-' }}
-                    </h3>
-
-                    <p>Batas Pembayaran</p>
+                    <h3 id="dashboardUnreadCount">{{ $unreadNotificationsCount ?? 0 }}</h3>
+                    <p>Notifikasi Belum Dibaca</p>
                 </div>
-
             </section>
 
-            <!-- TAGIHAN -->
-            <section class="panel" id="tagihan">
+            @if (session('success'))
+                <div class="alert-flash success"><i class="bi bi-check-circle-fill"></i> {{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="alert-flash error"><i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}</div>
+            @endif
+            @if ($errors->any())
+                <div class="alert-flash error">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <div>@foreach($errors->all() as $e) <div>{{ $e }}</div> @endforeach</div>
+                </div>
+            @endif
 
+            <!-- NAVIGASI TAB TERPADU (TAGIHAN, KAMAR, RIWAYAT DALAM 1 DASHBOARD) -->
+            <div class="dash-tabs" role="tablist" aria-label="Bagian Dashboard User">
+                <button type="button" class="dash-tab active" data-dash-tab="all">
+                    <i class="bi bi-grid"></i> Semua Ringkasan
+                </button>
+                <button type="button" class="dash-tab" data-dash-tab="tagihan">
+                    <i class="bi bi-receipt"></i> Tagihan Bulanan ({{ $tagihans->count() }})
+                </button>
+                <button type="button" class="dash-tab" data-dash-tab="kamar">
+                    <i class="bi bi-door-open"></i> Kamar, Keluhan &amp; Berhenti
+                </button>
+                <button type="button" class="dash-tab" data-dash-tab="riwayat">
+                    <i class="bi bi-clock-history"></i> Riwayat Pembayaran ({{ $riwayatPembayaran->count() }})
+                </button>
+            </div>
+
+            <!-- TAGIHAN BULANAN (LANGSUNG KE INTI + DAFTAR TAGIHAN) -->
+            <section class="panel dash-section" id="tagihan" data-dash-panel="tagihan">
                 <div class="panel-heading">
                     <h3>Tagihan Bulanan</h3>
-                    <a href="{{ route('penghuni.riwayat.index') }}">Riwayat Pembayaran</a>
+                    <a href="{{ route('penghuni.tagihan.index') }}">Buka Halaman Bayar / Cicilan &rarr;</a>
                 </div>
 
                 @if ($tagihanUtama)
-
+                    @php
+                        $pokokUtama = (int) $tagihanUtama->jumlah;
+                        $dendaUtama = (int) $tagihanUtama->denda;
+                        $sisaUtama = (int) $tagihanUtama->sisa_tagihan;
+                    @endphp
                     <div class="bill-card">
-
                         <div>
-                            <p class="bill-label">
-                                Total tagihan periode {{ $formatPeriode($tagihanUtama->periode) }}
-                            </p>
-
-                            <h2 class="bill-amount">
-                                {{ $formatRupiah($tagihanUtama->jumlah) }}
-                            </h2>
-
+                            <p class="bill-label">Total tagihan periode {{ $formatPeriode($tagihanUtama->periode) }}</p>
+                            <h2 class="bill-amount">{{ $formatRupiah($sisaUtama > 0 ? $sisaUtama : $tagihanUtama->total_tagihan) }}</h2>
                             <p class="bill-period">
                                 <i class="bi bi-calendar3"></i>
                                 Periode {{ $formatPeriode($tagihanUtama->periode) }}
+                                · Pokok: {{ $formatRupiah($pokokUtama) }}
+                                @if ($dendaUtama > 0)
+                                    · <strong style="color:var(--orange);">Denda: {{ $formatRupiah($dendaUtama) }}</strong>
+                                @endif
                             </p>
                         </div>
 
                         <div class="bill-status">
-
                             <span class="status {{ $statusTagihanSaatIni[1] }}">
                                 {{ $statusTagihanSaatIni[0] }}
                             </span>
-
                             <p class="due-date">
                                 <i class="bi bi-clock"></i>
-                                Jatuh tempo:
-                                {{ $formatTanggal($tagihanUtama->tanggal_jatuh_tempo) }}
+                                Jatuh tempo: {{ $formatTanggal($tagihanUtama->tanggal_jatuh_tempo) }}
                             </p>
-
-                            <a href="{{ route('penghuni.tagihan.index') }}" class="pay-button">
-                                <i class="bi bi-wallet2"></i>
-                                Lihat Informasi Tagihan
+                            <a href="{{ route('penghuni.tagihan.index') }}" class="pay-button {{ $sisaUtama > 0 ? 'urgent' : '' }}">
+                                <i class="bi bi-receipt-cutoff"></i>
+                                {{ $sisaUtama > 0 ? 'Bayar Tagihan Sekarang' : 'Lihat Informasi Tagihan' }}
                             </a>
-
                         </div>
-
                     </div>
 
+                    @if ($tagihans->count() > 0)
+                        <div class="table-wrapper" style="margin-top:18px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Invoice &amp; Periode</th>
+                                        <th>Pokok</th>
+                                        <th>Denda</th>
+                                        <th>Sisa</th>
+                                        <th>Jatuh Tempo</th>
+                                        <th>Status</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($tagihans as $t)
+                                        @php $st = $statusTagihan[$t->status] ?? ['Belum Dibayar', 'pending']; @endphp
+                                        <tr>
+                                            <td>
+                                                <strong>{{ $formatPeriode($t->periode) }}</strong><br>
+                                                <small style="color:var(--muted);">{{ $t->nomor_invoice ?: ('KH-' . $t->id) }}</small>
+                                            </td>
+                                            <td>{{ $formatRupiah($t->jumlah) }}</td>
+                                            <td style="{{ $t->denda > 0 ? 'color:var(--orange);font-weight:700;' : '' }}">{{ $formatRupiah($t->denda) }}</td>
+                                            <td><strong>{{ $formatRupiah($t->sisa_tagihan) }}</strong></td>
+                                            <td>{{ $formatTanggal($t->tanggal_jatuh_tempo) }}</td>
+                                            <td><span class="status {{ $st[1] }}">{{ $st[0] }}</span></td>
+                                            <td>
+                                                <a href="{{ route('penghuni.tagihan.index') }}" class="btn-outline" style="padding:6px 11px;font-size:12px;">
+                                                    {{ $t->sisa_tagihan > 0 ? 'Bayar' : 'Detail' }}
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
                 @else
-
                     <div class="empty-state">
-                        <i class="bi bi-receipt"></i>
-                        <strong>Belum Ada Tagihan</strong>
-                        <p>Tagihan pembayaran akan ditampilkan di sini setelah tersedia.</p>
+                        <i class="bi bi-check-circle"></i>
+                        <strong>Tidak Ada Tagihan Tertunggak</strong>
+                        <p style="font-size:13px;margin-top:4px;">Tagihan akan terbit otomatis sesuai siklus sewa (Bulanan / 6 Bulan).</p>
                     </div>
-
                 @endif
-
             </section>
 
-            <!-- KAMAR -->
-            <section class="panel" id="kamar">
-
+            <!-- INFORMASI KAMAR SAYA, KELUHAN & PEMBERHENTIAN NGEKOS -->
+            <section class="panel dash-section" id="kamar" data-dash-panel="kamar">
                 <div class="panel-heading">
-                    <h3>Informasi Kamar Saya</h3>
-
+                    <h3>Kamar Saya, Keluhan &amp; Pemberhentian</h3>
                     @if ($bookingAktif && $kamar)
                         <span class="status paid">Sedang Ditempati</span>
+                    @elseif ($bookingMenunggu)
+                        <span class="status pending">Booking DP · Menunggu Check-in</span>
                     @else
                         <span class="status pending">Belum Memiliki Kamar Aktif</span>
                     @endif
                 </div>
 
                 @if ($bookingAktif && $kamar)
-
                     <div class="room-card">
-
-                        @if ($kamar->foto)
-
-                            <img
-                                src="{{ asset('storage/' . $kamar->foto) }}"
-                                alt="Foto {{ $kamar->nomor_kamar }}"
-                                class="room-image"
-                                onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80';"
-                            >
-
-                        @else
-
-                            <img
-                                src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
-                                alt="Interior kamar kos"
-                                class="room-image"
-                            >
-
-                        @endif
-
+                        <img
+                            src="{{ $kamar->foto ? asset('storage/' . $kamar->foto) : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80' }}"
+                            alt="Foto {{ $kamar->nomor_kamar }}"
+                            class="room-image"
+                            onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80';"
+                        >
                         <div class="room-details">
-
-                            <h4>Kamar {{ $kamar->nomor_kamar }}</h4>
-
-                            <p>
-                                <i class="bi bi-geo-alt"></i>
-                                KosHaven
-                            </p>
-
-                            <p>
-                                <i class="bi bi-cash"></i>
-                                Harga sewa: {{ $formatRupiah($kamar->harga) }} / bulan
-                            </p>
-
-                            <p>
-                                <i class="bi bi-calendar3"></i>
-                                Tanggal masuk: {{ $formatTanggal($bookingAktif->tanggal_masuk) }}
-                            </p>
-
-                            <p>
-                                <i class="bi bi-house-check"></i>
-                                Status kamar:
-                                {{ $kamar->status === 'maintenance' ? 'Maintenance' : ($kamar->status === 'terisi' ? 'Terisi' : 'Tersedia') }}
-                            </p>
+                            <h4>Kamar {{ $kamar->nomor_kamar }} · {{ ucfirst($kamar->tipe) }} (Lantai {{ $kamar->lantai ?? 1 }})</h4>
+                            <p><i class="bi bi-cash-stack"></i> Harga sewa: <strong>{{ $formatRupiah($kamar->harga) }} / bulan</strong> · Siklus: <strong>{{ $bookingAktif->siklus_tagihan === 'per_6_bulan' ? 'Per 6 Bulan' : 'Bulanan' }}</strong></p>
+                            <p><i class="bi bi-calendar-check"></i> Tanggal masuk: {{ $formatTanggal($bookingAktif->tanggal_masuk) }}</p>
 
                             <div class="room-features">
-
-                                <span>
-                                    <i class="bi bi-people"></i>
-                                    Kapasitas {{ $kamar->kapasitas }} orang
-                                </span>
-
-                                <span>
-                                    <i class="bi bi-droplet"></i>
-                                    {{ $kamar->jenis_kamar_mandi === 'dalam_kamar' ? 'Kamar Mandi Dalam' : 'Kamar Mandi Bersama' }}
-                                </span>
-
-                                @if (!empty($fasilitasKamar))
-
-                                    @foreach (array_slice($fasilitasKamar, 0, 5) as $fasilitas)
-
-                                        @php
-                                            $namaFasilitas = is_array($fasilitas)
-                                                ? ($fasilitas['nama'] ?? $fasilitas['name'] ?? 'Fasilitas')
-                                                : $fasilitas;
-
-                                            $namaFasilitas = is_string($namaFasilitas)
-                                                ? $namaFasilitas
-                                                : 'Fasilitas';
-
-                                            $keyFasilitas = \Illuminate\Support\Str::lower($namaFasilitas);
-                                            $iconFasilitas = 'bi-check-circle';
-
-                                            foreach ($fasilitasIkon as $kataKunci => $ikon) {
-                                                if (str_contains($keyFasilitas, $kataKunci)) {
-                                                    $iconFasilitas = $ikon;
-                                                    break;
-                                                }
-                                            }
-                                        @endphp
-
-                                        <span>
-                                            <i class="bi {{ $iconFasilitas }}"></i>
-                                            {{ $namaFasilitas }}
-                                        </span>
-
-                                    @endforeach
-
-                                @endif
-
+                                <span><i class="bi bi-people"></i> Kapasitas {{ $kamar->kapasitas }} orang</span>
+                                <span><i class="bi bi-droplet"></i> {{ $kamar->jenis_kamar_mandi === 'dalam_kamar' ? 'Kamar Mandi Dalam' : 'Kamar Mandi Bersama' }}</span>
+                                @foreach (array_slice($fasilitasKamar, 0, 4) as $fasilitas)
+                                    <span><i class="bi bi-check-circle"></i> {{ is_array($fasilitas) ? ($fasilitas['nama'] ?? 'Fasilitas') : $fasilitas }}</span>
+                                @endforeach
                             </div>
-
                         </div>
-
                     </div>
 
-                @else
+                    <!-- FORM KELUHAN + BUKTI FOTO STORAGE -->
+                    <div style="margin-top:22px;padding-top:20px;border-top:1px solid var(--border);" id="keluhan">
+                        <h4 style="font-size:16px;color:var(--teal-deep);margin-bottom:10px;">
+                            <i class="bi bi-camera" style="color:var(--orange);"></i> Ajukan Keluhan Kamar / Dapur (Wajib Bukti Foto)
+                        </h4>
+                        <form action="{{ route('penghuni.kamar.keluhan.store') }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <input type="hidden" name="kamar_id" value="{{ $kamar->id }}">
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label>Kategori Keluhan *</label>
+                                    <select name="kategori" class="form-control" required>
+                                        <option value="">Pilih kategori</option>
+                                        <option value="kamar">Kondisi Kamar</option>
+                                        <option value="kamar_mandi">Air &amp; Kamar Mandi</option>
+                                        <option value="dapur_gas">Dapur &amp; Gas</option>
+                                        <option value="listrik_air">Listrik / AC / Wi-Fi</option>
+                                        <option value="kebersihan">Kebersihan</option>
+                                        <option value="keamanan">Keamanan</option>
+                                        <option value="lainnya">Lainnya</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Judul Keluhan *</label>
+                                    <input type="text" name="judul" class="form-control" maxlength="150" placeholder="Contoh: Keran bocor / Gas dapur habis" required>
+                                </div>
+                            </div>
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label>Deskripsi Keluhan *</label>
+                                    <input type="text" name="deskripsi" class="form-control" maxlength="1000" placeholder="Jelaskan kendala secara detail..." required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Bukti Foto * (JPG/PNG/WEBP maks 3MB)</label>
+                                    <input type="file" name="foto" class="form-control" accept=".jpg,.jpeg,.png,.webp" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="pay-button">
+                                <i class="bi bi-send"></i> Kirim Keluhan + Bukti Foto
+                            </button>
+                        </form>
 
+                        @if($keluhanList->isNotEmpty())
+                            <div class="table-wrapper" style="margin-top:14px;">
+                                <table>
+                                    <thead>
+                                        <tr><th>Tanggal</th><th>Keluhan</th><th>Bukti</th><th>Status &amp; Catatan</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($keluhanList->take(5) as $kel)
+                                            <tr>
+                                                <td>{{ $kel->created_at?->format('d/m/Y') }}</td>
+                                                <td><strong>{{ $kel->judul }}</strong><br><small style="color:var(--muted);">{{ $kel->deskripsi }}</small></td>
+                                                <td>
+                                                    @if($kel->foto)
+                                                        <a href="{{ route('keluhan.foto', $kel) }}" target="_blank" style="color:var(--teal);font-weight:700;text-decoration:underline;">Lihat Foto</a>
+                                                    @else - @endif
+                                                </td>
+                                                <td>
+                                                    <span class="status {{ $kel->status === 'selesai' ? 'paid' : 'pending' }}">{{ ucfirst($kel->status) }}</span>
+                                                    @if($kel->catatan_petugas)
+                                                        <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">{{ $kel->catatan_petugas }}</div>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- FORM PENGAJUAN PEMBERHENTIAN NGEKOS -->
+                    <div style="margin-top:22px;padding-top:20px;border-top:1px solid var(--border);" id="berhenti-ngekos">
+                        <h4 style="font-size:16px;color:var(--teal-deep);margin-bottom:10px;">
+                            <i class="bi bi-box-arrow-right" style="color:var(--orange);"></i> Pengajuan Pemberhentian Ngekos
+                        </h4>
+                        @php $adaBerhentiMenunggu = $pengajuanBerhenti->contains('status', 'menunggu'); @endphp
+                        @if(! $adaBerhentiMenunggu)
+                            <form action="{{ route('penghuni.kamar.pemberhentian.store') }}" method="POST">
+                                @csrf
+                                <div class="form-grid-2">
+                                    <div class="form-group">
+                                        <label>Rencana Tanggal Keluar *</label>
+                                        <input type="date" name="tanggal_keluar_rencana" class="form-control" min="{{ now()->format('Y-m-d') }}" value="{{ now()->addDays(7)->format('Y-m-d') }}" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Alasan Berhenti Ngekos *</label>
+                                        <input type="text" name="alasan" class="form-control" maxlength="500" placeholder="Contoh: Pindah kerja / lulus kuliah" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="pay-button urgent">
+                                    <i class="bi bi-box-arrow-right"></i> Ajukan Pemberhentian Ngekos
+                                </button>
+                            </form>
+                        @else
+                            <div class="alert-flash success" style="margin-bottom:10px;">
+                                <i class="bi bi-hourglass-split"></i> Pengajuan pemberhentian ngekos Anda sedang menunggu peninjauan Petugas/Owner.
+                            </div>
+                        @endif
+
+                        @if($pengajuanBerhenti->isNotEmpty())
+                            <div class="table-wrapper" style="margin-top:12px;">
+                                <table>
+                                    <thead><tr><th>Rencana Keluar</th><th>Alasan</th><th>Status</th><th>Aksi / Catatan</th></tr></thead>
+                                    <tbody>
+                                        @foreach($pengajuanBerhenti as $req)
+                                            <tr>
+                                                <td>{{ $req->tanggal_keluar_rencana?->format('d/m/Y') }}</td>
+                                                <td>{{ $req->alasan }}</td>
+                                                <td><span class="status {{ $req->status === 'disetujui' ? 'paid' : 'pending' }}">{{ ucfirst($req->status) }}</span></td>
+                                                <td>
+                                                    @if($req->status === 'menunggu')
+                                                        <form action="{{ route('penghuni.kamar.pemberhentian.batalkan', $req) }}" method="POST" style="display:inline;">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit" class="btn-outline" style="padding:5px 10px;font-size:11.5px;">Batalkan</button>
+                                                        </form>
+                                                    @else
+                                                        <small style="color:var(--muted);">{{ $req->catatan_petugas ?: '-' }}</small>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
+
+                @elseif ($bookingMenunggu)
+                    <div class="bill-card" style="margin-bottom:18px;">
+                        <div>
+                            <p class="bill-label">Kamar {{ $bookingMenunggu->kamar?->nomor_kamar }} · Status DP Menunggu Check-in</p>
+                            <h2 class="bill-amount" style="font-size:22px;">Rencana Penempatan: {{ $formatTanggal($bookingMenunggu->tanggal_masuk) }}</h2>
+                            <p class="bill-period">Siklus: {{ $bookingMenunggu->siklus_tagihan === 'per_6_bulan' ? 'Per 6 Bulan' : 'Bulanan' }} {{ $bookingMenunggu->jam_kedatangan ? '· Jam tiba ' . $bookingMenunggu->jam_kedatangan : '' }}</p>
+                        </div>
+                        <form action="{{ route('penghuni.kamar.booking.batalkan', $bookingMenunggu) }}" method="POST" onsubmit="return confirm('Yakin ingin membatalkan booking ini?');">
+                            @csrf
+                            <button type="submit" class="btn-outline" style="border-color:var(--orange);color:var(--orange);">Batalkan Booking</button>
+                        </form>
+                    </div>
+
+                    <form action="{{ route('penghuni.kamar.booking.penempatan', $bookingMenunggu) }}" method="POST">
+                        @csrf
+                        @method('PATCH')
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Tanggal Penempatan (Check-in) *</label>
+                                <input type="date" name="tanggal_masuk" class="form-control" min="{{ now()->format('Y-m-d') }}" value="{{ $bookingMenunggu->tanggal_masuk?->format('Y-m-d') ?? now()->format('Y-m-d') }}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Perkiraan Jam Kedatangan</label>
+                                <input type="time" name="jam_kedatangan" class="form-control" value="{{ $bookingMenunggu->jam_kedatangan }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Kontak Darurat (Nama)</label>
+                                <input type="text" name="kontak_darurat_nama" class="form-control" value="{{ $user->tenantProfile?->kontak_darurat_nama }}" placeholder="Nama keluarga/kerabat">
+                            </div>
+                            <div class="form-group">
+                                <label>Kontak Darurat (Telepon)</label>
+                                <input type="text" name="kontak_darurat_telepon" class="form-control" value="{{ $user->tenantProfile?->kontak_darurat_telepon }}" placeholder="08xxxxxxxxxx">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Catatan Penempatan</label>
+                            <input type="text" name="catatan_penempatan" class="form-control" value="{{ $bookingMenunggu->catatan_penempatan }}" placeholder="Catatan kedatangan...">
+                        </div>
+                        <button type="submit" class="pay-button"><i class="bi bi-check2-circle"></i> Simpan Tanggal &amp; Detail Penempatan</button>
+                    </form>
+                @else
                     <div class="empty-state">
                         <i class="bi bi-door-open"></i>
                         <strong>Belum Ada Kamar Aktif</strong>
-                        <p>
-                            Informasi kamar akan muncul setelah booking kamu disetujui oleh Admin atau Petugas.
-                        </p>
+                        <p style="font-size:13px;margin:6px 0 14px;">Tersedia {{ $kamarsTersedia->count() }} kamar siap huni. Klik tombol di bawah untuk memilih kamar dan melakukan booking DP.</p>
+                        <a href="{{ route('penghuni.kamar.index') }}" class="pay-button">
+                            <i class="bi bi-search"></i> Pilih &amp; Booking Kamar Tersedia
+                        </a>
                     </div>
-
                 @endif
-
             </section>
 
             <!-- RIWAYAT PEMBAYARAN -->
-            <section class="panel" id="riwayat">
-
+            <section class="panel dash-section" id="riwayat" data-dash-panel="riwayat">
                 <div class="panel-heading">
                     <h3>Riwayat Pembayaran</h3>
+                    <a href="{{ route('penghuni.riwayat.index') }}">Buka Filter Lengkap &rarr;</a>
                 </div>
 
                 <div class="table-wrapper">
-
                     <table>
-
                         <thead>
                             <tr>
                                 <th>Periode</th>
@@ -1640,471 +1320,78 @@
                                 <th>Jumlah</th>
                                 <th>Metode</th>
                                 <th>Status</th>
+                                <th>Bukti &amp; Kuitansi</th>
                             </tr>
                         </thead>
-
                         <tbody>
-
                             @forelse ($riwayatPembayaran as $pembayaran)
-
                                 @php
-                                    $statusBayar = $statusPembayaran[$pembayaran->status]
-                                        ?? ['Tidak diketahui', 'pending'];
-
-                                    $namaMetode = $pembayaran->metode_pembayaran === 'transfer'
-                                        ? 'Transfer Bank'
-                                        : 'Tunai';
+                                    $statusBayar = $statusPembayaran[$pembayaran->status] ?? ['Menunggu', 'pending'];
+                                    $namaMetode = match (strtolower((string) $pembayaran->metode_pembayaran)) {
+                                        'transfer' => 'Transfer Bank',
+                                        'qris' => 'QRIS KosHaven',
+                                        default => 'Tunai',
+                                    };
                                 @endphp
-
                                 <tr>
-
-                                    <td>
-                                        {{ $pembayaran->tagihan
-                                            ? $formatPeriode($pembayaran->tagihan->periode)
-                                            : '-' }}
-                                    </td>
-
-                                    <td>
-                                        {{ $formatTanggal($pembayaran->tanggal_pembayaran) }}
-                                    </td>
-
-                                    <td>
-                                        {{ $formatRupiah($pembayaran->jumlah_bayar) }}
-                                    </td>
-
+                                    <td>{{ $pembayaran->tagihan ? $formatPeriode($pembayaran->tagihan->periode) : 'DP Booking' }}</td>
+                                    <td>{{ $formatTanggal($pembayaran->tanggal_pembayaran) }}</td>
+                                    <td><strong>{{ $formatRupiah($pembayaran->jumlah_bayar) }}</strong></td>
                                     <td>{{ $namaMetode }}</td>
-
+                                    <td><span class="status {{ $statusBayar[1] }}">{{ $statusBayar[0] }}</span></td>
                                     <td>
-                                        <span class="status {{ $statusBayar[1] }}">
-                                            {{ $statusBayar[0] }}
-                                        </span>
+                                        @if($pembayaran->bukti_pembayaran)
+                                            <a href="{{ route('pembayaran.bukti', $pembayaran) }}" target="_blank" style="color:var(--teal);font-weight:700;margin-right:8px;">Bukti</a>
+                                        @endif
+                                        @if($pembayaran->status === 'disetujui')
+                                            <a href="{{ route('kuitansi.show', $pembayaran) }}" target="_blank" style="color:var(--orange);font-weight:700;">Kuitansi</a>
+                                        @elseif(!$pembayaran->bukti_pembayaran)
+                                            -
+                                        @endif
                                     </td>
-
                                 </tr>
-
                             @empty
-
                                 <tr>
-                                    <td colspan="5" style="text-align:center; padding:30px; color:#A9B0B8;">
-                                        Belum ada riwayat pembayaran.
-                                    </td>
+                                    <td colspan="6" style="text-align:center;padding:24px;color:var(--muted);">Belum ada riwayat pembayaran.</td>
                                 </tr>
-
                             @endforelse
-
                         </tbody>
-
                     </table>
-
                 </div>
-
             </section>
-
-            <!-- FASILITAS DAN PROFIL -->
-            <section class="section-grid">
-
-                <!-- FASILITAS -->
-                <div class="panel" id="fasilitas">
-
-                    <div class="panel-heading">
-                        <h3>Fasilitas Kamar</h3>
-                    </div>
-
-                    @if ($kamar && !empty($fasilitasKamar))
-
-                        <div class="facility-grid">
-
-                            @foreach ($fasilitasKamar as $fasilitas)
-
-                                @php
-                                    $namaFasilitas = is_array($fasilitas)
-                                        ? ($fasilitas['nama'] ?? $fasilitas['name'] ?? 'Fasilitas')
-                                        : $fasilitas;
-
-                                    $namaFasilitas = is_string($namaFasilitas)
-                                        ? $namaFasilitas
-                                        : 'Fasilitas';
-
-                                    $keyFasilitas = \Illuminate\Support\Str::lower($namaFasilitas);
-                                    $iconFasilitas = 'bi-check-circle';
-
-                                    foreach ($fasilitasIkon as $kataKunci => $ikon) {
-                                        if (str_contains($keyFasilitas, $kataKunci)) {
-                                            $iconFasilitas = $ikon;
-                                            break;
-                                        }
-                                    }
-                                @endphp
-
-                                <div class="facility-item">
-
-                                    <div class="facility-icon">
-                                        <i class="bi {{ $iconFasilitas }}"></i>
-                                    </div>
-
-                                    <div>
-                                        <strong>{{ $namaFasilitas }}</strong>
-                                        <small>Fasilitas kamar</small>
-                                    </div>
-
-                                </div>
-
-                            @endforeach
-
-                            <div class="facility-item">
-
-                                <div class="facility-icon">
-                                    <i class="bi bi-droplet"></i>
-                                </div>
-
-                                <div>
-                                    <strong>
-                                        {{ $kamar->jenis_kamar_mandi === 'dalam_kamar'
-                                            ? 'Kamar Mandi Dalam'
-                                            : 'Kamar Mandi Bersama' }}
-                                    </strong>
-                                    <small>Jenis kamar mandi</small>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    @elseif ($kamar)
-
-                        <div class="empty-state">
-                            <i class="bi bi-house-check"></i>
-                            <strong>Belum Ada Data Fasilitas</strong>
-                            <p>Data fasilitas untuk kamar ini belum ditambahkan.</p>
-                        </div>
-
-                    @else
-
-                        <div class="empty-state">
-                            <i class="bi bi-house"></i>
-                            <strong>Fasilitas Belum Tersedia</strong>
-                            <p>Fasilitas akan ditampilkan setelah kamu memiliki kamar aktif.</p>
-                        </div>
-
-                    @endif
-
-                </div>
-
-                <!-- PROFIL -->
-                <div class="panel" id="profil">
-
-                    <div class="panel-heading">
-                        <h3>Profil Penghuni</h3>
-                    </div>
-
-                    <div class="profile-list">
-
-                        <div class="profile-item">
-                            <span>Nama Lengkap</span>
-                            <strong>{{ $user->name }}</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Email</span>
-                            <strong>{{ $user->email }}</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Nomor Telepon</span>
-                            <strong>{{ $user->phone ?: '-' }}</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Nomor Kamar</span>
-                            <strong>{{ $kamar?->nomor_kamar ?? '-' }}</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Status Penghuni</span>
-                            <strong>
-                                {{ $bookingAktif ? 'Aktif' : 'Belum Aktif' }}
-                            </strong>
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-            <div class="footer">
-                © {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
-            </div>
-
         </div>
-
     </main>
 
     <script>
-        // SIDEBAR
         const sidebar = document.getElementById('sidebar');
         const sidebarOverlay = document.getElementById('sidebarOverlay');
         const menuToggle = document.getElementById('menuToggle');
 
         function toggleSidebar() {
             const isOpen = sidebar.classList.contains('show');
-
-            if (isOpen) {
-                closeSidebar();
-            } else {
-                sidebar.classList.add('show');
-                sidebarOverlay.classList.add('show');
-                menuToggle.setAttribute('aria-expanded', 'true');
-                document.body.style.overflow = 'hidden';
-            }
+            sidebar.classList.toggle('show', !isOpen);
+            sidebarOverlay.classList.toggle('show', !isOpen);
+            menuToggle?.setAttribute('aria-expanded', String(!isOpen));
         }
 
         function closeSidebar() {
             sidebar.classList.remove('show');
             sidebarOverlay.classList.remove('show');
-            menuToggle.setAttribute('aria-expanded', 'false');
-            document.body.style.overflow = '';
+            menuToggle?.setAttribute('aria-expanded', 'false');
         }
 
-        // NOTIFIKASI PENGHUNI
-        const notificationToggle = document.getElementById('notificationToggle');
-        const notificationPanel = document.getElementById('notificationPanel');
-        const notificationList = document.getElementById('notificationList');
-        const notificationCount = document.getElementById('notificationCount');
-        const markAllNotificationsRead = document.getElementById('markAllNotificationsRead');
-
-        const notificationUrl = @json(route('penghuni.notifications.index'));
-        const notificationReadUrl = @json(url('/penghuni/notifications'));
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
-
-        function escapeNotificationHtml(value) {
-            return String(value ?? '').replace(/[&<>"']/g, char => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[char]));
-        }
-
-        function updateNotificationCount(count) {
-            const safeCount = Math.max(0, Number(count) || 0);
-
-            notificationCount.textContent = safeCount > 99 ? '99+' : safeCount;
-            notificationCount.hidden = safeCount === 0;
-        }
-
-        async function loadNotifications() {
-            notificationList.innerHTML =
-                '<div class="notification-loading">Memuat notifikasi...</div>';
-
-            try {
-                const response = await fetch(notificationUrl, {
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    credentials: 'same-origin'
+        // Tab navigasi terpadu Dashboard (Semua / Tagihan / Kamar / Riwayat)
+        const dashTabs = document.querySelectorAll('[data-dash-tab]');
+        const dashPanels = document.querySelectorAll('[data-dash-panel]');
+        dashTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.dataset.dashTab;
+                dashTabs.forEach(t => t.classList.toggle('active', t === tab));
+                dashPanels.forEach(panel => {
+                    panel.hidden = target !== 'all' && panel.dataset.dashPanel !== target;
                 });
-
-                if (!response.ok) {
-                    throw new Error('Gagal mengambil notifikasi.');
-                }
-
-                const result = await response.json();
-
-                updateNotificationCount(result.unread_count);
-
-                if (!result.notifications.length) {
-                    notificationList.innerHTML =
-                        '<div class="notification-empty"><i class="bi bi-bell-slash"></i>Belum ada notifikasi.<br>Informasi terbaru akan muncul di sini.</div>';
-
-                    return;
-                }
-
-                notificationList.innerHTML = result.notifications.map(item => {
-                    const title = escapeNotificationHtml(item.title);
-                    const message = escapeNotificationHtml(item.message);
-                    const icon = /^[a-z0-9-]+$/.test(item.icon || '')
-                        ? item.icon
-                        : 'bi-bell';
-
-                    const href = escapeNotificationHtml(
-                        item.url || @json(route('penghuni.dashboard'))
-                    );
-
-                    return `<a class="notification-item ${item.read ? '' : 'unread'}"
-                        href="${href}" data-notification-id="${escapeNotificationHtml(item.id)}">
-                        <span class="notification-item-icon"><i class="bi ${icon}"></i></span>
-                        <span class="notification-item-copy">
-                            <strong>${title}</strong>
-                            <p>${message}</p>
-                            <small>${escapeNotificationHtml(item.created_at || '')}</small>
-                        </span>
-                    </a>`;
-                }).join('');
-
-            } catch (error) {
-                notificationList.innerHTML =
-                    '<div class="notification-empty">Notifikasi belum dapat dimuat. Coba buka kembali.</div>';
-            }
-        }
-
-        async function markNotificationRead(id) {
-            const response = await fetch(
-                `${notificationReadUrl}/${encodeURIComponent(id)}/read`,
-                {
-                    method: 'PATCH',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    credentials: 'same-origin'
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('Gagal memperbarui notifikasi.');
-            }
-        }
-
-        notificationToggle?.addEventListener('click', async () => {
-            const willOpen = !notificationPanel.classList.contains('open');
-
-            notificationPanel.classList.toggle('open', willOpen);
-            notificationToggle.setAttribute('aria-expanded', String(willOpen));
-
-            if (willOpen) {
-                await loadNotifications();
-            }
-        });
-
-        notificationList?.addEventListener('click', async event => {
-            const link = event.target.closest('[data-notification-id]');
-
-            if (!link) return;
-
-            event.preventDefault();
-
-            try {
-                await markNotificationRead(link.dataset.notificationId);
-            } catch (error) {
-                // Tetap lanjutkan navigasi jika pembaruan status gagal.
-            }
-
-            window.location.href = link.href;
-        });
-
-        markAllNotificationsRead?.addEventListener('click', async () => {
-            try {
-                const response = await fetch(
-                    `${notificationReadUrl}/read-all`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken,
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        credentials: 'same-origin'
-                    }
-                );
-
-                if (!response.ok) {
-                    throw new Error('Gagal memperbarui notifikasi.');
-                }
-
-                await loadNotifications();
-
-            } catch (error) {
-                notificationList.insertAdjacentHTML(
-                    'afterbegin',
-                    '<div class="notification-empty">Gagal menandai notifikasi. Silakan coba lagi.</div>'
-                );
-            }
-        });
-
-        document.addEventListener('click', event => {
-            if (!event.target.closest('.notification-wrap')) {
-                notificationPanel?.classList.remove('open');
-                notificationToggle?.setAttribute('aria-expanded', 'false');
-            }
-        });
-
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                notificationPanel?.classList.remove('open');
-                notificationToggle?.setAttribute('aria-expanded', 'false');
-            }
-        });
-
-        loadNotifications();
-
-        // TANGGAL
-        function updateDate() {
-            const today = new Date();
-            const dateElement = document.getElementById('currentDate');
-
-            if (!dateElement) return;
-
-            const formattedDate = today.toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric'
             });
-
-            dateElement.innerHTML =
-                '<i class="bi bi-calendar3"></i> ' + formattedDate;
-        }
-
-        updateDate();
-
-        // MENU SIDEBAR
-        const menuLinks = document.querySelectorAll('.menu a');
-
-        menuLinks.forEach(link => {
-            link.addEventListener('click', function () {
-                menuLinks.forEach(item => {
-                    item.classList.remove('active');
-                    item.removeAttribute('aria-current');
-                });
-
-                this.classList.add('active');
-                this.setAttribute('aria-current', 'page');
-
-                if (window.innerWidth <= 850) {
-                    closeSidebar();
-                }
-            });
-        });
-
-        // TUTUP SIDEBAR DENGAN ESCAPE
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                const logoutModal = document.getElementById('khLogoutModal');
-
-                // Biarkan komponen logout menangani Escape sendiri.
-                if (logoutModal && logoutModal.classList.contains('is-visible')) {
-                    return;
-                }
-
-                // Tutup notifikasi.
-                notificationPanel?.classList.remove('open');
-                notificationToggle?.setAttribute('aria-expanded', 'false');
-
-                // Tutup sidebar.
-                closeSidebar();
-            }
-        });
-
-        // PASTIKAN SIDEBAR KEMBALI NORMAL SAAT LAYAR DIPERBESAR
-        window.addEventListener('resize', function() {
-            if (window.innerWidth > 850) {
-                closeSidebar();
-            }
         });
     </script>
-
 </body>
 </html>

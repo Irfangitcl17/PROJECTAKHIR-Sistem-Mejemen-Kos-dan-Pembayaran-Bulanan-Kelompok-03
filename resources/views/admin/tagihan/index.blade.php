@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -1189,6 +1189,7 @@
         }
 
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1611,7 +1612,7 @@
                                 @if($orang->booking_aktif)
                                     <option value="{{ $orang->booking_aktif->id }}">
                                         {{ $orang->name }}
-                                        — Kamar {{ $orang->booking_aktif->kamar?->nomor_kamar ?? '-' }}
+                                        â€” Kamar {{ $orang->booking_aktif->kamar?->nomor_kamar ?? '-' }}
                                     </option>
                                 @endif
                             @endforeach
@@ -1906,14 +1907,14 @@
                 const item = document.createElement('div');
 
                 const tanggal = payment.tanggal
-                    ? ' — ' + formatDate(String(payment.tanggal).substring(0, 10))
+                    ? ' â€” ' + formatDate(String(payment.tanggal).substring(0, 10))
                     : '';
 
                 item.textContent =
                     (index + 1) + '. Rp ' +
                     Number(payment.jumlah || 0).toLocaleString('id-ID') +
-                    ' — ' + (payment.metode || '-') +
-                    ' — ' + (payment.status || '-') +
+                    ' â€” ' + (payment.metode || '-') +
+                    ' â€” ' + (payment.status || '-') +
                     tanggal;
 
                 paymentContainer.appendChild(item);

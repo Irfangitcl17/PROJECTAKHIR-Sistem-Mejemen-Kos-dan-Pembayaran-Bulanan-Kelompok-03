@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1205,6 +1205,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1254,7 +1255,7 @@
 
             <a href="{{ route('admin.penghuni.index') }}" data-page-transition>
                 <i class="bi bi-person-vcard"></i>
-                Data Penghuni
+                Data User (Penghuni)
             </a>
 
             <a href="{{ route('admin.petugas.index') }}" data-page-transition>
@@ -1284,7 +1285,7 @@
         <nav class="sidebar-nav">
             <a href="{{ route('admin.profil.index') }}" data-page-transition>
                 <i class="bi bi-gear"></i>
-                Profil Admin
+                Profil Owner
             </a>
         </nav>
 
@@ -1292,12 +1293,12 @@
 
             <div class="admin-profile">
                 <div class="admin-avatar">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
+                    {{ strtoupper(substr(auth()->user()->name ?? 'O', 0, 1)) }}
                 </div>
 
                 <div class="admin-info">
-                    <strong>{{ auth()->user()->name ?? 'Administrator' }}</strong>
-                    <span>Administrator</span>
+                    <strong>{{ auth()->user()->name ?? 'Owner' }}</strong>
+                    <span>Owner KosHaven</span>
                 </div>
 
                 <i class="bi bi-three-dots-vertical" style="color:var(--muted-dark)"></i>
@@ -1329,7 +1330,7 @@
                 </button>
 
                 <div>
-                    <h1 class="page-title">Dashboard Admin</h1>
+                    <h1 class="page-title">Dashboard Owner</h1>
                     <p class="page-subtitle">
                         Selamat datang di pusat pengelolaan KosHaven.
                     </p>
@@ -1793,7 +1794,7 @@
         <!-- FOOTER -->
         <footer class="footer">
             <span>
-                © {{ date('Y') }} <strong>KosHaven</strong>.
+                Â© {{ date('Y') }} <strong>KosHaven</strong>.
                 All rights reserved.
             </span>
 

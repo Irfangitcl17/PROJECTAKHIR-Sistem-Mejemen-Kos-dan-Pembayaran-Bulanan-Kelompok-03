@@ -4,13 +4,20 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Tagihan;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class TagihanBulananService
 {
+    public function __construct(
+        protected ?KosBusinessService $kosService = null
+    ) {
+        $this->kosService ??= app(KosBusinessService::class);
+    }
+
     /**
-     * Membuat tagihan bulanan untuk semua booking yang memenuhi syarat.
+     * Membuat tagihan otomatis (bulanan / 6 bulan) untuk semua booking yang memenuhi syarat.
      */
     public function terbitkanSemua(): array
     {
@@ -20,7 +27,7 @@ class TagihanBulananService
             'terlambat' => 0,
         ];
 
-        Booking::with('kamar')
+        Booking::with(['kamar', 'contract'])
             ->where('status', 'disetujui')
             ->orderBy('id')
             ->chunkById(100, function ($bookings) use (&$hasil) {
@@ -38,12 +45,39 @@ class TagihanBulananService
     }
 
     /**
-     * Membuat tagihan bulanan untuk satu booking.
+     * Sinkronisasi tagihan otomatis khusus untuk satu User saat mengakses portal.
+     */
+    public function terbitkanUntukUser(User $user): array
+    {
+        $hasil = [
+            'diperiksa' => 0,
+            'dibuat' => 0,
+            'terlambat' => 0,
+        ];
+
+        $bookings = Booking::with(['kamar', 'contract'])
+            ->where('user_id', $user->id)
+            ->where('status', 'disetujui')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($bookings as $booking) {
+            $hasil['diperiksa']++;
+            $jumlah = $this->terbitkanUntukBooking($booking);
+            $hasil['dibuat'] += $jumlah['dibuat'];
+            $hasil['terlambat'] += $jumlah['terlambat'];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Membuat tagihan otomatis sesuai siklus tagihan (bulanan atau per_6_bulan) untuk satu booking.
      */
     public function terbitkanUntukBooking(Booking $booking): array
     {
         return DB::transaction(function () use ($booking) {
-            $booking = Booking::with('kamar')
+            $booking = Booking::with(['kamar', 'contract'])
                 ->lockForUpdate()
                 ->findOrFail($booking->id);
 
@@ -56,22 +90,14 @@ class TagihanBulananService
                 return $hasil;
             }
 
-            if (!$booking->kamar) {
+            if (! $booking->kamar || ! $booking->tanggal_masuk) {
                 return $hasil;
             }
 
-            if (!$booking->tanggal_masuk) {
-                return $hasil;
-            }
-
-            $tanggalMasuk = Carbon::parse(
-                $booking->tanggal_masuk
-            )->startOfDay();
-
+            $tanggalMasuk = Carbon::parse($booking->tanggal_masuk)->startOfDay();
             $tanggalKeluar = $booking->tanggal_keluar
                 ? Carbon::parse($booking->tanggal_keluar)->startOfDay()
                 : null;
-
             $hariIni = today();
 
             // Booking yang belum dimulai tidak boleh ditagih.
@@ -79,25 +105,28 @@ class TagihanBulananService
                 return $hasil;
             }
 
-            // Booking selesai harus memiliki tanggal keluar.
-            if (
-                $booking->status === 'selesai'
-                && !$tanggalKeluar
-            ) {
-                return $hasil;
-            }
-
             if ($tanggalKeluar && $tanggalKeluar->lt($tanggalMasuk)) {
                 return $hasil;
             }
 
-            $periodeAwal = $tanggalMasuk->copy()->startOfMonth();
+            $siklus = $booking->contract?->siklus_tagihan
+                ?? $booking->siklus_tagihan
+                ?? 'bulanan';
 
+            $intervalBulan = match ($siklus) {
+                'per_6_bulan' => 6,
+                'per_3_bulan' => 3,
+                'tahunan' => 12,
+                default => 1,
+            };
+
+            $nominalTagihan = (int) $booking->kamar->harga * $intervalBulan;
+
+            $periodeAwal = $tanggalMasuk->copy()->startOfMonth();
             $periodeAkhir = $hariIni->copy()->startOfMonth();
 
             if ($tanggalKeluar) {
                 $bulanKeluar = $tanggalKeluar->copy()->startOfMonth();
-
                 if ($bulanKeluar->lt($periodeAkhir)) {
                     $periodeAkhir = $bulanKeluar;
                 }
@@ -106,29 +135,22 @@ class TagihanBulananService
             for (
                 $periode = $periodeAwal->copy();
                 $periode->lte($periodeAkhir);
-                $periode->addMonth()
+                $periode->addMonths($intervalBulan)
             ) {
-                // Tanggal tagihan mengikuti tanggal masuk setiap bulan.
-                $tanggalTerbit = $this->tanggalBulanan(
-                    $tanggalMasuk,
-                    $periode
-                );
+                $tanggalTerbit = $this->tanggalBulanan($tanggalMasuk, $periode);
 
-                // Belum waktunya menerbitkan tagihan bulan ini.
                 if ($tanggalTerbit->gt($hariIni)) {
                     continue;
                 }
 
-                // Jika penghuni keluar sebelum tanggal penagihan,
-                // bulan tersebut tidak diterbitkan.
-                if (
-                    $tanggalKeluar
-                    && $tanggalTerbit->gt($tanggalKeluar)
-                ) {
+                if ($tanggalKeluar && $tanggalTerbit->gt($tanggalKeluar)) {
                     continue;
                 }
 
                 $kodePeriode = $periode->format('Y-m');
+                $labelSiklus = $intervalBulan === 6
+                    ? 'Paket 6 Bulan (' . $periode->format('Y-m') . ' s/d ' . $periode->copy()->addMonths(5)->format('Y-m') . ')'
+                    : 'Periode ' . $kodePeriode;
 
                 $tagihan = Tagihan::firstOrCreate(
                     [
@@ -136,34 +158,35 @@ class TagihanBulananService
                         'periode' => $kodePeriode,
                     ],
                     [
-                        'jumlah' => $booking->kamar->harga,
+                        'contract_id' => $booking->contract?->id,
+                        'jumlah' => $nominalTagihan,
+                        'denda' => 0,
                         'tanggal_terbit' => $tanggalTerbit->toDateString(),
-                        'tanggal_jatuh_tempo' => $tanggalTerbit
-                            ->copy()
-                            ->addDays(7)
-                            ->toDateString(),
+                        'tanggal_jatuh_tempo' => $tanggalTerbit->copy()->addDays(7)->toDateString(),
                         'status' => 'belum_dibayar',
-                        'keterangan' => 'Tagihan sewa kamar periode '
-                            . $kodePeriode,
+                        'keterangan' => 'Tagihan otomatis sewa kamar ' . $booking->kamar->nomor_kamar . ' - ' . $labelSiklus,
                     ]
                 );
+
+                if (empty($tagihan->nomor_invoice)) {
+                    $tagihan->forceFill([
+                        'nomor_invoice' => 'INV-' . $periode->format('Ym') . '-' . str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT),
+                    ])->save();
+                }
 
                 if ($tagihan->wasRecentlyCreated) {
                     $hasil['dibuat']++;
                 }
 
-                // Jangan mengubah tagihan lunas atau yang sedang
-                // menunggu verifikasi pembayaran.
                 if (
-                    $tagihan->status === 'belum_dibayar'
+                    ! in_array($tagihan->status, ['lunas', 'menunggu_verifikasi', 'dibatalkan'], true)
                     && $tagihan->tanggal_jatuh_tempo
                     && $tagihan->tanggal_jatuh_tempo->lt($hariIni)
                 ) {
-                    $tagihan->update([
-                        'status' => 'terlambat',
-                    ]);
-
-                    $hasil['terlambat']++;
+                    $tagihan = $this->kosService->hitungDendaKeterlambatan($tagihan);
+                    if ($tagihan->status === 'terlambat') {
+                        $hasil['terlambat']++;
+                    }
                 }
             }
 
@@ -173,13 +196,9 @@ class TagihanBulananService
 
     /**
      * Menentukan tanggal penagihan bulanan.
-     * Contoh: tanggal masuk 31 Januari akan menggunakan
-     * tanggal terakhir bulan Februari.
      */
-    private function tanggalBulanan(
-        Carbon $tanggalMasuk,
-        Carbon $periode
-    ): Carbon {
+    private function tanggalBulanan(Carbon $tanggalMasuk, Carbon $periode): Carbon
+    {
         $tanggal = $periode->copy()->startOfMonth();
 
         $hari = min(

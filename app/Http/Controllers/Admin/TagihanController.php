@@ -8,6 +8,8 @@ use App\Models\Contract;
 use App\Models\InvoiceItem;
 use App\Models\Tagihan;
 use App\Models\User;
+use App\Services\KosBusinessService;
+use App\Services\TagihanBulananService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,11 +20,19 @@ use Illuminate\View\View;
 
 class TagihanController extends Controller
 {
+    public function __construct(
+        protected TagihanBulananService $tagihanBulananService,
+        protected KosBusinessService $kosService
+    ) {}
+
     /**
      * Menampilkan daftar tagihan beserta ringkasan status.
      */
     public function index(Request $request): View
     {
+        // Terbitkan tagihan otomatis (bulanan & 6 bulan) dan hitung denda keterlambatan.
+        $this->tagihanBulananService->terbitkanSemua();
+
         $semuaTagihan = Tagihan::with([
             'booking.user',
             'booking.kamar',
@@ -39,6 +49,17 @@ class TagihanController extends Controller
 
         // Hitung status setiap tagihan menggunakan aturan yang sama.
         $semuaTagihan->each(function (Tagihan $tagihan) use ($hariIni): void {
+            $adaMenungguVerifikasi = $tagihan->pembayarans
+                ->contains(function ($pembayaran): bool {
+                    return $pembayaran->status === 'menunggu_verifikasi';
+                });
+
+            if (! in_array($tagihan->status, ['lunas', 'menunggu_verifikasi', 'dibatalkan'], true) && ! $adaMenungguVerifikasi) {
+                $terbaru = $this->kosService->hitungDendaKeterlambatan($tagihan);
+                $tagihan->denda = $terbaru->denda;
+                $tagihan->status = $terbaru->status;
+            }
+
             $totalTerbayar = (int) $tagihan->pembayarans
                 ->where('status', 'disetujui')
                 ->sum('jumlah_bayar');
@@ -47,11 +68,6 @@ class TagihanController extends Controller
                 + (int) $tagihan->denda;
 
             $sisaTagihan = max(0, $totalKewajiban - $totalTerbayar);
-
-            $adaMenungguVerifikasi = $tagihan->pembayarans
-                ->contains(function ($pembayaran): bool {
-                    return $pembayaran->status === 'menunggu_verifikasi';
-                });
 
             $pembayaranTerakhir = $tagihan->pembayarans
                 ->sortByDesc('id')
@@ -188,9 +204,9 @@ class TagihanController extends Controller
             ]
         );
 
-        // Data penghuni untuk form tambah tagihan.
+        // Data user/penghuni untuk form tambah tagihan.
         $penghuni = User::query()
-            ->where('role', 'penghuni')
+            ->whereIn('role', ['user', 'penghuni'])
             ->whereHas('bookings', function ($query): void {
                 $query->where('status', 'disetujui');
             })
@@ -228,7 +244,7 @@ class TagihanController extends Controller
 
         if (
             $booking->status !== 'disetujui' ||
-            $booking->user?->role !== 'penghuni'
+            ! $booking->user?->isUser()
         ) {
             throw ValidationException::withMessages([
                 'booking_id' => 'Tagihan hanya dapat dibuat untuk penghuni dengan booking yang sudah disetujui.',

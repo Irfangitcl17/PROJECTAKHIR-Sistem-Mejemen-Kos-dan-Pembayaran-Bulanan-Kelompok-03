@@ -9,9 +9,7 @@
         align-items: center;
         justify-content: center;
         padding: 20px;
-        background: rgba(8, 12, 18, .72);
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
+        background: rgba(27, 85, 104, .48);
         opacity: 0;
         visibility: hidden;
         transition: opacity .25s ease, visibility .25s ease;
@@ -27,10 +25,10 @@
         width: 100%;
         max-width: 400px;
         padding: 32px;
-        background: #171D25;
-        border: 1px solid rgba(255, 255, 255, .09);
+        background: #FFFFFF;
+        border: 1px solid rgba(27, 85, 104, .14);
         border-radius: 18px;
-        box-shadow: 0 24px 70px rgba(0, 0, 0, .4);
+        box-shadow: 0 24px 70px rgba(27, 85, 104, .22);
         text-align: center;
         transform: translateY(15px) scale(.98);
         transition: transform .25s ease;
@@ -47,16 +45,16 @@
         width: 62px;
         height: 62px;
         margin: 0 auto 20px;
-        color: #D58F8F;
-        background: rgba(213, 143, 143, .1);
-        border: 1px solid rgba(213, 143, 143, .2);
+        color: #F48120;
+        background: rgba(244, 129, 32, .12);
+        border: 1px solid rgba(244, 129, 32, .24);
         border-radius: 50%;
         font-size: 25px;
     }
 
     .kh-logout-title {
         margin: 0 0 10px;
-        color: #F4F1EA;
+        color: #1B5568;
         font-family: 'DM Sans', sans-serif;
         font-size: 21px;
         font-weight: 700;
@@ -64,7 +62,7 @@
 
     .kh-logout-description {
         margin: 0 0 27px;
-        color: #AEB7C0;
+        color: #527482;
         font-family: 'DM Sans', sans-serif;
         font-size: 13px;
         line-height: 1.7;
@@ -93,26 +91,26 @@
 
     .kh-logout-cancel {
         flex: 1;
-        color: #C5CBD1;
-        background: rgba(255, 255, 255, .05);
-        border: 1px solid rgba(255, 255, 255, .1);
+        color: #1B5568;
+        background: #F4F8F9;
+        border: 1px solid rgba(27, 85, 104, .18);
     }
 
     .kh-logout-cancel:hover {
-        color: #FFFFFF;
-        background: rgba(255, 255, 255, .1);
+        color: #1B5568;
+        background: #E6F1F3;
     }
 
     .kh-logout-confirm {
         flex: 1;
         color: #FFFFFF;
-        background: #A85F5F;
-        border: 1px solid #A85F5F;
+        background: #F48120;
+        border: 1px solid #F48120;
     }
 
     .kh-logout-confirm:hover {
-        background: #BD7070;
-        border-color: #BD7070;
+        background: #DC6D12;
+        border-color: #DC6D12;
     }
 
     .kh-logout-trigger {

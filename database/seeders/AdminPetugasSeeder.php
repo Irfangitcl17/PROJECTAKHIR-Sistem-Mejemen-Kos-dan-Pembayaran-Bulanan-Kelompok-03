@@ -13,10 +13,10 @@ class AdminPetugasSeeder extends Seeder
         User::firstOrCreate(
             ['email' => 'admin@koshaven.test'],
             [
-                'name' => 'Admin KosHaven',
+                'name' => 'Owner KosHaven',
                 'phone' => '081234567890',
                 'password' => Hash::make('AdminKos123'),
-                'role' => 'admin',
+                'role' => 'owner',
             ]
         );
 

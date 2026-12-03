@@ -61,10 +61,19 @@ class KosBusinessService
 
             $kamar = $booking->kamar;
             $tanggalMulai = $booking->tanggal_masuk ?? today();
+            $siklusTagihan = $booking->siklus_tagihan ?: $siklusTagihan;
             $tanggalAkhir = match ($siklusTagihan) {
                 'per_3_bulan' => Carbon::parse($tanggalMulai)->addMonths(3),
+                'per_6_bulan' => Carbon::parse($tanggalMulai)->addMonths(6),
                 'tahunan' => Carbon::parse($tanggalMulai)->addYear(),
                 default => Carbon::parse($tanggalMulai)->addMonth(),
+            };
+
+            $nominalSiklus = match ($siklusTagihan) {
+                'per_3_bulan' => $kamar->harga * 3,
+                'per_6_bulan' => $kamar->harga * 6,
+                'tahunan' => $kamar->harga * 12,
+                default => $kamar->harga,
             };
 
             // 1. Buat Kontrak Sewa Aktif
@@ -74,7 +83,7 @@ class KosBusinessService
                 'kamar_id' => $kamar->id,
                 'tanggal_mulai' => $tanggalMulai,
                 'tanggal_akhir' => $tanggalAkhir,
-                'harga_sewa' => $kamar->harga,
+                'harga_sewa' => $nominalSiklus,
                 'siklus_tagihan' => $siklusTagihan,
                 'kondisi_awal' => $kondisiAwal ?? 'Kamar dalam kondisi bersih, kunci lengkap, dan fasilitas berfungsi baik.',
                 'status' => 'aktif',
@@ -201,16 +210,16 @@ class KosBusinessService
      */
     public function hitungDendaKeterlambatan(Tagihan $tagihan): Tagihan
     {
-        if (in_array($tagihan->status, ['lunas', 'dibatalkan'], true)) {
+        if (in_array($tagihan->status, ['lunas', 'dibatalkan'], true) || ! $tagihan->tanggal_jatuh_tempo) {
             return $tagihan;
         }
 
-        $masaTenggang = (int) Setting::getVal('masa_tenggang_hari', 3);
+        $masaTenggang = (int) Setting::getVal('masa_tenggang_hari', 0);
         $dendaHarian = (int) Setting::getVal('denda_harian', 25000);
-        $batasDenda = $tagihan->tanggal_jatuh_tempo->copy()->addDays($masaTenggang);
+        $batasDenda = $tagihan->tanggal_jatuh_tempo->copy()->addDays($masaTenggang)->startOfDay();
 
         if (today()->gt($batasDenda)) {
-            $hariTerlambat = $batasDenda->diffInDays(today());
+            $hariTerlambat = max(1, (int) $batasDenda->diffInDays(today()));
             $totalDenda = $hariTerlambat * $dendaHarian;
 
             $tagihan->update([

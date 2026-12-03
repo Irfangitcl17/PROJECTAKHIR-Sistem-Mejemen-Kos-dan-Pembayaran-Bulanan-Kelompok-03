@@ -22,7 +22,7 @@ class PenghuniController extends Controller
     public function index()
     {
         $users = DB::table('users')
-            ->where('role', 'penghuni')
+            ->whereIn('role', ['user', 'penghuni'])
             ->orderBy('name')
             ->get();
 
@@ -165,7 +165,7 @@ class PenghuniController extends Controller
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
                 'password' => Hash::make($passwordSementara),
-                'role' => 'penghuni',
+                'role' => 'user',
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -199,7 +199,7 @@ class PenghuniController extends Controller
     {
         $user = DB::table('users')
             ->where('id', $id)
-            ->where('role', 'penghuni')
+            ->whereIn('role', ['user', 'penghuni'])
             ->first();
 
         if (!$user) {
@@ -326,7 +326,7 @@ class PenghuniController extends Controller
     {
         $user = DB::table('users')
             ->where('id', $id)
-            ->where('role', 'penghuni')
+            ->whereIn('role', ['user', 'penghuni'])
             ->first();
 
         if (! $user) {
@@ -432,7 +432,7 @@ class PenghuniController extends Controller
     {
         $user = DB::table('users')
             ->where('id', $id)
-            ->where('role', 'penghuni')
+            ->whereIn('role', ['user', 'penghuni'])
             ->first();
 
         if (!$user) {

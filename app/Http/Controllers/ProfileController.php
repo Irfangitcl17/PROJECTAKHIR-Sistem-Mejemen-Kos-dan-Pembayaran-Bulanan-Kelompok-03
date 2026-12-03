@@ -32,11 +32,12 @@ class ProfileController extends Controller
             'user' => $user,
             'profileData' => [
                 'id' => $user->id,
+                'kodeIdentitas' => $user->kode_identitas,
                 'fullName' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone ?? '',
-                'role' => 'Admin KosHaven',
-                'initials' => $this->buildInitials($user->name, 'AD'),
+                'role' => 'Owner KosHaven',
+                'initials' => $this->buildInitials($user->name, 'OW'),
                 'joinedAt' => $user->created_at?->locale('id')->translatedFormat('F Y') ?? '-',
             ],
         ]);
@@ -84,6 +85,7 @@ class ProfileController extends Controller
             'user' => $user,
             'profileData' => [
                 'id' => $user->id,
+                'kodeIdentitas' => $user->kode_identitas,
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone ?? '',
@@ -91,7 +93,7 @@ class ProfileController extends Controller
                 'pekerjaan' => $user->tenantProfile?->pekerjaan ?? '',
                 'room' => $bookingAktif?->kamar?->nomor_kamar ?? 'Belum ada kamar',
                 'joinDate' => $joinDate,
-                'initials' => $this->buildInitials($user->name, 'PG'),
+                'initials' => $this->buildInitials($user->name, 'US'),
                 'statusPenghuni' => $user->tenantProfile?->status_penghuni ?? 'aktif',
             ],
         ]);

@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1005,6 +1005,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1516,7 +1517,7 @@
             setError('phone', 'phoneError', 'Nomor telepon wajib diisi.');
             valid = false;
         } else if (!isValidPhone(phone)) {
-            setError('phone', 'phoneError', 'Nomor harus berisi 9–15 digit dan boleh diawali +.');
+            setError('phone', 'phoneError', 'Nomor harus berisi 9â€“15 digit dan boleh diawali +.');
             valid = false;
         }
 

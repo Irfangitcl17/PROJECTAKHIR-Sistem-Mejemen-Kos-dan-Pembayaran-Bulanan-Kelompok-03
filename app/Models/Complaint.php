@@ -33,4 +33,9 @@ class Complaint extends Model
     {
         return $this->belongsTo(User::class, 'ditangani_oleh');
     }
+
+    public function getFotoUrlAttribute(): ?string
+    {
+        return $this->foto ? route('keluhan.foto', $this) : null;
+    }
 }

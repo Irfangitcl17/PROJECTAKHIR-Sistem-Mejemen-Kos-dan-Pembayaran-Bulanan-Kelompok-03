@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -872,6 +872,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-public.css') }}">
 </head>
 
 <body>
@@ -1103,7 +1104,7 @@
                     </div>
 
                     <small class="field-hint" id="phone-hint">
-                        Masukkan 10–13 digit angka dan awali dengan 08.
+                        Masukkan 10â€“13 digit angka dan awali dengan 08.
                     </small>
 
                     @error('phone')

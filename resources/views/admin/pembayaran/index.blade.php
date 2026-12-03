@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1132,6 +1132,7 @@
             flex-shrink: 0;
         }
 </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1588,7 +1589,7 @@
         </section>
 
         <div class="footer">
-            © 2026 KosHaven. Sistem Manajemen Kos.
+            Â© 2026 KosHaven. Sistem Manajemen Kos.
         </div>
 
     </div>

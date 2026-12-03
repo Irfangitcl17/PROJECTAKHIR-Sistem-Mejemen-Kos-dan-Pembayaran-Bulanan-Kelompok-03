@@ -187,7 +187,7 @@ class PembayaranService
      */
     public function verifikasiPembayaran(Pembayaran $pembayaran, User $verifikator): array
     {
-        $roleLabel = $verifikator->isAdmin() ? 'admin' : 'petugas';
+        $roleLabel = $verifikator->isOwner() ? 'owner' : 'petugas';
 
         return DB::transaction(function () use ($pembayaran, $verifikator, $roleLabel) {
             $dataPembayaran = Pembayaran::whereKey($pembayaran->id)

@@ -30,7 +30,14 @@ class PenggunaController extends Controller
 
         // Filter berdasarkan role.
         if ($request->filled('role')) {
-            $query->where('role', $request->role);
+            $roleFilter = $request->role;
+            if (in_array($roleFilter, ['owner', 'admin'], true)) {
+                $query->whereIn('role', ['owner', 'admin']);
+            } elseif (in_array($roleFilter, ['user', 'penghuni'], true)) {
+                $query->whereIn('role', ['user', 'penghuni']);
+            } else {
+                $query->where('role', $roleFilter);
+            }
         }
 
         $pengguna = $query
@@ -45,9 +52,11 @@ class PenggunaController extends Controller
 
         $ringkasan = [
             'total' => User::count(),
-            'admin' => User::where('role', 'admin')->count(),
+            'owner' => User::whereIn('role', ['owner', 'admin'])->count(),
+            'admin' => User::whereIn('role', ['owner', 'admin'])->count(),
             'petugas' => User::where('role', 'petugas')->count(),
-            'penghuni' => User::where('role', 'penghuni')->count(),
+            'user' => User::whereIn('role', ['user', 'penghuni'])->count(),
+            'penghuni' => User::whereIn('role', ['user', 'penghuni'])->count(),
         ];
 
         return view('admin.pengguna.index', compact(
@@ -89,7 +98,7 @@ class PenggunaController extends Controller
             ],
             'role' => [
                 'required',
-                Rule::in(['admin', 'petugas', 'penghuni']),
+                Rule::in(['owner', 'admin', 'petugas', 'user', 'penghuni']),
             ],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
@@ -109,6 +118,11 @@ class PenggunaController extends Controller
         $validated['phone'] = isset($validated['phone'])
             ? trim($validated['phone'])
             : null;
+        $validated['role'] = match ($validated['role']) {
+            'admin' => 'owner',
+            'penghuni' => 'user',
+            default => $validated['role'],
+        };
 
         // Password otomatis di-hash melalui cast model User.
         User::create($validated);
@@ -151,7 +165,7 @@ class PenggunaController extends Controller
             ],
             'role' => [
                 'required',
-                Rule::in(['admin', 'petugas', 'penghuni']),
+                Rule::in(['owner', 'admin', 'petugas', 'user', 'penghuni']),
             ],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
@@ -165,13 +179,19 @@ class PenggunaController extends Controller
             'role.in' => 'Role pengguna tidak valid.',
         ]);
 
+        $validated['role'] = match ($validated['role']) {
+            'admin' => 'owner',
+            'penghuni' => 'user',
+            default => $validated['role'],
+        };
+
         $userLogin = $request->user();
 
-        // Admin tidak boleh mengubah role akunnya sendiri.
+        // Owner/Admin tidak boleh mengubah role akunnya sendiri menjadi non-owner.
         if (
             $userLogin &&
             $userLogin->id === $pengguna->id &&
-            $validated['role'] !== 'admin'
+            $validated['role'] !== 'owner'
         ) {
             return back()
                 ->withInput()
@@ -180,16 +200,16 @@ class PenggunaController extends Controller
                 ]);
         }
 
-        // Lindungi satu-satunya akun Admin.
+        // Lindungi satu-satunya akun Owner/Admin.
         if (
-            $pengguna->role === 'admin' &&
-            $validated['role'] !== 'admin' &&
-            User::where('role', 'admin')->count() <= 1
+            $pengguna->isOwner() &&
+            $validated['role'] !== 'owner' &&
+            User::whereIn('role', ['owner', 'admin'])->count() <= 1
         ) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'role' => 'Tidak dapat mengubah role karena sistem harus memiliki minimal satu Admin.',
+                    'role' => 'Tidak dapat mengubah role karena sistem harus memiliki minimal satu Owner/Admin.',
                 ]);
         }
 
@@ -198,6 +218,11 @@ class PenggunaController extends Controller
         $validated['phone'] = isset($validated['phone'])
             ? trim($validated['phone'])
             : null;
+        $validated['role'] = match ($validated['role']) {
+            'admin' => 'owner',
+            'penghuni' => 'user',
+            default => $validated['role'],
+        };
 
         // Password kosong berarti password lama dipertahankan.
         if (empty($validated['password'])) {
@@ -226,14 +251,14 @@ class PenggunaController extends Controller
             );
         }
 
-        // Lindungi Admin terakhir.
+        // Lindungi Owner/Admin terakhir.
         if (
-            $pengguna->role === 'admin' &&
-            User::where('role', 'admin')->count() <= 1
+            $pengguna->isOwner() &&
+            User::whereIn('role', ['owner', 'admin'])->count() <= 1
         ) {
             return back()->with(
                 'error',
-                'Akun Admin terakhir tidak dapat dihapus.'
+                'Akun Owner/Admin terakhir tidak dapat dihapus.'
             );
         }
 

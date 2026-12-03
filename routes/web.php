@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schedule;
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KeluhanFotoController;
 use App\Http\Controllers\PembayaranBuktiController;
 use App\Http\Controllers\PaymentQrisController;
 use App\Http\Controllers\KuitansiController;
@@ -32,11 +33,16 @@ use App\Http\Controllers\Admin\AnnouncementController;
 // ==========================================
 
 use App\Http\Controllers\Penghuni\DashboardController;
+use App\Http\Controllers\Penghuni\FasilitasController as PenghuniFasilitasController;
 use App\Http\Controllers\Penghuni\NotificationController;
 use App\Http\Controllers\Penghuni\KamarController as PenghuniKamarController;
 use App\Http\Controllers\Penghuni\RiwayatPembayaranController;
 use App\Http\Controllers\Penghuni\TagihanController as PenghuniTagihanController;
+use App\Http\Controllers\Petugas\AktivitasController as PetugasAktivitasController;
+use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
+use App\Http\Controllers\Petugas\KamarController as PetugasKamarController;
 use App\Http\Controllers\Petugas\PembayaranController as PetugasPembayaranController;
+use App\Http\Controllers\Petugas\PenghuniController as PetugasPenghuniController;
 use App\Http\Controllers\Petugas\TagihanController as PetugasTagihanController;
 
 
@@ -91,6 +97,13 @@ Route::get('/pembayaran/{pembayaran}/bukti', [
     ->middleware('auth')
     ->name('pembayaran.bukti');
 
+Route::get('/keluhan/{complaint}/foto', [
+    KeluhanFotoController::class,
+    'show',
+])
+    ->middleware('auth')
+    ->name('keluhan.foto');
+
 Route::get('/kuitansi/{pembayaran}', [
     KuitansiController::class,
     'show',
@@ -107,7 +120,7 @@ Route::get('/api/payment/qris', PaymentQrisController::class)
 // ROUTE ADMIN KOSHAVEN
 // ==========================================
 
-Route::middleware(['auth', 'role:admin'])
+Route::middleware(['auth', 'role:owner'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -293,17 +306,32 @@ Route::middleware(['auth', 'role:petugas'])
     ->name('petugas.')
     ->group(function () {
 
-        Route::get('/dashboard', function () {
-            return view('petugas.dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', [PetugasDashboardController::class, 'index'])
+            ->name('dashboard');
 
-        Route::get('/kamar', function () {
-            return view('petugas.kamar');
-        })->name('kamar.index');
+        Route::get('/kamar', [PetugasKamarController::class, 'index'])
+            ->name('kamar.index');
 
-        Route::get('/penghuni', function () {
-            return view('petugas.penghuni');
-        })->name('penghuni.index');
+        Route::patch('/kamar/{kamar}/status', [PetugasKamarController::class, 'updateStatus'])
+            ->name('kamar.status');
+
+        Route::post('/kamar/{kamar}/pelunasan-checkin', [PetugasKamarController::class, 'pelunasanCheckIn'])
+            ->name('kamar.pelunasan-checkin');
+
+        Route::post('/dapur-log', [PetugasKamarController::class, 'storeDapurLog'])
+            ->name('dapur.store');
+
+        Route::get('/penghuni', [PetugasPenghuniController::class, 'index'])
+            ->name('penghuni.index');
+
+        Route::post('/peninjauan', [PetugasPenghuniController::class, 'storePeninjauan'])
+            ->name('peninjauan.store');
+
+        Route::patch('/peninjauan/{occupancyReview}', [PetugasPenghuniController::class, 'updatePeninjauan'])
+            ->name('peninjauan.update');
+
+        Route::patch('/pemberhentian/{terminationRequest}', [PetugasPenghuniController::class, 'reviewPemberhentian'])
+            ->name('pemberhentian.review');
 
         Route::get('/tagihan', [PetugasTagihanController::class, 'index'])
             ->name('tagihan.index');
@@ -321,9 +349,17 @@ Route::middleware(['auth', 'role:petugas'])
             'tolak',
         ])->name('pembayaran.tolak');
 
-        Route::get('/aktivitas', function () {
-            return view('petugas.aktivitas');
-        })->name('aktivitas.index');
+        Route::get('/aktivitas', [PetugasAktivitasController::class, 'index'])
+            ->name('aktivitas.index');
+
+        Route::patch('/keluhan/{complaint}', [PetugasAktivitasController::class, 'updateKeluhan'])
+            ->name('keluhan.update');
+
+        Route::post('/tugas', [PetugasAktivitasController::class, 'storeTugas'])
+            ->name('tugas.store');
+
+        Route::patch('/tugas/{petugasTask}', [PetugasAktivitasController::class, 'updateTugas'])
+            ->name('tugas.update');
 
         Route::get('/profil', [ProfileController::class, 'showPetugas'])
             ->name('profil.index');
@@ -337,10 +373,10 @@ Route::middleware(['auth', 'role:petugas'])
 
 
 // ==========================================
-// ROUTE PENGHUNI KOSHAVEN
+// ROUTE USER / PENGHUNI KOSHAVEN
 // ==========================================
 
-Route::middleware(['auth', 'role:penghuni'])
+Route::middleware(['auth', 'role:user'])
     ->prefix('penghuni')
     ->name('penghuni.')
     ->group(function () {
@@ -375,7 +411,7 @@ Route::middleware(['auth', 'role:penghuni'])
             ->name('kamar.booking.batalkan');
 
 
-        // PEMBAYARAN DP BOOKING PENGHUNI
+        // PEMBAYARAN DP & PENEMPATAN BOOKING USER
 
         Route::post('/kamar/booking/{booking}/bayar-dp', [
             PenghuniKamarController::class,
@@ -383,6 +419,36 @@ Route::middleware(['auth', 'role:penghuni'])
         ])
             ->middleware('throttle:5,1')
             ->name('kamar.booking.bayar-dp');
+
+        Route::patch('/kamar/booking/{booking}/penempatan', [
+            PenghuniKamarController::class,
+            'aturPenempatan',
+        ])
+            ->middleware('throttle:10,1')
+            ->name('kamar.booking.penempatan');
+
+        // KELUHAN KAMAR & PEMBERHENTIAN NGEKOS
+
+        Route::post('/kamar/keluhan', [
+            PenghuniKamarController::class,
+            'storeKeluhan',
+        ])
+            ->middleware('throttle:10,1')
+            ->name('kamar.keluhan.store');
+
+        Route::post('/kamar/pemberhentian', [
+            PenghuniKamarController::class,
+            'ajukanPemberhentian',
+        ])
+            ->middleware('throttle:5,1')
+            ->name('kamar.pemberhentian.store');
+
+        Route::patch('/kamar/pemberhentian/{terminationRequest}/batalkan', [
+            PenghuniKamarController::class,
+            'batalkanPemberhentian',
+        ])
+            ->middleware('throttle:5,1')
+            ->name('kamar.pemberhentian.batalkan');
 
 
         // TAGIHAN PENGHUNI
@@ -401,11 +467,10 @@ Route::middleware(['auth', 'role:penghuni'])
             ->name('riwayat.index');
 
 
-        // FASILITAS PENGHUNI
+        // FASILITAS USER
 
-        Route::get('/fasilitas', function () {
-            return view('penghuni.fasilitas');
-        })->name('fasilitas.index');
+        Route::get('/fasilitas', [PenghuniFasilitasController::class, 'index'])
+            ->name('fasilitas.index');
 
 
         // PROFIL PENGHUNI

@@ -2,41 +2,53 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DapurLog;
 use App\Models\Kamar;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
     public function index(): View
     {
-        // Ambil kamar dengan tipe Single dan Double saja.
         $kamars = Kamar::query()
             ->whereIn('tipe', ['single', 'double'])
             ->orderByRaw("CASE WHEN tipe = 'single' THEN 1 ELSE 2 END")
             ->orderBy('nomor_kamar')
             ->get();
 
-        // Kamar tersedia harus berstatus tersedia dan belum penuh.
         $kamarTersedia = $kamars->filter(function ($kamar) {
             return $kamar->status === 'tersedia'
                 && $kamar->jumlah_penghuni < $kamar->kapasitas;
         });
 
-        // Hitung jumlah kamar Single yang tersedia.
-        $totalSingle = $kamarTersedia
-            ->where('tipe', 'single')
-            ->count();
+        $totalSingle = $kamarTersedia->where('tipe', 'single')->count();
+        $totalDouble = $kamarTersedia->where('tipe', 'double')->count();
 
-        // Hitung jumlah kamar Double yang tersedia.
-        $totalDouble = $kamarTersedia
-            ->where('tipe', 'double')
-            ->count();
+        $totalKamar = $kamars->count();
+        $totalTersedia = $kamarTersedia->count();
+        $totalTerisi = $kamars->where('status', 'terisi')->count();
+        $totalBookedDp = $kamars->where('status', 'booked_dp')->count();
+        $totalMaintenance = $kamars->where('status', 'maintenance')->count();
+        $occupancyPercent = $totalKamar > 0
+            ? (int) round((($totalTerisi + $totalBookedDp) / $totalKamar) * 100)
+            : 0;
+
+        $dapurTerbaru = Schema::hasTable('dapur_logs')
+            ? DapurLog::latest()->first()
+            : null;
 
         return view('home', [
             'kamars' => $kamars,
             'totalSingle' => $totalSingle,
             'totalDouble' => $totalDouble,
-            'totalTersedia' => $kamarTersedia->count(),
+            'totalTersedia' => $totalTersedia,
+            'totalKamar' => $totalKamar,
+            'totalTerisi' => $totalTerisi,
+            'totalBookedDp' => $totalBookedDp,
+            'totalMaintenance' => $totalMaintenance,
+            'occupancyPercent' => $occupancyPercent,
+            'dapurTerbaru' => $dapurTerbaru,
         ]);
     }
 }

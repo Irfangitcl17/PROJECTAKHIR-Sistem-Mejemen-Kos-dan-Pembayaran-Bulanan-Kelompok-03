@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Petugas;
 use App\Http\Controllers\Controller;
 use App\Models\Tagihan;
 use App\Services\KosBusinessService;
+use App\Services\TagihanBulananService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -12,11 +13,14 @@ use Illuminate\View\View;
 class TagihanController extends Controller
 {
     public function __construct(
-        protected KosBusinessService $kosService
+        protected KosBusinessService $kosService,
+        protected TagihanBulananService $tagihanBulananService
     ) {}
 
     public function index(Request $request): View
     {
+        $this->tagihanBulananService->terbitkanSemua();
+
         $user = $request->user();
 
         $inisial = collect(preg_split('/\s+/', trim($user->name ?: 'PT')))

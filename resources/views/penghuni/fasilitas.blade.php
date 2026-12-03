@@ -357,9 +357,7 @@
             inset: 0;
             z-index: 999;
 
-            background: rgba(0,0,0,.62);
-            backdrop-filter: blur(2px);
-            -webkit-backdrop-filter: blur(2px);
+            background: rgba(27, 85, 104, .42);
         }
 
         .overlay.show {
@@ -394,10 +392,7 @@
 
             border-bottom: 1px solid var(--border);
 
-            background: rgba(25,29,34,.94);
-
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            background: #FFFFFF;
         }
 
         .topbar-left {
@@ -1020,10 +1015,7 @@
             padding: 18px;
             overflow-y: auto;
 
-            background: rgba(0,0,0,.68);
-
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(27, 85, 104, .48);
         }
 
         .modal-backdrop.show {
@@ -1448,89 +1440,13 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
 
 <!-- SIDEBAR -->
-<aside class="sidebar" id="sidebar">
-
-    <div class="brand">
-        <div class="brand-icon">
-            <i class="bi bi-house-heart-fill"></i>
-        </div>
-
-        <div>
-            <div class="brand-name">KosHaven.</div>
-        </div>
-    </div>
-
-    <div class="nav-label">MENU PENGHUNI</div>
-
-    <nav class="nav-menu">
-
-        <a href="{{ route('penghuni.dashboard') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-grid-1x2"></i>
-            Dashboard
-        </a>
-
-        <a href="{{ route('penghuni.kamar.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-door-open"></i>
-            Kamar Saya
-        </a>
-
-        <a href="{{ route('penghuni.tagihan.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-receipt"></i>
-            Tagihan Bulanan
-        </a>
-
-        <a href="{{ route('penghuni.riwayat.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-clock-history"></i>
-            Riwayat Pembayaran
-        </a>
-
-        <a href="{{ route('penghuni.fasilitas.index') }}"
-           class="nav-link active"
-           aria-current="page">
-            <i class="bi bi-house-check"></i>
-            Fasilitas Kos
-        </a>
-
-        <a href="{{ route('penghuni.profil.index') }}"
-           class="nav-link"
-           data-page-transition>
-            <i class="bi bi-person-circle"></i>
-            Profil Saya
-        </a>
-
-    </nav>
-
-    <div class="sidebar-bottom">
-
-        <div class="profile-mini">
-            <div class="avatar">{{ $inisialPenghuni ?: 'P' }}</div>
-
-            <div>
-                <strong>{{ $namaPenghuni }}</strong>
-                <span>Penghuni KosHaven</span>
-            </div>
-        </div>
-
-        <div class="logout-component-wrapper">
-            @include('components.logout-modal')
-        </div>
-
-    </div>
-
-</aside>
+@include('penghuni.partials.sidebar')
 
 <div class="overlay" id="overlay"></div>
 
@@ -1564,15 +1480,7 @@
 
             <span class="topbar-date" id="currentDate"></span>
 
-            <button
-                class="notification"
-                type="button"
-                id="notificationButton"
-                aria-label="Notifikasi"
-            >
-                <i class="bi bi-bell"></i>
-                <span></span>
-            </button>
+            @include('penghuni.partials.notification-bell')
 
         </div>
 
@@ -1986,6 +1894,54 @@
 
         </div>
 
+        <!-- STATUS DAPUR BERSAMA & GAS TERKINI (#12) -->
+        <div class="info-panel" style="margin-top:20px;flex-direction:column;align-items:stretch;gap:14px;" data-scroll-reveal>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                    <h3 style="display:flex;align-items:center;gap:8px;color:var(--primary-light);">
+                        <i class="bi bi-fire"></i> Status Dapur Bersama, Gas &amp; Kebersihan
+                    </h3>
+                    <p style="font-size:12px;color:var(--muted);margin-top:4px;">
+                        Pantauan langsung kondisi gas, kompor, dan kebersihan dapur oleh Petugas KosHaven.
+                    </p>
+                </div>
+                <a href="{{ route('penghuni.kamar.index') }}#keluhan" class="detail-btn" style="padding:8px 14px;border-radius:8px;border:1px solid rgba(198,164,119,.35);">
+                    <i class="bi bi-exclamation-circle"></i> Laporkan Gas Habis / Keluhan Dapur
+                </a>
+            </div>
+
+            @if($dapurTerbaru)
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;">
+                    <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);">
+                        <small style="color:var(--muted);display:block;">Status Gas Elpiji</small>
+                        <strong style="font-size:15px;color:{{ $dapurTerbaru->status_gas === 'tersedia' ? 'var(--green)' : ($dapurTerbaru->status_gas === 'menipis' ? 'var(--yellow)' : 'var(--danger)') }};">
+                            {{ ucfirst($dapurTerbaru->status_gas) }}
+                        </strong>
+                    </div>
+                    <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);">
+                        <small style="color:var(--muted);display:block;">Kondisi Kompor</small>
+                        <strong style="font-size:15px;">{{ ucfirst(str_replace('_', ' ', $dapurTerbaru->status_kompor)) }}</strong>
+                    </div>
+                    <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);">
+                        <small style="color:var(--muted);display:block;">Kebersihan Dapur</small>
+                        <strong style="font-size:15px;">{{ ucfirst(str_replace('_', ' ', $dapurTerbaru->status_kebersihan)) }}</strong>
+                    </div>
+                    <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);">
+                        <small style="color:var(--muted);display:block;">Stok Galon / Air</small>
+                        <strong style="font-size:15px;">{{ $dapurTerbaru->stok_galon !== null ? $dapurTerbaru->stok_galon . ' Galon' : 'Tersedia' }}</strong>
+                    </div>
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);">
+                    Terakhir ditinjau: {{ $dapurTerbaru->created_at?->format('d/m/Y H:i') }} oleh <strong>{{ $dapurTerbaru->petugas?->name ?? 'Petugas' }}</strong>
+                    @if($dapurTerbaru->catatan)
+                        Â· Catatan: "{{ $dapurTerbaru->catatan }}"
+                    @endif
+                </div>
+            @else
+                <p style="font-size:12.5px;color:var(--muted);">Belum ada catatan peninjauan dapur terbaru dari Petugas. Jika gas habis atau kompor kotor, silakan laporkan melalui tombol di atas.</p>
+            @endif
+        </div>
+
         <!-- INFORMATION PANEL -->
         <div class="info-panel" data-scroll-reveal>
 
@@ -2338,15 +2294,6 @@
             toast.style.display = 'none';
         }, 2500);
     }
-
-    /* =========================================
-       NOTIFIKASI
-    ========================================= */
-
-    document.getElementById('notificationButton')
-        .addEventListener('click', () => {
-            showToast('Belum ada notifikasi baru.');
-        });
 
     /* =========================================
        TANGGAL

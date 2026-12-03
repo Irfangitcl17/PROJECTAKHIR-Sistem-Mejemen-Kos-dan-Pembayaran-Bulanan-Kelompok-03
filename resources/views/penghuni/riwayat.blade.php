@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1328,77 +1328,13 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
 
     <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-
-        <div class="brand">
-            <div class="brand-icon">
-                <i class="bi bi-house-heart-fill"></i>
-            </div>
-
-            <div>
-                <div class="brand-name">KosHaven.</div>
-            </div>
-        </div>
-
-        <div class="menu-label">MENU PENGHUNI</div>
-
-        <nav class="menu" aria-label="Navigasi penghuni">
-
-            <a href="{{ route('penghuni.dashboard') }}">
-                <i class="bi bi-grid-1x2"></i>
-                Dashboard
-            </a>
-
-            <a href="{{ route('penghuni.kamar.index') }}">
-                <i class="bi bi-door-open"></i>
-                Kamar Saya
-            </a>
-
-            <a href="{{ route('penghuni.tagihan.index') }}">
-                <i class="bi bi-receipt"></i>
-                Tagihan Bulanan
-            </a>
-
-            <a href="{{ route('penghuni.riwayat.index') }}" class="active" aria-current="page">
-                <i class="bi bi-clock-history"></i>
-                Riwayat Pembayaran
-            </a>
-
-            <a href="{{ route('penghuni.fasilitas.index') }}">
-                <i class="bi bi-house-check"></i>
-                Fasilitas Kos
-            </a>
-
-            <a href="{{ route('penghuni.profil.index') }}">
-                <i class="bi bi-person-circle"></i>
-                Profil Saya
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="user-info">
-                <div class="user-avatar">{{ $akunInfo['inisial'] ?? 'P' }}</div>
-
-                <div>
-                    <strong>{{ $akunInfo['nama'] ?? auth()->user()?->name ?? 'Penghuni' }}</strong>
-                    <small>Penghuni KosHaven</small>
-                </div>
-            </div>
-
-            <div class="logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-
-        </div>
-
-    </aside>
+    @include('penghuni.partials.sidebar')
 
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -1620,7 +1556,7 @@
             </section>
 
             <footer class="footer">
-                © 2026 KosHaven. Sistem Manajemen Kos.
+                Â© 2026 KosHaven. Sistem Manajemen Kos.
             </footer>
 
         </div>

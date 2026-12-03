@@ -12,12 +12,13 @@ class PembayaranBuktiController extends Controller
     public function show(Request $request, Pembayaran $pembayaran)
     {
         $user = $request->user();
+        $pembayaran->loadMissing(['tagihan.booking', 'booking']);
 
-        $role = strtolower((string) ($user->role ?? ''));
+        $isPemilik = (int) $pembayaran->user_id === (int) $user->id
+            || (int) ($pembayaran->tagihan?->booking?->user_id) === (int) $user->id
+            || (int) ($pembayaran->booking?->user_id) === (int) $user->id;
 
-        $bolehMelihat =
-            (int) $pembayaran->user_id === (int) $user->id
-            || in_array($role, ['admin', 'petugas'], true);
+        $bolehMelihat = $isPemilik || $user->isOwner() || $user->isPetugas();
 
         abort_unless($bolehMelihat, 403);
 

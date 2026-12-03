@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -633,6 +633,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-public.css') }}">
 </head>
 
 <body>
@@ -938,7 +939,7 @@
 
 <footer class="detail-footer">
 
-    © {{ date('Y') }} KosHaven. All Rights Reserved.
+    Â© {{ date('Y') }} KosHaven. All Rights Reserved.
 
 </footer>
 

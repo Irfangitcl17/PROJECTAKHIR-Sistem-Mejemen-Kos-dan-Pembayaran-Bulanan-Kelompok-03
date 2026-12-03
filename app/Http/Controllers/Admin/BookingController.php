@@ -135,7 +135,7 @@ class BookingController extends Controller
 
         $kamars = Kamar::orderBy('nomor_kamar')->get();
 
-        $penghunis = User::where('role', 'penghuni')
+        $penghunis = User::whereIn('role', ['user', 'penghuni'])
             ->orderBy('name')
             ->get();
 
@@ -197,7 +197,7 @@ class BookingController extends Controller
             'user_id' => [
                 'required',
                 'integer',
-                Rule::exists('users', 'id')->where('role', 'penghuni'),
+                Rule::exists('users', 'id')->whereIn('role', ['user', 'penghuni']),
             ],
             'kamar_id' => [
                 'required',
@@ -232,7 +232,7 @@ class BookingController extends Controller
         ]);
 
         $result = DB::transaction(function () use ($validated) {
-            $user = User::where('role', 'penghuni')
+            $user = User::whereIn('role', ['user', 'penghuni'])
                 ->whereKey($validated['user_id'])
                 ->lockForUpdate()
                 ->firstOrFail();

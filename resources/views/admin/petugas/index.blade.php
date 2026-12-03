@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1132,6 +1132,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1552,7 +1553,7 @@
             </section>
 
             <div class="footer">
-                © {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
+                Â© {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
             </div>
 
         </div>

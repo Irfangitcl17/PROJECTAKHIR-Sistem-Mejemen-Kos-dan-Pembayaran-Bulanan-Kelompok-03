@@ -14,11 +14,15 @@ class Booking extends Model
         'kamar_id',
         'tanggal_booking',
         'tanggal_masuk',
+        'jam_kedatangan',
+        'catatan_penempatan',
+        'penempatan_dikonfirmasi_at',
         'tanggal_keluar',
         'alasan_keluar',
         'nominal_dp',
         'tenggat_dp',
         'kebijakan_dp',
+        'siklus_tagihan',
         'status',
         'catatan',
         'alasan_penolakan',
@@ -31,6 +35,7 @@ class Booking extends Model
         return [
             'tanggal_booking' => 'date',
             'tanggal_masuk' => 'date',
+            'penempatan_dikonfirmasi_at' => 'datetime',
             'tanggal_keluar' => 'date',
             'nominal_dp' => 'integer',
             'tenggat_dp' => 'datetime',
@@ -62,5 +67,15 @@ class Booking extends Model
     public function tagihans(): HasMany
     {
         return $this->hasMany(Tagihan::class);
+    }
+
+    public function terminationRequests(): HasMany
+    {
+        return $this->hasMany(TerminationRequest::class);
+    }
+
+    public function occupancyReviews(): HasMany
+    {
+        return $this->hasMany(OccupancyReview::class);
     }
 }

@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -914,6 +914,7 @@
             font-size: 18px;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -2108,7 +2109,7 @@
 
             if (reason.length < 5 || reason.length > 1000) {
                 event.preventDefault();
-                showToast('Alasan penolakan harus 5–1000 karakter.', 'error');
+                showToast('Alasan penolakan harus 5â€“1000 karakter.', 'error');
                 reasonField.focus();
                 return;
             }

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -1000,6 +1000,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
 
 <body>
@@ -1516,7 +1517,7 @@
             </div>
 
             <footer class="footer">
-                © 2026 KosHaven. Sistem Manajemen Kos.
+                Â© 2026 KosHaven. Sistem Manajemen Kos.
             </footer>
 
         </div>

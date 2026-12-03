@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\Tagihan;
 use App\Services\KosBusinessService;
 use App\Services\PembayaranService;
+use App\Services\TagihanBulananService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,15 +20,18 @@ class TagihanController extends Controller
 {
     public function __construct(
         protected KosBusinessService $kosService,
-        protected PembayaranService $pembayaranService
+        protected PembayaranService $pembayaranService,
+        protected TagihanBulananService $tagihanBulananService
     ) {}
 
     /**
-     * Menampilkan tagihan berdasarkan akun penghuni yang login.
+     * Menampilkan tagihan berdasarkan akun user yang login.
      */
     public function index(Request $request): View
     {
         $user = $request->user();
+
+        $this->tagihanBulananService->terbitkanUntukUser($user);
 
         $tagihanModels = Tagihan::query()
             ->with([
