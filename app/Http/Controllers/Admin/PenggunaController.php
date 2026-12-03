@@ -65,12 +65,12 @@ class PenggunaController extends Controller
                 'pembayaranDiverifikasi',
             ])
 
-            // Pengurutan berdasarkan tingkatan role dan status Master.
+            // PostgreSQL dan MySQL sama-sama mendukung TRUE.
             ->orderByRaw("
                 CASE
-                    WHEN role = 'owner' AND is_master = 1 THEN 1
+                    WHEN role = 'owner' AND is_master = TRUE THEN 1
                     WHEN role = 'owner' THEN 2
-                    WHEN role = 'petugas' AND is_master = 1 THEN 3
+                    WHEN role = 'petugas' AND is_master = TRUE THEN 3
                     WHEN role = 'petugas' THEN 4
                     WHEN role = 'user' THEN 5
                     ELSE 6
@@ -169,10 +169,8 @@ class PenggunaController extends Controller
             ? trim($validated['phone'])
             : null;
 
-        // Akun baru selalu menjadi akun biasa.
-        // Status Master tidak boleh ditentukan melalui form.
-        $validated['is_master'] = false;
-
+        // is_master tidak diambil dari form.
+        // Database otomatis memberikan nilai default false.
         User::create($validated);
 
         return redirect()
