@@ -8,13 +8,13 @@ class StorePembayaranRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->isPenghuni();
+        return $this->user() !== null && $this->user()->isUser();
     }
 
     public function rules(): array
     {
         return [
-            'opsi_pembayaran' => ['nullable', 'in:lunas,cicil'],
+            'opsi_pembayaran' => ['required', 'in:lunas,cicil'],
             'metode_pembayaran' => ['required', 'in:transfer,tunai,qris'],
             'jumlah_bayar' => ['required', 'integer', 'min:1'],
             'tanggal_pembayaran' => ['required', 'date', 'before_or_equal:today'],
@@ -32,6 +32,7 @@ class StorePembayaranRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'opsi_pembayaran.required' => 'Pilihan pembayaran wajib dipilih.',
             'opsi_pembayaran.in' => 'Pilihan pembayaran harus Bayar Lunas atau Bayar Cicil.',
             'metode_pembayaran.required' => 'Metode pembayaran wajib dipilih.',
             'metode_pembayaran.in' => 'Metode pembayaran harus Transfer Bank, QRIS, atau Tunai.',
@@ -49,4 +50,3 @@ class StorePembayaranRequest extends FormRequest
         ];
     }
 }
-

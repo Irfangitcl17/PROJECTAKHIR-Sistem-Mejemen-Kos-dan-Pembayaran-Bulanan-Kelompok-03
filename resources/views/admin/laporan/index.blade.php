@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ﻿
 <!DOCTYPE html>
 <html lang="id">
@@ -6,26 +7,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Laporan Admin - KosHaven</title>
+=======
+@extends('layouts.admin')
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+@section('page-title', 'Laporan')
+@section('page-subtitle', 'Rekap dan informasi pengelolaan KosHaven')
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
-    <style>
+@push('styles')
+<style>
+
         :root {
-            --green: #191D22;
-            --green-light: #242A31;
-            --green-dark: #12161B;
-            --gold: #C6A477;
-            --gold-light: #E0C49B;
-            --cream: #F4F0E8;
-            --white: #242A31;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: rgba(188,198,207,.13);
-            --surface: #242A31;
-            --surface-light: #2D343D;
-            --silver: #BBC4CD;
+            --green: #24483D;
+            --green-light: #527665;
+            --green-dark: #F5F3EB;
+            --gold: #C69B62;
+            --gold-light: #EAF1EB;
+            --cream: #F5F3EB;
+            --white: #FFFFFF;
+            --text: #24332D;
+            --muted: #75817A;
+            --muted-dark: #75817A;
+            --border: #E5E9E3;
+            --surface: #FFFFFF;
+            --surface-light: #EAF1EB;
+            --silver: #527665;
             --shadow: 0 12px 35px rgba(0,0,0,.16);
             --shadow-soft: 0 5px 20px rgba(0,0,0,.12);
         }
@@ -1401,138 +1407,29 @@
             text-align: center;
             flex-shrink: 0;
         }
+<<<<<<< HEAD
     </style>
     <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
+=======
+    
+/* Integrasi dengan layouts.admin: sidebar/header disediakan oleh layout bersama. */
+body { background: #F5F3EB !important; color: #24332D !important; min-height: 100vh; }
+.report-page { width: 100%; max-width: 100%; min-width: 0; padding: 28px 32px 34px; color: #24332D; font-family: 'DM Sans', sans-serif; }
+.report-page .welcome, .report-page .filter-card, .report-page .panel, .report-page .stat-card { background-color: #FFFFFF; }
+.report-page .welcome h2, .report-page .section-heading h3, .report-page .panel-header h3 { color: #24483D; }
+.report-page .welcome p, .report-page .stat-note, .report-page .section-heading span { color: #75817A; }
+.report-page .data-notice { color: #527665; background: #EAF1EB; border-color: #DCE8DE; }
+.report-page .report-footer { color: #75817A; border-color: #E5E9E3; }
+@media (max-width: 768px) { .report-page { padding: 20px 16px 28px; } }
+@media (max-width: 480px) { .report-page { padding: 16px 12px 24px; } }
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
-<body>
+</style>
+@endpush
 
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-<div class="layout">
-
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-
-        <div class="brand">
-            <div class="brand-name">Kos<span>Haven</span></div>
-            <small>BOARDING HOUSE MANAGEMENT</small>
-        </div>
-
-        <div class="menu-label">MENU UTAMA</div>
-
-        <nav class="nav-menu">
-            <a href="{{ route('admin.dashboard') }}">
-                <i class="bi bi-grid"></i>
-                <span>Dashboard</span>
-            </a>
-
-            <a href="{{ route('admin.pengguna.index') }}">
-                <i class="bi bi-person-gear"></i>
-                <span>Manajemen Pengguna</span>
-            </a>
-
-            <a href="{{ route('admin.kamar.index') }}">
-                <i class="bi bi-door-closed"></i>
-                <span>Data Kamar</span>
-            </a>
-
-            <a href="{{ route('admin.booking.index') }}">
-                <i class="bi bi-calendar-check"></i>
-                <span>Booking</span>
-            </a>
-
-            <a href="{{ route('admin.penghuni.index') }}">
-                <i class="bi bi-people"></i>
-                <span>Data Penghuni</span>
-            </a>
-
-            <a href="{{ route('admin.petugas.index') }}">
-                <i class="bi bi-person-badge"></i>
-                <span>Data Petugas</span>
-            </a>
-
-            <a href="{{ route('admin.pengguna.index') }}">
-                <i class="bi bi-person-gear"></i>
-                <span>Data Pengguna</span>
-            </a>
-        </nav>
-
-        <div class="menu-label">KEUANGAN &amp; LAINNYA</div>
-
-        <nav class="nav-menu">
-            <a href="{{ route('admin.tagihan.index') }}">
-                <i class="bi bi-receipt"></i>
-                <span>Tagihan</span>
-            </a>
-
-            <a href="{{ route('admin.pembayaran.index') }}">
-                <i class="bi bi-wallet"></i>
-                <span>Pembayaran</span>
-            </a>
-
-            <a href="{{ route('admin.laporan.index') }}"
-               class="active"
-               aria-current="page">
-                <i class="bi bi-file-earmark-bar-graph"></i>
-                <span>Laporan</span>
-            </a>
-
-            <a href="{{ route('admin.profil.index') }}">
-                <i class="bi bi-person-circle"></i>
-                <span>Profil Admin</span>
-            </a>
-        </nav>
-
-        <div class="sidebar-profile">
-            <div class="profile-avatar">
-                {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
-            </div>
-
-            <div class="profile-info">
-                <strong>Admin KosHaven</strong>
-                <span>Administrator</span>
-            </div>
-        </div>
-
-        <div class="sidebar-bottom">
-            <div class="kh-logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-        </div>
-
-    </aside>
-
-    <!-- MAIN -->
-    <main class="main">
-
-        <header class="topbar">
-            <div style="display:flex;align-items:center;gap:13px;min-width:0">
-                <button
-                    class="mobile-toggle"
-                    id="mobileToggle"
-                    type="button"
-                    onclick="toggleSidebar()"
-                    aria-label="Buka navigasi"
-                    aria-controls="sidebar"
-                    aria-expanded="false">
-                    <i class="bi bi-list"></i>
-                </button>
-
-                <div>
-                    <h1>Laporan</h1>
-                    <p>Rekap dan informasi pengelolaan KosHaven</p>
-                </div>
-            </div>
-
-            <div class="admin-info">
-                <div class="avatar">
-                    <i class="bi bi-person-fill"></i>
-                </div>
-                <span>{{ auth()->user()->name ?? 'Administrator' }}</span>
-            </div>
-        </header>
-
+@section('content')
+<div class="report-page">
         <!-- WELCOME -->
         <section class="welcome">
             <div>
@@ -1904,71 +1801,11 @@
                 {{ now()->translatedFormat('d F Y, H:i') }}
             </span>
         </div>
-
-    </main>
 </div>
+@endsection
 
+@push('scripts')
 <script>
-    /* SIDEBAR RESPONSIVE */
-
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const toggleButton = document.getElementById('mobileToggle');
-
-    function toggleSidebar() {
-        if (sidebar.classList.contains('open')) {
-            closeSidebar();
-        } else {
-            openSidebar();
-        }
-    }
-
-    function openSidebar() {
-        if (window.innerWidth > 768) return;
-
-        sidebar.classList.add('open');
-        overlay.classList.add('show');
-        document.body.classList.add('sidebar-open');
-
-        toggleButton.setAttribute('aria-expanded', 'true');
-        toggleButton.setAttribute('aria-label', 'Tutup navigasi');
-        toggleButton.innerHTML = '<i class="bi bi-x-lg"></i>';
-    }
-
-    function closeSidebar() {
-        sidebar.classList.remove('open');
-        overlay.classList.remove('show');
-        document.body.classList.remove('sidebar-open');
-
-        if (toggleButton) {
-            toggleButton.setAttribute('aria-expanded', 'false');
-            toggleButton.setAttribute('aria-label', 'Buka navigasi');
-            toggleButton.innerHTML = '<i class="bi bi-list"></i>';
-        }
-    }
-
-    overlay.addEventListener('click', closeSidebar);
-
-    document.querySelectorAll('.sidebar a').forEach(link => {
-        link.addEventListener('click', closeSidebar);
-    });
-
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') {
-            closeSidebar();
-        }
-    });
-
-    window.addEventListener('resize', () => {
-        if (window.innerWidth > 768) {
-            closeSidebar();
-        }
-    });
-
-    function confirmLogout() {
-        return confirm('Yakin ingin keluar dari halaman admin?');
-    }
-
     /* GRAFIK PENDAPATAN DARI DATABASE */
 
     const chartLabels = @json($chartLabels);
@@ -2070,7 +1907,6 @@
     /* CETAK LAPORAN */
 
     function printReport() {
-        closeSidebar();
         window.print();
     }
 
@@ -2080,9 +1916,6 @@
         renderChart();
         animateProgress();
     });
+
 </script>
-
-@vite(['resources/js/app.js'])
-
-</body>
-</html>
+@endpush

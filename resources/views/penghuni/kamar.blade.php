@@ -1,75 +1,37 @@
-@php
-    $user = auth()->user();
+@extends('layouts.penghuni')
 
-    $namaPenghuni = $user?->name ?? 'Penghuni';
-    $inisial = collect(explode(' ', trim($namaPenghuni)))
-        ->filter()
-        ->map(fn ($kata) => strtoupper(substr($kata, 0, 1)))
-        ->take(2)
-        ->implode('');
+@section('page-title', 'Kamar Saya')
+@section('page-subtitle', 'Informasi kamar, status hunian, dan pemesanan')
 
-    $formatRupiah = fn ($nominal) => 'Rp ' . number_format((float) $nominal, 0, ',', '.');
+@push('styles')
+<style>
 
-    $fotoKamar = $kamar?->foto
-        ? asset('storage/' . $kamar->foto)
-        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
-
-    $namaTipeKamar = fn ($tipe) => match ($tipe) {
-        'single' => 'Single',
-        'double' => 'Double',
-        default => ucfirst($tipe ?? '-'),
-    };
-
-    $jenisKamarMandi = fn ($jenis) => match ($jenis) {
-        'dalam_kamar' => 'Kamar mandi dalam',
-        'bersama' => 'Kamar mandi bersama',
-        default => '-',
-    };
-
-    $tanggalMasuk = $bookingAktif?->tanggal_masuk;
-@endphp
-
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#191D22">
-
-    <title>Kamar Saya - KosHaven</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    <style>
         :root {
             /* PALET WARNA SAMA DENGAN DASHBOARD PENGHUNI */
-            --primary: #C6A477;
-            --primary-light: #E0C49B;
-            --primary-soft: rgba(198, 164, 119, .13);
+            --primary: #C69B62;
+            --primary-light: #D9B77A;
+            --primary-soft: rgba(198, 155, 98, .13);
 
-            --background: #191D22;
-            --sidebar: #12161B;
+            --background: #F5F3EB;
+            --sidebar: #24483D;
 
-            --surface: #242A31;
-            --surface-2: #2D343D;
-            --surface-3: #363E48;
+            --surface: #FFFFFF;
+            --surface-2: #EAF1EB;
+            --surface-3: #E2E9E2;
 
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
+            --text: #24332D;
+            --muted: #75817A;
+            --muted-dark: #8A958D;
 
-            --border: rgba(187, 196, 205, .14);
-            --silver: #BBC4CD;
+            --border: rgba(36, 72, 61, .12);
+            --silver: #66756C;
 
             --danger: #D58F8F;
-            --green: #91AE9B;
+            --green: #527665;
             --yellow: #D9B77F;
             --blue: #9BB5D1;
 
-            --shadow: 0 12px 34px rgba(0, 0, 0, .18);
+            --shadow: 0 12px 34px rgba(28, 55, 44, .10);
         }
 
         * {
@@ -252,8 +214,8 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: linear-gradient(135deg, #E0C49B, #A98B62);
-            color: #191D22;
+            background: linear-gradient(135deg, #D9B77A, #A98B62);
+            color: #F5F3EB;
             font-weight: 700;
             font-size: 14px;
             text-transform: uppercase;
@@ -666,12 +628,12 @@
 
         .button-primary {
             background: var(--primary);
-            color: #191D22;
+            color: #F5F3EB;
         }
 
         .button-primary:hover {
             background: var(--primary-light);
-            color: #191D22;
+            color: #F5F3EB;
         }
 
         .button-outline {
@@ -688,7 +650,7 @@
 
         .button-gold {
             background: var(--primary);
-            color: #191D22;
+            color: #F5F3EB;
         }
 
         .button-gold:hover {
@@ -1119,6 +1081,58 @@
             text-align: center;
         }
 
+        /* STATUS LAPORAN DAN CATATAN PETUGAS */
+        .report-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .report-status.baru {
+            background: rgba(217, 183, 127, .16);
+            color: #A77A35;
+        }
+
+        .report-status.diproses {
+            background: rgba(155, 181, 209, .18);
+            color: #52799F;
+        }
+
+        .report-status.selesai {
+            background: rgba(145, 174, 155, .18);
+            color: #527665;
+        }
+
+        .report-description-cell,
+        .report-note-cell {
+            min-width: 180px;
+            max-width: 280px;
+            white-space: normal;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .report-note {
+            display: block;
+            padding: 9px 11px;
+            border-radius: 8px;
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 10px;
+            line-height: 1.7;
+        }
+
+        .report-note-empty {
+            color: var(--muted);
+            font-size: 10px;
+            font-style: italic;
+        }
+
         /* MODAL */
         .modal-overlay {
             position: fixed;
@@ -1529,14 +1543,25 @@
                 transition-duration: .01ms !important;
             }
         }
+<<<<<<< HEAD
     </style>
     <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
+=======
+    
+/* Shared KosHaven Penghuni palette */
+:root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
+body { background:#F5F3EB !important; color:#24332D !important; }
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
-<body>
+</style>
+@endpush
 
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+@section('content')
+@php
+    $user = auth()->user();
 
+<<<<<<< HEAD
     @include('penghuni.partials.sidebar')
 
     <main class="main">
@@ -1557,6 +1582,42 @@
                 {{ now()->locale('id')->translatedFormat('l, d F Y') }}
             </div>
         </header>
+=======
+    $namaPenghuni = $user?->name ?? 'Penghuni';
+    $inisial = collect(explode(' ', trim($namaPenghuni)))
+        ->filter()
+        ->map(fn ($kata) => strtoupper(substr($kata, 0, 1)))
+        ->take(2)
+        ->implode('');
+
+    $formatRupiah = fn ($nominal) => 'Rp ' . number_format((float) $nominal, 0, ',', '.');
+
+    $fotoKamar = $kamar?->foto
+        ? asset('storage/' . $kamar->foto)
+        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+
+    $namaTipeKamar = fn ($tipe) => match ($tipe) {
+        'single' => 'Single',
+        'double' => 'Double',
+        default => ucfirst($tipe ?? '-'),
+    };
+
+    $jenisKamarMandi = fn ($jenis) => match ($jenis) {
+        'dalam_kamar' => 'Kamar mandi dalam',
+        'bersama' => 'Kamar mandi bersama',
+        default => '-',
+    };
+
+    $tanggalMasuk = $bookingAktif?->tanggal_masuk;
+@endphp
+
+
+    
+
+    
+
+    
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         <div class="content">
 
@@ -1754,12 +1815,26 @@
 
                 <div class="section-heading" id="keluhan">
                     <div>
+<<<<<<< HEAD
                         <h2>Ajukan Keluhan Kamar / Fasilitas</h2>
                         <p>Keluhan wajib disertai bukti gambar agar Petugas dapat segera menindaklanjuti.</p>
+=======
+                        <h2>Laporan Kondisi Kamar</h2>
+                        <p>Sampaikan jika terdapat kerusakan atau kendala pada kamar.</p>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <div>
+                        Gunakan formulir ini untuk melaporkan kerusakan atau kendala kamar.
+                        Laporan akan tersimpan di sistem dan dapat ditinjau oleh pengelola.
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                     </div>
                 </div>
 
                 <div class="report-box">
+<<<<<<< HEAD
                     <form action="{{ route('penghuni.kamar.keluhan.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         <input type="hidden" name="kamar_id" value="{{ $kamar->id }}">
@@ -1767,6 +1842,16 @@
                             <div class="form-group">
                                 <label for="kategoriKeluhan">Kategori Keluhan *</label>
                                 <select id="kategoriKeluhan" name="kategori" class="form-control" required>
+=======
+                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}">
+                        @csrf
+                        <input type="hidden" name="kamar_id" value="{{ $kamar->id }}">
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="kategoriLaporan">Kategori Laporan *</label>
+                                <select id="kategoriLaporan" name="kategori" class="form-control" required>
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                                     <option value="">Pilih kategori</option>
                                     <option value="kamar">Kondisi Kamar</option>
                                     <option value="kamar_mandi">Air &amp; Kamar Mandi</option>
@@ -1781,9 +1866,15 @@
                             <div class="form-group">
                                 <label for="judulKeluhan">Judul Keluhan *</label>
                                 <input
+<<<<<<< HEAD
                                     type="text"
                                     id="judulKeluhan"
                                     name="judul"
+=======
+                                    type="date"
+                                    id="tanggalLaporan"
+                                    name="tanggal_laporan"
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                                     class="form-control"
                                     maxlength="150"
                                     placeholder="Contoh: Keran kamar mandi bocor / Gas dapur habis"
@@ -1795,7 +1886,11 @@
                         <div class="form-group">
                             <label for="deskripsiKeluhan">Deskripsi Keluhan *</label>
                             <textarea
+<<<<<<< HEAD
                                 id="deskripsiKeluhan"
+=======
+                                id="deskripsiLaporan"
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                                 name="deskripsi"
                                 class="form-control"
                                 maxlength="1000"
@@ -1825,13 +1920,19 @@
 
                 <div class="section-heading">
                     <div>
+<<<<<<< HEAD
                         <h2>Riwayat Keluhan Saya</h2>
                         <p>Pantau status penanganan keluhan oleh Petugas KosHaven.</p>
+=======
+                        <h2>Riwayat Laporan</h2>
+                        <p>Daftar laporan yang sudah kamu kirimkan kepada pengelola.</p>
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                     </div>
                 </div>
 
                 <div class="report-table-wrap">
                     <table class="report-table">
+<<<<<<< HEAD
                         <thead>
                             <tr>
                                 <th>Tanggal</th>
@@ -1878,6 +1979,28 @@
                         </tbody>
                     </table>
                 </div>
+=======
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Tanggal</th>
+                            <th>Kategori</th>
+                            <th>Deskripsi</th>
+                            <th>Status</th>
+                            <th>Catatan Petugas</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="reportTableBody">
+                        <tr>
+                            <td colspan="6" class="report-empty">
+                                Memuat riwayat laporan...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
                 <div class="section-heading" id="berhenti-ngekos" style="margin-top:28px;">
                     <div>
@@ -2384,7 +2507,7 @@
                                             <p>
                                                 Kamar <strong>{{ $item->nomor_kamar }}</strong> Â· Harga Sewa Bulanan
                                                 <strong style="color:var(--primary-light);">{{ $formatRupiah($hargaSewa) }}/bulan</strong>.
-                                                Lengkapi data diri dan pembayaran DP minimal {{ $formatRupiah($minimalDpItem) }}.
+                                                Lengkapi data diri dan pembayaran DP sebesar 30% dari harga sewa.
                                             </p>
 
                                             @if(isset($bankAccounts) && $bankAccounts->isNotEmpty())
@@ -2481,6 +2604,7 @@
 
                                                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                                                     <div class="form-group">
+<<<<<<< HEAD
                                                         <label for="siklusTagihan{{ $item->id }}">
                                                             Siklus Tagihan Sewa *
                                                         </label>
@@ -2506,6 +2630,28 @@
                                                             class="form-control"
                                                             value="{{ $isOldItem ? old('jam_kedatangan') : '10:00' }}"
                                                         >
+=======
+                                                        <label for="durasiSewa{{ $item->id }}">Durasi Kontrak *</label>
+                                                        <select id="durasiSewa{{ $item->id }}" name="durasi_sewa_bulan" class="form-control" required>
+                                                            <option value="1" {{ ($isOldItem ? old('durasi_sewa_bulan') : '1') == '1' ? 'selected' : '' }}>1 Bulan</option>
+                                                            <option value="3" {{ ($isOldItem ? old('durasi_sewa_bulan') : '') == '3' ? 'selected' : '' }}>3 Bulan</option>
+                                                            <option value="6" {{ ($isOldItem ? old('durasi_sewa_bulan') : '') == '6' ? 'selected' : '' }}>6 Bulan</option>
+                                                        </select>
+                                                        @if($isOldItem)
+                                                            @error('durasi_sewa_bulan')<span class="field-error">{{ $message }}</span>@enderror
+                                                        @endif
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label for="skemaPembayaran{{ $item->id }}">Skema Pembayaran *</label>
+                                                        <select id="skemaPembayaran{{ $item->id }}" name="skema_pembayaran" class="form-control" required>
+                                                            <option value="bulanan" {{ ($isOldItem ? old('skema_pembayaran') : 'bulanan') === 'bulanan' ? 'selected' : '' }}>Bayar Bulanan</option>
+                                                            <option value="lunas" {{ ($isOldItem ? old('skema_pembayaran') : '') === 'lunas' ? 'selected' : '' }}>Lunas di Muka (Kontrak 3/6 Bulan)</option>
+                                                            <option value="cicilan" {{ ($isOldItem ? old('skema_pembayaran') : '') === 'cicilan' ? 'selected' : '' }}>Cicilan Minimal 3 Kali (Kontrak 3/6 Bulan)</option>
+                                                        </select>
+                                                        @if($isOldItem)
+                                                            @error('skema_pembayaran')<span class="field-error">{{ $message }}</span>@enderror
+                                                        @endif
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                                                     </div>
                                                 </div>
 
@@ -2570,14 +2716,14 @@
                                                         name="nominal_dp"
                                                         class="form-control"
                                                         min="{{ $minimalDpItem }}"
-                                                        max="{{ $hargaSewa }}"
+                                                        max="{{ $minimalDpItem }}"
                                                         step="1"
                                                         value="{{ $isOldItem ? old('nominal_dp') : $minimalDpItem }}"
                                                         data-dp-input
                                                         required
                                                     >
                                                     <small style="display:block;margin-top:5px;color:var(--muted);font-size:10.5px;">
-                                                        Minimal DP {{ $formatRupiah($minimalDpItem) }} (30% dari harga sewa), maksimal {{ $formatRupiah($hargaSewa) }}.
+                                                        DP tepat 30% dari harga sewa: {{ $formatRupiah($minimalDpItem) }}.
                                                     </small>
                                                     <span class="field-error" data-dp-inline-error style="display:none;"></span>
                                                     @if($isOldItem)
@@ -2679,7 +2825,7 @@
             </div>
 
         </div>
-    </main>
+    
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -2805,8 +2951,13 @@
             }
 
             document.querySelectorAll('[data-dp-form-area]').forEach(area => {
+<<<<<<< HEAD
                 const monthlyPrice = Number(area.dataset.price || 0);
                 const minDp = Number(area.dataset.minDp || 300000);
+=======
+                const price = Number(area.dataset.price || 0);
+                const minDp = Number(area.dataset.minDp || Math.ceil(price * 0.3));
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                 const input = area.querySelector('[data-dp-input]');
                 const form = area.querySelector('[data-dp-booking-form]');
                 const priceEl = area.querySelector('[data-summary-price]');
@@ -2898,18 +3049,15 @@
                 }, 3000);
             }
 
-            // LAPORAN KAMAR - PENYIMPANAN LOCAL STORAGE
+            // LAPORAN KONDISI KAMAR - TERHUBUNG KE DATABASE
             const reportForm = document.getElementById('reportForm');
             const reportTableBody = document.getElementById('reportTableBody');
 
-            const reportStorageKey = @json(
-                'koshaven_penghuni_laporan_kamar_' .
-                auth()->id() . '_' .
-                ($kamar?->id ?? 'tanpa-kamar')
-            );
+            const reportIndexUrl = @json(route('penghuni.kamar.laporan-kondisi.index'));
+            const reportStoreUrl = @json(route('penghuni.kamar.laporan-kondisi.store'));
 
             function escapeHTML(value) {
-                return String(value).replace(/[&<>"']/g, function (character) {
+                return String(value ?? '').replace(/[&<>"']/g, function (character) {
                     const entities = {
                         '&': '&amp;',
                         '<': '&lt;',
@@ -2922,55 +3070,202 @@
                 });
             }
 
-            function getReports() {
-                try {
-                    const data = JSON.parse(
-                        localStorage.getItem(reportStorageKey) || '[]'
-                    );
+            function formatReportDate(value) {
+                if (!value) return '-';
 
-                    return Array.isArray(data) ? data : [];
-                } catch (error) {
-                    return [];
+                // Ambil bagian tanggal agar tidak bergeser karena perbedaan zona waktu.
+                const dateOnly = String(value).slice(0, 10);
+                const parts = dateOnly.split('-');
+
+                if (parts.length !== 3) return escapeHTML(value);
+
+                const date = new Date(
+                    Number(parts[0]),
+                    Number(parts[1]) - 1,
+                    Number(parts[2])
+                );
+
+                if (Number.isNaN(date.getTime())) return escapeHTML(value);
+
+                return date.toLocaleDateString('id-ID', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric'
+                });
+            }
+
+            function showReportMessage(message, isError = false) {
+                if (!reportTableBody) return;
+
+                reportTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="report-empty">
+                            ${escapeHTML(message)}
+                        </td>
+                    </tr>
+                `;
+
+                if (isError) {
+                    console.error(message);
                 }
             }
 
-            function renderReports() {
+            function renderReports(reports) {
                 if (!reportTableBody) return;
 
-                const reports = getReports();
-
-                if (reports.length === 0) {
-                    reportTableBody.innerHTML = `
-                        <tr>
-                            <td colspan="4" class="report-empty">
-                                Belum ada laporan kamar.
-                            </td>
-                        </tr>
-                    `;
-
+                if (!Array.isArray(reports) || reports.length === 0) {
+                    showReportMessage('Belum ada laporan kondisi kamar.');
                     return;
                 }
 
-                reportTableBody.innerHTML = reports
-                    .slice()
-                    .reverse()
-                    .map((report, index) => `
+                const statusConfig = {
+                    baru: {
+                        label: 'Menunggu',
+                        icon: 'bi-hourglass-split'
+                    },
+                    diproses: {
+                        label: 'Sedang Diproses',
+                        icon: 'bi-tools'
+                    },
+                    selesai: {
+                        label: 'Selesai',
+                        icon: 'bi-check-circle-fill'
+                    }
+                };
+
+                reportTableBody.innerHTML = reports.map((report, index) => {
+                    const tanggal = report.tanggal_laporan
+                        ?? report.tanggal
+                        ?? report.created_at
+                        ?? '';
+
+                    const status = String(report.status || 'baru').toLowerCase();
+                    const statusInfo = statusConfig[status] || statusConfig.baru;
+
+                    const catatan = report.catatan_petugas
+                        ? escapeHTML(report.catatan_petugas)
+                        : '';
+
+                    return `
                         <tr>
                             <td>${reports.length - index}</td>
-                            <td>${escapeHTML(report.tanggal)}</td>
-                            <td>${escapeHTML(report.kategori)}</td>
-                            <td>${escapeHTML(report.deskripsi)}</td>
+
+                            <td>
+                                ${formatReportDate(tanggal)}
+                            </td>
+
+                            <td>
+                                ${escapeHTML(report.kategori || '-')}
+                            </td>
+
+                            <td class="report-description-cell">
+                                ${escapeHTML(report.deskripsi || '-')}
+                            </td>
+
+                            <td>
+                                <span class="report-status ${escapeHTML(status)}">
+                                    <i class="bi ${statusInfo.icon}"></i>
+                                    ${statusInfo.label}
+                                </span>
+                            </td>
+
+                            <td class="report-note-cell">
+                                ${
+                                    catatan
+                                        ? `<span class="report-note">${catatan}</span>`
+                                        : `<span class="report-note-empty">Belum ada catatan dari petugas.</span>`
+                                }
+                            </td>
                         </tr>
-                    `)
-                    .join('');
+                    `;
+                }).join('');
             }
 
-            reportForm?.addEventListener('submit', function (event) {
+            function renderReports(reports) {
+                if (!reportTableBody) return;
+
+                if (!Array.isArray(reports) || reports.length === 0) {
+                    showReportMessage('Belum ada laporan kondisi kamar.');
+                    return;
+                }
+
+                reportTableBody.innerHTML = reports.map((report, index) => {
+                    const tanggal = report.tanggal_laporan
+                        ?? report.tanggal
+                        ?? report.created_at
+                        ?? '';
+
+                    return `
+                        <tr>
+                            <td>${reports.length - index}</td>
+                            <td>${formatReportDate(tanggal)}</td>
+                            <td>${escapeHTML(report.kategori || '-')}</td>
+                            <td>${escapeHTML(report.deskripsi || '-')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            async function loadReports() {
+                if (!reportTableBody) return;
+
+                const kamarId = reportForm?.querySelector('[name="kamar_id"]')?.value;
+
+                if (!kamarId) {
+                    showReportMessage('Data kamar tidak ditemukan. Muat ulang halaman atau hubungi pengelola.');
+                    return;
+                }
+
+                showReportMessage('Memuat riwayat laporan...');
+
+                try {
+                    const response = await fetch(
+                        `${reportIndexUrl}?kamar_id=${encodeURIComponent(kamarId)}`,
+                        {
+                            method: 'GET',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            credentials: 'same-origin'
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            result.message || 'Riwayat laporan gagal dimuat.'
+                        );
+                    }
+
+                    // Mendukung respons berupa array langsung maupun { data: [...] }.
+                    const reports = Array.isArray(result)
+                        ? result
+                        : (Array.isArray(result.data) ? result.data : []);
+
+                    renderReports(reports);
+                } catch (error) {
+                    console.error('Gagal memuat laporan kamar:', error);
+                    showReportMessage(
+                        error.message || 'Tidak dapat memuat riwayat laporan. Silakan muat ulang halaman.',
+                        true
+                    );
+                }
+            }
+
+            reportForm?.addEventListener('submit', async function (event) {
                 event.preventDefault();
 
-                const kategori = document.getElementById('kategoriLaporan')?.value;
-                const tanggal = document.getElementById('tanggalLaporan')?.value;
-                const deskripsi = document.getElementById('deskripsiLaporan')?.value.trim();
+                if (reportForm.dataset.submitting === 'true') return;
+
+                const kategoriInput = document.getElementById('kategoriLaporan');
+                const tanggalInput = document.getElementById('tanggalLaporan');
+                const deskripsiInput = document.getElementById('deskripsiLaporan');
+
+                const kategori = kategoriInput?.value.trim() || '';
+                const tanggal = tanggalInput?.value || '';
+                const deskripsi = deskripsiInput?.value.trim() || '';
 
                 if (!kategori || !tanggal || !deskripsi) {
                     showToast('Lengkapi seluruh kolom laporan terlebih dahulu.');
@@ -2979,57 +3274,92 @@
 
                 if (deskripsi.length > 500) {
                     showToast('Deskripsi laporan maksimal 500 karakter.');
+                    deskripsiInput?.focus();
                     return;
                 }
 
-                const tanggalDipilih = new Date(tanggal + 'T00:00:00');
+                const tanggalDipilih = new Date(`${tanggal}T00:00:00`);
                 const hariIni = new Date();
                 hariIni.setHours(0, 0, 0, 0);
 
-                if (Number.isNaN(tanggalDipilih.getTime()) || tanggalDipilih > hariIni) {
+                if (
+                    Number.isNaN(tanggalDipilih.getTime()) ||
+                    tanggalDipilih > hariIni
+                ) {
                     showToast('Tanggal laporan tidak boleh melebihi hari ini.');
+                    tanggalInput?.focus();
                     return;
                 }
 
-                const reports = getReports();
-
-                reports.push({
-                    kategori: kategori,
-                    tanggal: tanggal,
-                    deskripsi: deskripsi,
-                    dibuatPada: new Date().toISOString()
-                });
+                const submitButton = reportForm.querySelector('button[type="submit"]');
+                const originalButtonContent = submitButton?.innerHTML;
 
                 try {
-                    localStorage.setItem(
-                        reportStorageKey,
-                        JSON.stringify(reports)
-                    );
+                    reportForm.dataset.submitting = 'true';
+
+                    if (submitButton) {
+                        submitButton.disabled = true;
+                        submitButton.innerHTML = `
+                            <i class="bi bi-hourglass-split"></i>
+                            Mengirim...
+                        `;
+                    }
+
+                    const formData = new FormData(reportForm);
+
+                    const response = await fetch(reportStoreUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: formData,
+                        credentials: 'same-origin'
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        let message = result.message || 'Laporan gagal disimpan.';
+
+                        if (result.errors) {
+                            const firstError = Object.values(result.errors).flat()[0];
+                            if (firstError) message = firstError;
+                        }
+
+                        throw new Error(message);
+                    }
+
+                    reportForm.reset();
+
+                    // Isi kembali tanggal dengan tanggal lokal hari ini.
+                    if (tanggalInput) {
+                        const now = new Date();
+                        tanggalInput.value = [
+                            now.getFullYear(),
+                            String(now.getMonth() + 1).padStart(2, '0'),
+                            String(now.getDate()).padStart(2, '0')
+                        ].join('-');
+                    }
+
+                    showToast(result.message || 'Laporan kondisi kamar berhasil dikirim.');
+                    await loadReports();
                 } catch (error) {
-                    showToast('Browser tidak dapat menyimpan laporan. Periksa ruang penyimpanan.');
-                    return;
+                    console.error('Gagal mengirim laporan kamar:', error);
+                    showToast(error.message || 'Terjadi kesalahan saat mengirim laporan.');
+                } finally {
+                    reportForm.dataset.submitting = 'false';
+
+                    if (submitButton) {
+                        submitButton.disabled = false;
+                        submitButton.innerHTML = originalButtonContent
+                            || '<i class="bi bi-send"></i> Simpan Laporan';
+                    }
                 }
-
-                reportForm.reset();
-
-                const dateInput = document.getElementById('tanggalLaporan');
-
-                if (dateInput) {
-                    const now = new Date();
-                    const localDate = [
-                        now.getFullYear(),
-                        String(now.getMonth() + 1).padStart(2, '0'),
-                        String(now.getDate()).padStart(2, '0')
-                    ].join('-');
-
-                    dateInput.value = localDate;
-                }
-
-                renderReports();
-                showToast('Laporan kamar berhasil dicatat.');
             });
 
-            renderReports();
+            // Riwayat laporan selalu diambil dari database, bukan penyimpanan browser.
+            loadReports();
 
             // Pastikan sidebar tidak tertinggal dalam kondisi terbuka saat berpindah ukuran layar.
             window.addEventListener('resize', function () {
@@ -3039,6 +3369,4 @@
             });
         });
     </script>
-
-</body>
-</html>
+@endsection

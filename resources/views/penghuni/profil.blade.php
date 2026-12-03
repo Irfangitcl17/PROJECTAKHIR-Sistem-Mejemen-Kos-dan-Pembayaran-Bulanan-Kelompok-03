@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ﻿
 <!DOCTYPE html>
 <html lang="id">
@@ -6,31 +7,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Profil Saya - KosHaven</title>
+=======
+@extends('layouts.penghuni')
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+@section('page-title', 'Profil Saya')
+@section('page-subtitle', 'Kelola informasi akun dan keamanan')
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
-    <style>
+@push('styles')
+<style>
+
         :root {
-            --primary: #C6A477;
-            --primary-light: #E0C49B;
-            --primary-soft: rgba(198,164,119,.13);
-            --background: #191D22;
-            --sidebar: #12161B;
-            --surface: #242A31;
-            --surface-2: #2D343D;
-            --surface-3: #363E48;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: rgba(187,196,205,.14);
+            --primary: #C69B62;
+            --primary-light: #D9B77A;
+            --primary-soft: rgba(198,155,98,.13);
+            --background: #F5F3EB;
+            --sidebar: #24483D;
+            --surface: #FFFFFF;
+            --surface-2: #EAF1EB;
+            --surface-3: #E2E9E2;
+            --text: #24332D;
+            --muted: #75817A;
+            --muted-dark: #8A958D;
+            --border: rgba(36,72,61,.12);
             --danger: #D58F8F;
-            --success: #91AE9B;
+            --success: #527665;
             --yellow: #D9B77F;
             --blue: #9BB5D1;
-            --silver: #BBC4CD;
+            --silver: #66756C;
             --sidebar-width: 255px;
-            --shadow: 0 12px 34px rgba(0,0,0,.18);
+            --shadow: 0 12px 34px rgba(28,55,44,.10);
         }
 
         * {
@@ -204,8 +210,8 @@
             width: 39px;
             height: 39px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #E0C49B, #A98B62);
-            color: #191D22;
+            background: linear-gradient(135deg, #D9B77A, #A98B62);
+            color: #F5F3EB;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -454,7 +460,7 @@
             border-radius: 50%;
             border: 3px solid var(--surface);
             background: var(--primary);
-            color: #191D22;
+            color: #F5F3EB;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -745,7 +751,7 @@
 
         .btn-primary {
             background: var(--primary);
-            color: #191D22;
+            color: #F5F3EB;
         }
 
         .btn-primary:hover {
@@ -1150,12 +1156,21 @@
                 animation-iteration-count: 1 !important;
             }
         }
+<<<<<<< HEAD
     </style>
     <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
 </head>
+=======
+    
+/* Shared KosHaven Penghuni palette */
+:root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
+body { background:#F5F3EB !important; color:#24332D !important; }
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
-<body>
+</style>
+@endpush
 
+<<<<<<< HEAD
 @include('penghuni.partials.sidebar')
 
 <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
@@ -1188,6 +1203,10 @@
     </header>
 
     <section class="content">
+=======
+@section('content')
+<section class="content">
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         <div class="page-heading">
             <div class="eyebrow">PENGATURAN AKUN</div>
@@ -1555,7 +1574,7 @@
             </div>
         </div>
     </section>
-</main>
+
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -2130,6 +2149,4 @@
 </script>
 
 @vite('resources/js/app.js')
-
-</body>
-</html>
+@endsection

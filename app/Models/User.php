@@ -6,9 +6,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'kode_pengguna',
@@ -54,6 +55,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_master' => 'boolean',
         ];
     }
 
@@ -79,11 +81,19 @@ class User extends Authenticatable
     }
 
     /**
+<<<<<<< HEAD
      * Alias kompatibilitas untuk Owner / Admin.
+=======
+     * Memeriksa apakah pengguna adalah Owner.
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
      */
-    public function isAdmin(): bool
+    public function isOwner(): bool
     {
+<<<<<<< HEAD
         return $this->isOwner();
+=======
+        return $this->hasRole('owner');
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 
     /**
@@ -100,11 +110,36 @@ class User extends Authenticatable
     }
 
     /**
+<<<<<<< HEAD
      * Alias kompatibilitas untuk User / Penghuni.
+=======
+     * Memeriksa apakah pengguna adalah User.
+     */
+    public function isUser(): bool
+    {
+        return $this->hasRole('user');
+    }
+
+    /**
+     * Alias kompatibilitas sementara untuk kode lama.
+     *
+     * @deprecated Gunakan isOwner().
+     */
+    public function isAdmin(): bool
+    {
+        return $this->isOwner();
+    }
+
+    /**
+     * Alias kompatibilitas sementara untuk kode lama.
+     *
+     * @deprecated Gunakan isUser().
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
      */
     public function isPenghuni(): bool
     {
         return $this->isUser();
+<<<<<<< HEAD
     }
 
     public function getRoleLabelAttribute(): string
@@ -129,18 +164,29 @@ class User extends Authenticatable
         };
 
         return $prefix . '-' . str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+=======
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 
+    /**
+     * Relasi booking milik pengguna.
+     */
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
     }
 
+    /**
+     * Relasi pembayaran milik pengguna.
+     */
     public function pembayarans(): HasMany
     {
         return $this->hasMany(Pembayaran::class);
     }
 
+    /**
+     * Relasi pembayaran yang diverifikasi pengguna.
+     */
     public function pembayaranDiverifikasi(): HasMany
     {
         return $this->hasMany(
@@ -149,16 +195,23 @@ class User extends Authenticatable
         );
     }
 
-        public function tenantProfile(): \Illuminate\Database\Eloquent\Relations\HasOne
+    /**
+     * Relasi profil penyewa.
+     */
+    public function tenantProfile(): HasOne
     {
         return $this->hasOne(TenantProfile::class);
     }
 
-    public function contracts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    /**
+     * Relasi kontrak pengguna.
+     */
+    public function contracts(): HasMany
     {
         return $this->hasMany(Contract::class);
     }
 
+<<<<<<< HEAD
     public function complaints(): HasMany
     {
         return $this->hasMany(Complaint::class);
@@ -177,5 +230,27 @@ class User extends Authenticatable
     public function petugasTasks(): HasMany
     {
         return $this->hasMany(PetugasTask::class, 'petugas_id');
+=======
+    /**
+     * Jadwal kebersihan yang ditugaskan kepada user.
+     */
+    public function jadwalKebersihan(): HasMany
+    {
+        return $this->hasMany(
+            JadwalKebersihan::class,
+            'petugas_id'
+        );
+    }
+
+    /**
+     * Jadwal kebersihan yang dibuat oleh owner.
+     */
+    public function jadwalDibuat(): HasMany
+    {
+        return $this->hasMany(
+            JadwalKebersihan::class,
+            'dibuat_oleh'
+        );
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 }

@@ -43,7 +43,11 @@ class BookingSeeder extends Seeder
              * 2. Ambil akun penghuni yang sudah tersedia.
              * Akun lama tetap digunakan agar ID dan relasinya aman.
              */
+<<<<<<< HEAD
             $users = User::whereIn('role', ['user', 'penghuni'])
+=======
+            $users = User::where('role', 'user')
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                 ->orderBy('id')
                 ->limit(18)
                 ->get()
@@ -64,7 +68,11 @@ class BookingSeeder extends Seeder
                 $existingUser = User::where('email', $email)->first();
 
                 if ($existingUser) {
+<<<<<<< HEAD
                     if (! $existingUser->isUser()) {
+=======
+                    if ($existingUser->role !== 'user') {
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                         throw new RuntimeException(
                             "Email {$email} sudah digunakan oleh akun non-user."
                         );

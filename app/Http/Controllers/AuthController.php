@@ -20,6 +20,7 @@ class AuthController extends Controller
     }
 
     /**
+<<<<<<< HEAD
      * Memproses login pengguna via Email atau Nomor Telepon + Password.
      */
     public function login(Request $request)
@@ -31,22 +32,48 @@ class AuthController extends Controller
             'login' => [
                 'required',
                 'string',
+=======
+     * Memproses login menggunakan email dan password.
+     */
+    public function login(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => [
+                'required',
+                'string',
+                'email',
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                 'max:255',
             ],
+
             'password' => [
                 'required',
                 'string',
             ],
         ], [
+<<<<<<< HEAD
             'login.required' => 'Email atau nomor telepon wajib diisi.',
             'login.max' => 'Email atau nomor telepon maksimal 255 karakter.',
+=======
+            'email.required' => 'Email wajib diisi.',
+            'email.string' => 'Email harus berupa teks.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email maksimal 255 karakter.',
+
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             'password.required' => 'Password wajib diisi.',
+            'password.string' => 'Password harus berupa teks.',
         ]);
 
+<<<<<<< HEAD
         $identifier = trim((string) $validated['login']);
+=======
+        $email = trim($validated['email']);
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         $remember = $request->boolean('remember');
         $user = null;
 
+<<<<<<< HEAD
         if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
             $user = User::query()
                 ->whereRaw('LOWER(email) = ?', [mb_strtolower($identifier)])
@@ -76,10 +103,19 @@ class AuthController extends Controller
         }
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
+=======
+        $credentials = [
+            'email' => $email,
+            'password' => $validated['password'],
+        ];
+
+        if (!Auth::guard('web')->attempt($credentials, $remember)) {
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             return back()
                 ->withErrors([
                     'login' => 'Email/nomor telepon atau password yang kamu masukkan salah.',
                 ])
+<<<<<<< HEAD
                 ->onlyInput('login', 'email');
         }
 
@@ -91,6 +127,17 @@ class AuthController extends Controller
         $loggedInUser = Auth::guard('web')->user();
 
         if (! $loggedInUser) {
+=======
+                ->withInput($request->only('email'));
+        }
+
+        // Regenerasi session setelah login berhasil.
+        $request->session()->regenerate();
+
+        $authenticatedUser = Auth::guard('web')->user();
+
+        if (!$authenticatedUser) {
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             Auth::guard('web')->logout();
 
             $request->session()->invalidate();
@@ -103,7 +150,11 @@ class AuthController extends Controller
                 ]);
         }
 
+<<<<<<< HEAD
         return $this->redirectByRole($loggedInUser);
+=======
+        return $this->redirectByRole($authenticatedUser);
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 
     /**
@@ -115,7 +166,11 @@ class AuthController extends Controller
     }
 
     /**
-     * Memproses registrasi penghuni.
+     * Memproses registrasi akun User.
+     *
+     * Registrasi publik hanya dapat membuat akun User.
+     * Owner dan Petugas dibuat melalui pengelolaan akun
+     * oleh pihak yang memiliki kewenangan.
      */
     public function register(Request $request)
     {
@@ -171,7 +226,11 @@ class AuthController extends Controller
             'password.numbers' => 'Password harus mengandung angka.',
         ]);
 
+<<<<<<< HEAD
         // Membuat akun user baru.
+=======
+        // Registrasi publik selalu membuat role User.
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         $user = User::create([
             'name' => $validated['name'],
             'email' => strtolower(trim($validated['email'])),
@@ -183,7 +242,11 @@ class AuthController extends Controller
         $user->notify(new UserActivityNotification([
             'key' => 'welcome-' . $user->id,
             'title' => 'Selamat Datang di KosHaven!',
+<<<<<<< HEAD
             'message' => 'Halo ' . $user->name . ' (ID: ' . $user->kode_identitas . '), selamat bergabung di KosHaven. Semoga nyaman dan betah selama tinggal di sini!',
+=======
+            'message' => 'Halo ' . $user->name . ', selamat bergabung menjadi bagian dari KosHaven. Semoga nyaman dan betah selama tinggal di sini!',
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             'type' => 'welcome',
             'icon' => 'bi-house-heart',
             'url' => route('penghuni.dashboard'),
@@ -201,15 +264,26 @@ class AuthController extends Controller
 
     /**
      * Mengarahkan pengguna sesuai role.
+     *
+     * Nama route lama tetap digunakan sementara
+     * agar tidak merusak struktur routes/web.php.
      */
     private function redirectByRole(User $user)
     {
+<<<<<<< HEAD
         $route = match (true) {
             $user->isOwner() => 'admin.dashboard',
             $user->isPetugas() => 'petugas.dashboard',
             $user->isUser() => 'penghuni.dashboard',
             default => null,
         };
+=======
+        $routes = [
+            'owner' => 'admin.dashboard',
+            'petugas' => 'petugas.dashboard',
+            'user' => 'penghuni.dashboard',
+        ];
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         if (! $route) {
             Auth::guard('web')->logout();
@@ -220,7 +294,11 @@ class AuthController extends Controller
             return redirect()
                 ->route('login')
                 ->withErrors([
+<<<<<<< HEAD
                     'login' => 'Role akun tidak dikenali. Silakan hubungi Owner.',
+=======
+                    'email' => 'Role akun tidak dikenali. Silakan hubungi pengelola KosHaven.',
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                 ]);
         }
 

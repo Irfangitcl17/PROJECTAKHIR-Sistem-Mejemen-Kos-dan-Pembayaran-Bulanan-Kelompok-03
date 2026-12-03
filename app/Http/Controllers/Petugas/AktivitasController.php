@@ -3,16 +3,21 @@
 namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
+<<<<<<< HEAD
 use App\Models\Complaint;
 use App\Models\DapurLog;
 use App\Models\Kamar;
 use App\Models\PetugasTask;
 use Illuminate\Http\RedirectResponse;
+=======
+use App\Models\PetugasActivity;
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AktivitasController extends Controller
 {
+<<<<<<< HEAD
     public function index(): View
     {
         $keluhanList = Complaint::with(['user', 'kamar', 'petugas'])
@@ -100,3 +105,32 @@ class AktivitasController extends Controller
         return back()->with('success', 'Status tugas petugas berhasil diperbarui.');
     }
 }
+=======
+    public function index(Request $request): View
+    {
+        $activities = PetugasActivity::query()
+            ->latest()
+            ->get()
+            ->map(function (PetugasActivity $activity): array {
+                return [
+                    'id' => 'ACT-' . str_pad(
+                        (string) $activity->id,
+                        5,
+                        '0',
+                        STR_PAD_LEFT
+                    ),
+                    'title' => $activity->title,
+                    'description' => $activity->description ?? '',
+                    'category' => $activity->category,
+                    'actor' => $activity->actor,
+                    'date' => $activity->created_at?->toIso8601String(),
+                ];
+            })
+            ->values();
+
+        return view('petugas.aktivitas', [
+            'activities' => $activities,
+        ]);
+    }
+}
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e

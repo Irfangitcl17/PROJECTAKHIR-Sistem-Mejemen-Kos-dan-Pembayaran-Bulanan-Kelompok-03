@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ﻿<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,766 +6,613 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#191D22">
     <title>Profil Admin - KosHaven</title>
+=======
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+@extends('layouts.admin')
 
-    <style>
-        :root {
-            --primary: #191D22;
-            --primary-deep: #12161B;
-            --primary-light: #2D343D;
-            --surface: #242A31;
-            --surface-light: #2D343D;
-            --gold: #C6A477;
-            --gold-light: #E0C49B;
-            --gold-soft: rgba(198,164,119,.13);
-            --background: #171B20;
-            --white: #242A31;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --muted-dark: #7E8994;
-            --border: rgba(187,196,205,.13);
-            --silver: #BBC4CD;
-            --danger: #D58F8F;
-            --success: #91AE9B;
-        }
+@section('page-title', 'Profil Admin')
+@section('page-subtitle', 'Pengaturan informasi akun administrator')
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+@php
+    $authUser = auth()->user();
 
-        html {
-            scroll-behavior: auto;
-        }
+    $serverProfile = [
+        'id' => $authUser?->id ?? 0,
+        'fullName' => $profileData['fullName'] ?? $profileData['name'] ?? $authUser?->name ?? 'Admin KosHaven',
+        'email' => $profileData['email'] ?? $authUser?->email ?? '',
+        'phone' => $profileData['phone'] ?? $authUser?->phone ?? '',
+        'address' => $profileData['address'] ?? $authUser?->address ?? '',
+    ];
+@endphp
 
-        body {
-            font-family: 'DM Sans', sans-serif;
-            background: var(--background);
-            color: var(--text);
-            overflow-x: hidden;
-        }
+@push('styles')
+<style>
+    :root {
+        --profile-green: #24483D;
+        --profile-green-dark: #18372E;
+        --profile-green-soft: #527665;
+        --profile-green-pale: #EAF1EB;
+        --profile-cream: #F5F3EB;
+        --profile-gold: #C69B62;
+        --profile-white: #FFFFFF;
+        --profile-ink: #24332D;
+        --profile-muted: #75817A;
+        --profile-line: #E5E9E3;
+        --profile-danger: #B85C5C;
+        --profile-success: #3E8060;
+    }
 
-        body.sidebar-open {
-            overflow: hidden;
-        }
+    .profile-page {
+        width: 100%;
+        max-width: 1400px;
+        margin: 0 auto;
+        color: var(--profile-ink);
+    }
 
-        a {
-            text-decoration: none;
-            color: inherit;
-        }
+    .profile-page,
+    .profile-page * {
+        box-sizing: border-box;
+    }
 
-        button,
-        input,
-        textarea {
-            font-family: inherit;
-        }
+    .profile-page button,
+    .profile-page input,
+    .profile-page textarea {
+        font-family: inherit;
+    }
 
-        button {
-            -webkit-tap-highlight-color: transparent;
-        }
+    .profile-heading {
+        margin-bottom: 24px;
+    }
 
-        /* =========================
-           SIDEBAR
-        ========================= */
+    .profile-heading h1 {
+        margin: 0;
+        color: var(--profile-green-dark);
+        font-size: 27px;
+        font-weight: 700;
+    }
 
-        .sidebar {
-            width: 255px;
-            height: 100vh;
-            height: 100dvh;
-            background: var(--primary-deep);
-            color: white;
-            position: fixed;
-            top: 0;
-            left: 0;
-            padding: 25px 18px 20px;
-            display: flex;
-            flex-direction: column;
-            z-index: 1001;
-            transition: transform .22s ease-out;
-            overflow-y: auto;
-            overflow-x: hidden;
-            overscroll-behavior: contain;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(198,164,119,.35) transparent;
-        }
+    .profile-heading p {
+        margin: 7px 0 0;
+        color: var(--profile-muted);
+        font-size: 13px;
+        line-height: 1.6;
+    }
 
-        .sidebar::-webkit-scrollbar {
-            width: 5px;
-        }
+    /* PROFILE HEADER */
+    .profile-hero {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 28px;
+        margin-bottom: 24px;
+        overflow: hidden;
+        color: white;
+        background:
+            radial-gradient(circle at 90% 10%, rgba(198,155,98,.22), transparent 30%),
+            linear-gradient(120deg, #31574B, #18372E);
+        border: 1px solid rgba(198,155,98,.3);
+        border-radius: 15px;
+    }
 
-        .sidebar::-webkit-scrollbar-track {
-            background: transparent;
-        }
+    .profile-hero::before,
+    .profile-hero::after {
+        position: absolute;
+        content: "";
+        border: 1px solid rgba(255,255,255,.09);
+        border-radius: 50%;
+        pointer-events: none;
+    }
 
-        .sidebar::-webkit-scrollbar-thumb {
-            background: rgba(198,164,119,.35);
-            border-radius: 10px;
-        }
+    .profile-hero::before {
+        width: 200px;
+        height: 200px;
+        right: -35px;
+        top: -90px;
+    }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 0 12px 24px;
-            border-bottom: 1px solid var(--border);
-            flex-shrink: 0;
-        }
+    .profile-hero::after {
+        width: 130px;
+        height: 130px;
+        right: 100px;
+        bottom: -95px;
+    }
 
-        .brand-icon {
-            width: 39px;
-            height: 39px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: var(--gold-soft);
-            color: var(--gold-light);
-            border: 1px solid rgba(198,164,119,.2);
-            border-radius: 10px;
-            font-size: 19px;
-            flex-shrink: 0;
-        }
+    .profile-hero-avatar {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 82px;
+        height: 82px;
+        color: var(--profile-green-dark);
+        background: linear-gradient(135deg, #E8D2AD, #C69B62);
+        border: 4px solid rgba(255,255,255,.2);
+        border-radius: 50%;
+        font-size: 30px;
+        font-weight: 800;
+    }
 
-        .brand-name {
-            font-family: 'Playfair Display', serif;
-            font-size: 24px;
-            font-weight: 700;
-            color: #F1F0EC;
-            white-space: nowrap;
-        }
+    .profile-hero-info {
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+    }
 
-        .brand-name span {
-            color: var(--gold-light);
-        }
+    .profile-hero-info h2 {
+        margin: 0 0 6px;
+        color: white;
+        font-size: 23px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
 
-        .brand small {
-            display: block;
-            font-size: 9px;
-            letter-spacing: 1.5px;
-            color: var(--muted);
-            margin-top: 5px;
-            white-space: nowrap;
-        }
+    .profile-hero-info p {
+        margin: 0;
+        color: rgba(255,255,255,.75);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
 
-        .menu-label {
-            font-size: 10px;
-            color: var(--muted-dark);
-            letter-spacing: 1.5px;
-            padding: 24px 13px 11px;
-            font-weight: 700;
-            flex-shrink: 0;
-        }
+    .profile-role {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 12px;
+        padding: 6px 12px;
+        color: #F0D6AE;
+        background: rgba(198,155,98,.16);
+        border: 1px solid rgba(198,155,98,.3);
+        border-radius: 30px;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .6px;
+    }
 
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            flex-shrink: 0;
-        }
+    /* GRID */
+    .profile-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(270px, 1fr);
+        align-items: start;
+        gap: 22px;
+    }
 
-        .menu a {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            padding: 12px 14px;
-            border-radius: 8px;
-            color: #C1C8CF;
-            font-size: 13px;
-            transition: background .2s ease, color .2s ease;
-            min-height: 43px;
-        }
+    .profile-column {
+        min-width: 0;
+    }
 
-        .menu a i {
-            font-size: 17px;
-            width: 19px;
-            text-align: center;
-            flex-shrink: 0;
-        }
+    .profile-panel {
+        min-width: 0;
+        padding: 24px;
+        margin-bottom: 22px;
+        background: var(--profile-white);
+        border: 1px solid var(--profile-line);
+        border-radius: 13px;
+        box-shadow: 0 5px 20px rgba(36,72,61,.045);
+    }
 
-        .menu a:hover,
-        .menu a.active {
-            background: rgba(198,164,119,.12);
-            color: var(--gold-light);
-        }
+    .profile-panel-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 16px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid var(--profile-line);
+    }
 
-        .menu a.active {
-            border-left: 3px solid var(--gold);
-            padding-left: 11px;
-            font-weight: 700;
-        }
+    .profile-panel-heading h3 {
+        margin: 0;
+        color: var(--profile-green-dark);
+        font-size: 17px;
+        font-weight: 700;
+    }
 
-        .sidebar-bottom {
-            margin-top: auto;
-            border-top: 1px solid var(--border);
-            padding-top: 15px;
-            flex-shrink: 0;
-        }
+    .profile-panel-heading > i {
+        color: var(--profile-gold);
+        font-size: 21px;
+    }
 
-        .admin-info {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            padding: 12px 8px;
-            min-width: 0;
-        }
+    /* FORM */
+    .profile-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 17px;
+    }
 
-        .admin-avatar {
-            width: 40px;
-            height: 40px;
-            background: var(--gold);
-            color: var(--primary-deep);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 50%;
-            font-weight: 700;
-            font-size: 15px;
-            flex-shrink: 0;
-        }
+    .profile-form-group {
+        min-width: 0;
+        margin-bottom: 18px;
+    }
 
-        .admin-info > div:last-child {
-            min-width: 0;
-        }
+    .profile-form-group.full {
+        grid-column: 1 / -1;
+    }
 
-        .admin-info strong {
-            display: block;
-            font-size: 12px;
-            color: var(--text);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            max-width: 150px;
-        }
+    .profile-form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--profile-ink);
+        font-size: 12px;
+        font-weight: 700;
+    }
 
-        .admin-info small {
-            color: var(--muted);
-            font-size: 10px;
-        }
+    .profile-form-group input,
+    .profile-form-group textarea {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        padding: 12px 13px;
+        color: var(--profile-ink);
+        background: #FCFDFB;
+        border: 1px solid #DDE5DD;
+        border-radius: 8px;
+        outline: none;
+        font-size: 12px;
+        transition: .2s ease;
+    }
 
-       /* LOGOUT MODAL - SIDEBAR PROFIL ADMIN */
-        .sidebar-bottom .kh-logout-component-wrapper {
-            width: 100%;
-            margin-top: 0;
-        }
+    .profile-form-group input {
+        min-height: 43px;
+    }
 
-        .sidebar-bottom .kh-logout-trigger {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 12px;
-            padding: 12px 14px;
-            border: 1px solid transparent;
-            border-radius: 8px;
-            background: transparent;
-            color: #C1C8CF;
-            text-align: left;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 13px;
-            cursor: pointer;
-            transition: background .2s ease, color .2s ease;
-        }
+    .profile-form-group textarea {
+        min-height: 90px;
+        resize: vertical;
+        line-height: 1.6;
+    }
 
-        .sidebar-bottom .kh-logout-trigger:hover {
-            background: rgba(213,143,143,.1);
-            color: var(--danger);
-        }
+    .profile-form-group input:focus,
+    .profile-form-group textarea:focus {
+        background: white;
+        border-color: var(--profile-green-soft);
+        box-shadow: 0 0 0 3px rgba(82,118,101,.1);
+    }
 
-        .sidebar-bottom .kh-logout-trigger i {
-            font-size: 16px;
-            flex-shrink: 0;
-        }
-        .sidebar-overlay {
-            display: none;
-        }
+    .profile-form-group input:disabled {
+        color: var(--profile-muted);
+        background: #F0F2EF;
+        cursor: not-allowed;
+    }
 
-        /* =========================
-           MAIN CONTENT
-        ========================= */
+    .profile-form-group input::placeholder,
+    .profile-form-group textarea::placeholder {
+        color: #A0AAA2;
+    }
 
-        .main {
-            margin-left: 255px;
-            min-height: 100vh;
-            min-width: 0;
-            transition: margin-left .22s ease-out;
-        }
+    .profile-hint {
+        display: block;
+        margin-top: 6px;
+        color: var(--profile-muted);
+        font-size: 10px;
+        line-height: 1.5;
+    }
 
-        .topbar {
-            min-height: 76px;
-            background: #1D2329;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 35px;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-        }
+    .profile-error {
+        display: none;
+        margin-top: 6px;
+        color: var(--profile-danger);
+        font-size: 11px;
+    }
 
-        .topbar-left {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            min-width: 0;
-        }
+    .profile-error.show {
+        display: block;
+    }
 
-        .topbar h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 21px;
-            color: var(--text);
-        }
+    .profile-form-group.has-error input,
+    .profile-form-group.has-error textarea {
+        border-color: var(--profile-danger);
+    }
 
-        .topbar p {
-            font-size: 11px;
-            color: var(--muted);
-            margin-top: 3px;
-        }
+    /* BUTTON */
+    .profile-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 11px 18px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: .2s ease;
+    }
 
-        .menu-toggle {
-            display: none;
-            border: none;
-            background: transparent;
-            font-size: 25px;
-            color: var(--gold-light);
-            cursor: pointer;
-            width: 42px;
-            height: 42px;
-            align-items: center;
-            justify-content: center;
-            border-radius: 8px;
-            flex-shrink: 0;
-        }
+    .profile-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
 
-        .menu-toggle:hover {
-            background: var(--gold-soft);
-        }
+    .profile-btn-primary {
+        color: white;
+        background: var(--profile-green);
+    }
 
-        .content {
-            padding: 32px 35px;
-            max-width: 1400px;
-            margin: auto;
-            width: 100%;
-        }
+    .profile-btn-primary:hover:not(:disabled) {
+        background: var(--profile-green-dark);
+        transform: translateY(-1px);
+    }
 
-        .page-heading {
-            margin-bottom: 25px;
-        }
+    .profile-btn-light {
+        color: var(--profile-green);
+        background: #F1F4F0;
+        border-color: #E1E8E0;
+    }
 
-        .page-heading h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: 28px;
-            color: var(--text);
-        }
+    .profile-btn-light:hover:not(:disabled) {
+        background: #E7EEE7;
+    }
 
-        .page-heading p {
-            font-size: 13px;
-            color: var(--muted);
-            margin-top: 7px;
-            line-height: 1.6;
-        }
+    .profile-form-actions {
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 5px;
+    }
 
-        /* =========================
-           PROFILE HEADER
-        ========================= */
+    /* PASSWORD */
+    .profile-password-field {
+        position: relative;
+    }
 
-        .profile-header {
-            background:
-                radial-gradient(circle at 90% 10%, rgba(198,164,119,.13), transparent 28%),
-                linear-gradient(120deg, #242A31, #191D22);
-            border: 1px solid rgba(198,164,119,.2);
-            border-radius: 13px;
-            padding: 28px;
-            display: flex;
-            align-items: center;
-            gap: 22px;
-            color: var(--text);
-            margin-bottom: 24px;
-            position: relative;
-            overflow: hidden;
-        }
+    .profile-password-field input {
+        padding-right: 45px;
+    }
 
-        .profile-header::after {
-            content: "";
-            position: absolute;
-            width: 190px;
-            height: 190px;
-            border: 1px solid rgba(198,164,119,.16);
-            border-radius: 50%;
-            right: -35px;
-            top: -75px;
-            pointer-events: none;
-        }
+    .profile-toggle-password {
+        position: absolute;
+        top: 50%;
+        right: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 35px;
+        height: 35px;
+        color: var(--profile-muted);
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transform: translateY(-50%);
+    }
 
-        .profile-header::before {
-            content: "";
-            position: absolute;
-            width: 130px;
-            height: 130px;
-            border: 1px solid rgba(198,164,119,.1);
-            border-radius: 50%;
-            right: 85px;
-            bottom: -90px;
-            pointer-events: none;
-        }
+    .profile-toggle-password:hover {
+        color: var(--profile-green);
+        background: var(--profile-green-pale);
+    }
 
-        .profile-avatar {
-            width: 85px;
-            height: 85px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #E0C49B, #B99464);
-            color: #191D22;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-            font-weight: 700;
-            flex-shrink: 0;
-            border: 4px solid rgba(255,255,255,.12);
-            position: relative;
-            z-index: 1;
-        }
+    /* ACCOUNT INFORMATION */
+    .profile-info-list {
+        display: flex;
+        flex-direction: column;
+    }
 
-        .profile-header > div:last-child {
-            position: relative;
-            z-index: 1;
-            min-width: 0;
-        }
+    .profile-info-item {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--profile-line);
+    }
 
-        .profile-header h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 23px;
-            margin-bottom: 6px;
-            overflow-wrap: anywhere;
-            color: #F1F0EC;
-        }
+    .profile-info-item:first-child {
+        padding-top: 0;
+    }
 
-        .profile-header p {
-            color: var(--muted);
-            font-size: 12px;
-            overflow-wrap: anywhere;
-        }
+    .profile-info-item:last-child {
+        padding-bottom: 0;
+        border-bottom: none;
+    }
 
-        .role-badge {
-            display: inline-block;
-            margin-top: 11px;
-            padding: 6px 12px;
-            border-radius: 20px;
-            background: rgba(198,164,119,.13);
-            border: 1px solid rgba(198,164,119,.2);
-            color: var(--gold-light);
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: .5px;
-        }
+    .profile-info-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 39px;
+        height: 39px;
+        color: var(--profile-green);
+        background: var(--profile-green-pale);
+        border: 1px solid #DCE9DE;
+        border-radius: 10px;
+        font-size: 17px;
+    }
 
-        /* =========================
-           PROFILE LAYOUT
-        ========================= */
+    .profile-info-text {
+        min-width: 0;
+    }
 
+    .profile-info-text strong {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--profile-ink);
+        font-size: 12px;
+    }
+
+    .profile-info-text small {
+        display: block;
+        color: var(--profile-muted);
+        font-size: 11px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-status-active {
+        color: var(--profile-success) !important;
+        font-weight: 700;
+    }
+
+    /* SECURITY NOTE */
+    .profile-security-note {
+        padding: 16px;
+        color: #65746A;
+        background: #F0F5EF;
+        border: 1px solid #DFEADF;
+        border-radius: 10px;
+        font-size: 11px;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-security-note > i {
+        margin-right: 5px;
+        color: var(--profile-green-soft);
+    }
+
+    .profile-security-note strong {
+        color: var(--profile-green-dark);
+    }
+
+    .profile-footer {
+        padding: 18px 0 5px;
+        color: var(--profile-muted);
+        font-size: 11px;
+        line-height: 1.6;
+        text-align: center;
+    }
+
+    @media (max-width: 1100px) {
         .profile-grid {
+            grid-template-columns: 1fr;
+            gap: 0;
+        }
+
+        .profile-column:last-child {
             display: grid;
-            grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
-            gap: 22px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 18px;
             align-items: start;
         }
 
-        .profile-column {
-            min-width: 0;
+        .profile-column:last-child .profile-panel {
+            margin-bottom: 0;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .profile-column:last-child {
+            grid-template-columns: 1fr;
+            gap: 0;
         }
 
-        .panel {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 11px;
-            padding: 24px;
-            margin-bottom: 22px;
-            min-width: 0;
-            box-shadow: 0 8px 25px rgba(0,0,0,.08);
+        .profile-column:last-child .profile-panel {
+            margin-bottom: 18px;
         }
 
-        .panel-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 23px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
+        .profile-panel {
+            padding: 20px;
         }
 
-        .panel-heading h3 {
-            font-family: 'Playfair Display', serif;
-            color: var(--text);
+        .profile-hero {
+            padding: 22px;
+        }
+    }
+
+    @media (max-width: 550px) {
+        .profile-heading h1 {
+            font-size: 23px;
+        }
+
+        .profile-heading p {
+            font-size: 12px;
+        }
+
+        .profile-hero {
+            gap: 14px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+
+        .profile-hero-avatar {
+            width: 62px;
+            height: 62px;
+            font-size: 23px;
+        }
+
+        .profile-hero-info h2 {
             font-size: 18px;
         }
 
-        .panel-heading i {
-            color: var(--gold);
-            font-size: 20px;
-            flex-shrink: 0;
+        .profile-hero-info p {
+            font-size: 11px;
         }
 
-        /* =========================
-           FORM
-        ========================= */
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 18px;
+        .profile-role {
+            padding: 5px 9px;
+            font-size: 9px;
         }
 
-        .form-group {
+        .profile-panel {
+            padding: 17px;
+            margin-bottom: 17px;
+        }
+
+        .profile-panel-heading {
             margin-bottom: 18px;
-            min-width: 0;
         }
 
-        .form-group.full {
-            grid-column: 1 / -1;
+        .profile-panel-heading h3 {
+            font-size: 16px;
         }
 
-        .form-group label {
-            display: block;
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--text);
-            margin-bottom: 8px;
+        .profile-form-grid {
+            grid-template-columns: 1fr;
+            gap: 0;
         }
 
-        .form-group input,
-        .form-group textarea {
+        .profile-form-group.full {
+            grid-column: auto;
+        }
+
+        .profile-form-actions {
+            flex-direction: column-reverse;
+        }
+
+        .profile-form-actions .profile-btn {
             width: 100%;
-            border: 1px solid rgba(187,196,205,.18);
-            background: #1D2329;
-            border-radius: 7px;
-            padding: 12px 13px;
-            font-size: 12px;
-            color: var(--text);
-            outline: none;
-            transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
-            min-width: 0;
         }
+    }
 
-        .form-group textarea {
-            resize: vertical;
-            min-height: 85px;
-            line-height: 1.6;
-        }
-
-        .form-group input:focus,
-        .form-group textarea:focus {
-            border-color: var(--gold);
-            background: #20262D;
-            box-shadow: 0 0 0 3px rgba(198,164,119,.1);
-        }
-
-        .form-group input:disabled {
-            background: #20252B;
-            color: var(--muted-dark);
-            cursor: not-allowed;
-            border-color: var(--border);
-        }
-
-        .form-group input::placeholder,
-        .form-group textarea::placeholder {
-            color: #77818C;
-        }
-
-        .hint {
-            display: block;
-            font-size: 10px;
-            color: var(--muted);
-            margin-top: 6px;
-            line-height: 1.5;
-        }
-
-        .btn {
-            border: 1px solid transparent;
-            border-radius: 7px;
-            padding: 12px 18px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            min-height: 42px;
-        }
-
-        .btn:disabled {
-            opacity: .65;
-            cursor: not-allowed;
-        }
-
-        .btn-primary {
-            background: var(--gold);
-            color: #191D22;
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            background: var(--gold-light);
-            transform: translateY(-1px);
-        }
-
-        .btn-light {
-            background: #343C45;
-            border-color: rgba(187,196,205,.12);
-            color: var(--silver);
-        }
-
-        .btn-light:hover {
-            background: #3B444E;
-            color: #F1F0EC;
-        }
-
-        .form-actions {
-            display: flex;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-            gap: 10px;
-            padding-top: 8px;
-        }
-
-        /* =========================
-           PASSWORD
-        ========================= */
-
-        .password-field {
-            position: relative;
-        }
-
-        .password-field input {
-            padding-right: 45px;
-        }
-
-        .toggle-password {
-            position: absolute;
-            right: 5px;
-            top: 50%;
-            transform: translateY(-50%);
-            border: none;
-            background: transparent;
-            color: var(--muted);
-            cursor: pointer;
-            width: 35px;
-            height: 35px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 6px;
-        }
-
-        .toggle-password:hover {
-            color: var(--gold-light);
-            background: var(--gold-soft);
-        }
-
-        /* =========================
-           ACCOUNT INFORMATION
-        ========================= */
-
-        .info-list {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .info-item {
-            display: flex;
-            gap: 13px;
-            padding: 15px 0;
-            border-bottom: 1px solid var(--border);
-            align-items: center;
-        }
-
-        .info-item:first-child {
-            padding-top: 0;
-        }
-
-        .info-item:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
-        .info-icon {
-            width: 37px;
-            height: 37px;
-            border-radius: 9px;
-            background: var(--gold-soft);
-            color: var(--gold-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            border: 1px solid rgba(198,164,119,.12);
-        }
-
-        .info-item > div:last-child {
-            min-width: 0;
-        }
-
-        .info-item strong {
-            display: block;
-            font-size: 12px;
-            margin-bottom: 5px;
-            color: var(--text);
-        }
-
-        .info-item small {
-            color: var(--muted);
-            font-size: 11px;
-            line-height: 1.5;
-            overflow-wrap: anywhere;
-        }
-
-        .status-active {
-            color: var(--success) !important;
-            font-weight: 700;
-        }
-
-        .security-note {
-            background: rgba(198,164,119,.06);
-            border: 1px solid rgba(198,164,119,.16);
-            border-radius: 8px;
+    @media (max-width: 360px) {
+        .profile-hero {
+            gap: 11px;
             padding: 15px;
-            font-size: 11px;
-            color: var(--muted);
-            line-height: 1.7;
-            overflow-wrap: anywhere;
         }
 
-        .security-note i {
-            color: var(--gold);
-            margin-right: 5px;
+        .profile-hero-avatar {
+            width: 54px;
+            height: 54px;
+            font-size: 20px;
         }
 
-        .security-note strong {
-            color: var(--gold-light);
+        .profile-hero-info h2 {
+            font-size: 16px;
         }
 
-        .footer {
-            text-align: center;
-            color: var(--muted-dark);
-            font-size: 11px;
-            padding: 20px 0 5px;
-            line-height: 1.6;
+        .profile-panel {
+            padding: 14px;
         }
+    }
+</style>
+@endpush
 
-        /* =========================
-           RESPONSIVE
-        ========================= */
+@section('content')
+<div class="profile-page">
 
-        @media (max-width: 1200px) {
-            .content {
-                padding-left: 27px;
-                padding-right: 27px;
-            }
+    <section class="profile-heading">
+        <h1>Profil Administrator</h1>
+        <p>
+            Kelola informasi pribadi dan keamanan akun administrator KosHaven.
+        </p>
+    </section>
 
+<<<<<<< HEAD
             .topbar {
                 padding-left: 27px;
                 padding-right: 27px;
@@ -1024,1007 +872,709 @@
                 <div class="brand-name">Kos<span>Haven</span></div>
                 <small>BOARDING HOUSE MANAGEMENT</small>
             </div>
+=======
+    {{-- PROFILE HEADER --}}
+    <section class="profile-hero">
+        <div class="profile-hero-avatar" id="profileAvatar">
+            {{ strtoupper(substr(trim($serverProfile['fullName']), 0, 1)) }}
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         </div>
 
-        <div class="menu-label">MENU UTAMA</div>
+        <div class="profile-hero-info">
+            <h2 id="headerName">{{ $serverProfile['fullName'] }}</h2>
+            <p id="headerEmail">{{ $serverProfile['email'] }}</p>
 
-        <nav class="menu" aria-label="Navigasi utama">
-
-            <a href="{{ route('admin.dashboard') }}">
-                <i class="bi bi-grid-1x2"></i>
-                Dashboard
-            </a>
-
-            <a href="{{ route('admin.kamar.index') }}">
-                <i class="bi bi-door-open"></i>
-                Data Kamar
-            </a>
-
-            <a href="{{ route('admin.booking.index') }}">
-                <i class="bi bi-journal-check"></i>
-                Booking Kos
-            </a>
-
-            <a href="{{ route('admin.penghuni.index') }}">
-                <i class="bi bi-people"></i>
-                Data Penghuni
-            </a>
-
-            <a href="{{ route('admin.petugas.index') }}">
-                <i class="bi bi-person-badge"></i>
-                Data Petugas
-            </a>
-
-            <a href="{{ route('admin.pengguna.index') }}">
-                <i class="bi bi-person-gear"></i>
-                Manajemen Pengguna
-            </a>
-
-        </nav>
-
-        <div class="menu-label">KEUANGAN</div>
-
-        <nav class="menu" aria-label="Navigasi keuangan">
-
-            <a href="{{ route('admin.tagihan.index') }}">
-                <i class="bi bi-receipt"></i>
-                Tagihan Bulanan
-            </a>
-
-            <a href="{{ route('admin.pembayaran.index') }}">
-                <i class="bi bi-wallet2"></i>
-                Pembayaran
-            </a>
-
-            <a href="{{ route('admin.laporan.index') }}">
-                <i class="bi bi-file-earmark-bar-graph"></i>
-                Laporan
-            </a>
-
-        </nav>
-
-        <div class="menu-label">PENGATURAN</div>
-
-        <nav class="menu" aria-label="Pengaturan akun">
-
-            <a
-                href="{{ route('admin.profil.index') }}"
-                class="active"
-                aria-current="page"
-            >
-                <i class="bi bi-person-circle"></i>
-                Profil Admin
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="admin-info">
-                <div class="admin-avatar" id="sidebarAvatar">A</div>
-
-                <div>
-                    <strong id="sidebarName">Administrator</strong>
-                    <small>Admin KosHaven</small>
-                </div>
-            </div>
-
-            <div class="kh-logout-component-wrapper">
-                @include('components.logout-modal')
-            </div>
-
+            <span class="profile-role">
+                <i class="bi bi-shield-check"></i>
+                ADMINISTRATOR
+            </span>
         </div>
+    </section>
 
-    </aside>
+    <div class="profile-grid">
 
-    <!-- MAIN -->
-    <main class="main">
+        {{-- KOLOM KIRI --}}
+        <div class="profile-column">
 
-        <!-- TOPBAR -->
-        <header class="topbar">
-
-            <div class="topbar-left">
-
-                <button
-                    type="button"
-                    class="menu-toggle"
-                    id="menuToggle"
-                    aria-label="Buka menu navigasi"
-                    aria-expanded="false"
-                    aria-controls="sidebar"
-                >
-                    <i class="bi bi-list"></i>
-                </button>
-
-                <div>
-                    <h2>Profil Admin</h2>
-                    <p>Pengaturan informasi akun administrator</p>
+            {{-- INFORMASI PRIBADI --}}
+            <section class="profile-panel">
+                <div class="profile-panel-heading">
+                    <h3>Informasi Pribadi</h3>
+                    <i class="bi bi-person-lines-fill"></i>
                 </div>
 
-            </div>
+                <form id="profileForm" novalidate>
+                    <div class="profile-form-grid">
 
-        </header>
-
-        <!-- CONTENT -->
-        <div class="content">
-
-            <section class="page-heading">
-                <h1>Profil Administrator</h1>
-                <p>
-                    Kelola informasi pribadi dan keamanan akun admin KosHaven.
-                </p>
-            </section>
-
-            <!-- PROFILE HEADER -->
-            <section class="profile-header">
-
-                <div class="profile-avatar" id="profileAvatar">A</div>
-
-                <div>
-                    <h2 id="headerName">Administrator</h2>
-                    <p id="headerEmail">admin@koshaven.com</p>
-
-                    <span class="role-badge">
-                        <i class="bi bi-shield-check"></i>
-                        ADMINISTRATOR
-                    </span>
-                </div>
-
-            </section>
-
-            <div class="profile-grid">
-
-                <!-- KOLOM KIRI -->
-                <div class="profile-column">
-
-                    <!-- FORM INFORMASI PROFIL -->
-                    <section class="panel">
-
-                        <div class="panel-heading">
-                            <h3>Informasi Pribadi</h3>
-                            <i class="bi bi-person-lines-fill"></i>
+                        <div class="profile-form-group">
+                            <label for="fullName">Nama Lengkap</label>
+                            <input
+                                type="text"
+                                id="fullName"
+                                name="fullName"
+                                value="{{ $serverProfile['fullName'] }}"
+                                minlength="3"
+                                maxlength="60"
+                                autocomplete="name"
+                                placeholder="Masukkan nama lengkap"
+                                required
+                            >
+                            <small class="profile-hint">
+                                Minimal 3 dan maksimal 60 karakter.
+                            </small>
+                            <small class="profile-error" id="fullNameError"></small>
                         </div>
 
-                        <form id="profileForm" novalidate>
-
-                            <div class="form-grid">
-
-                                <div class="form-group">
-                                    <label for="fullName">Nama Lengkap</label>
-
-                                    <input
-                                        type="text"
-                                        id="fullName"
-                                        name="fullName"
-                                        required
-                                        minlength="3"
-                                        maxlength="60"
-                                        autocomplete="name"
-                                        placeholder="Masukkan nama lengkap"
-                                    >
-
-                                    <small class="hint">
-                                        Minimal 3 karakter dan maksimal 60 karakter.
-                                    </small>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="email">Email</label>
-
-                                    <input
-                                        type="email"
-                                        id="email"
-                                        name="email"
-                                        required
-                                        maxlength="100"
-                                        autocomplete="email"
-                                        placeholder="Masukkan email"
-                                    >
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="phone">Nomor Telepon</label>
-
-                                    <input
-                                        type="tel"
-                                        id="phone"
-                                        name="phone"
-                                        maxlength="20"
-                                        autocomplete="tel"
-                                        placeholder="Masukkan nomor telepon"
-                                    >
-
-                                    <small class="hint">
-                                        Contoh: 081234567890 atau +6281234567890.
-                                    </small>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="role">Jabatan</label>
-
-                                    <input
-                                        type="text"
-                                        id="role"
-                                        value="Administrator"
-                                        disabled
-                                    >
-                                </div>
-
-                                <div class="form-group full">
-                                    <label for="address">Alamat</label>
-
-                                    <textarea
-                                        id="address"
-                                        name="address"
-                                        maxlength="250"
-                                        placeholder="Masukkan alamat lengkap"
-                                    ></textarea>
-
-                                    <small class="hint">
-                                        Maksimal 250 karakter.
-                                    </small>
-                                </div>
-
-                            </div>
-
-                            <div class="form-actions">
-
-                                <button
-                                    type="reset"
-                                    class="btn btn-light"
-                                >
-                                    <i class="bi bi-arrow-counterclockwise"></i>
-                                    Reset
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    class="btn btn-primary"
-                                >
-                                    <i class="bi bi-check-circle"></i>
-                                    Simpan Perubahan
-                                </button>
-
-                            </div>
-
-                        </form>
-
-                    </section>
-
-                    <!-- FORM PASSWORD -->
-                    <section class="panel">
-
-                        <div class="panel-heading">
-                            <h3>Keamanan Akun</h3>
-                            <i class="bi bi-shield-lock"></i>
+                        <div class="profile-form-group">
+                            <label for="email">Email</label>
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                value="{{ $serverProfile['email'] }}"
+                                maxlength="100"
+                                autocomplete="email"
+                                placeholder="Masukkan email"
+                                required
+                            >
+                            <small class="profile-error" id="emailError"></small>
                         </div>
 
-                        <form id="passwordForm" novalidate>
-
-                            <div class="form-group">
-
-                                <label for="oldPassword">
-                                    Password Saat Ini
-                                </label>
-
-                                <div class="password-field">
-
-                                    <input
-                                        type="password"
-                                        id="oldPassword"
-                                        required
-                                        autocomplete="current-password"
-                                        placeholder="Masukkan password saat ini"
-                                    >
-
-                                    <button
-                                        type="button"
-                                        class="toggle-password"
-                                        onclick="togglePassword('oldPassword', this)"
-                                        aria-label="Tampilkan password saat ini"
-                                    >
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                            <div class="form-group">
-
-                                <label for="newPassword">
-                                    Password Baru
-                                </label>
-
-                                <div class="password-field">
-
-                                    <input
-                                        type="password"
-                                        id="newPassword"
-                                        required
-                                        minlength="8"
-                                        maxlength="72"
-                                        autocomplete="new-password"
-                                        placeholder="Minimal 8 karakter"
-                                    >
-
-                                    <button
-                                        type="button"
-                                        class="toggle-password"
-                                        onclick="togglePassword('newPassword', this)"
-                                        aria-label="Tampilkan password baru"
-                                    >
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-
-                                </div>
-
-                                <small class="hint">
-                                    Password baru minimal 8 karakter.
-                                </small>
-
-                            </div>
-
-                            <div class="form-group">
-
-                                <label for="confirmPassword">
-                                    Konfirmasi Password Baru
-                                </label>
-
-                                <div class="password-field">
-
-                                    <input
-                                        type="password"
-                                        id="confirmPassword"
-                                        required
-                                        minlength="8"
-                                        maxlength="72"
-                                        autocomplete="new-password"
-                                        placeholder="Ulangi password baru"
-                                    >
-
-                                    <button
-                                        type="button"
-                                        class="toggle-password"
-                                        onclick="togglePassword('confirmPassword', this)"
-                                        aria-label="Tampilkan konfirmasi password"
-                                    >
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                            <div class="form-actions">
-
-                                <button
-                                    type="submit"
-                                    class="btn btn-primary"
-                                >
-                                    <i class="bi bi-lock"></i>
-                                    Perbarui Password
-                                </button>
-
-                            </div>
-
-                        </form>
-
-                    </section>
-
-                </div>
-
-                <!-- KOLOM KANAN -->
-                <div class="profile-column">
-
-                    <!-- INFORMASI AKUN -->
-                    <section class="panel">
-
-                        <div class="panel-heading">
-                            <h3>Informasi Akun</h3>
-                            <i class="bi bi-info-circle"></i>
+                        <div class="profile-form-group">
+                            <label for="phone">Nomor Telepon</label>
+                            <input
+                                type="tel"
+                                id="phone"
+                                name="phone"
+                                value="{{ $serverProfile['phone'] }}"
+                                maxlength="20"
+                                autocomplete="tel"
+                                placeholder="Contoh: 081234567890"
+                            >
+                            <small class="profile-hint">
+                                Contoh: 081234567890 atau +6281234567890.
+                            </small>
+                            <small class="profile-error" id="phoneError"></small>
                         </div>
 
-                        <div class="info-list">
-
-                            <div class="info-item">
-
-                                <div class="info-icon">
-                                    <i class="bi bi-person-badge"></i>
-                                </div>
-
-                                <div>
-                                    <strong>Jenis Akun</strong>
-                                    <small>Administrator KosHaven</small>
-                                </div>
-
-                            </div>
-
-                            <div class="info-item">
-
-                                <div class="info-icon">
-                                    <i class="bi bi-calendar-check"></i>
-                                </div>
-
-                                <div>
-                                    <strong>Status Akun</strong>
-                                    <small class="status-active">
-                                        <i class="bi bi-check-circle-fill"></i>
-                                        Aktif
-                                    </small>
-                                </div>
-
-                            </div>
-
-                            <div class="info-item">
-
-                                <div class="info-icon">
-                                    <i class="bi bi-shield-check"></i>
-                                </div>
-
-                                <div>
-                                    <strong>Hak Akses</strong>
-                                    <small>
-                                        Pengelolaan seluruh fitur administrasi
-                                    </small>
-                                </div>
-
-                            </div>
-
-                            <div class="info-item">
-
-                                <div class="info-icon">
-                                    <i class="bi bi-building"></i>
-                                </div>
-
-                                <div>
-                                    <strong>Nama Sistem</strong>
-                                    <small>
-                                        KosHaven - Boarding House Management
-                                    </small>
-                                </div>
-
-                            </div>
-
+                        <div class="profile-form-group">
+                            <label for="role">Jabatan</label>
+                            <input
+                                type="text"
+                                id="role"
+                                value="Administrator"
+                                disabled
+                            >
+                            <small class="profile-hint">
+                                Jabatan mengikuti hak akses akun.
+                            </small>
                         </div>
 
-                    </section>
-
-                    <!-- INFORMASI KEAMANAN -->
-                    <div class="security-note">
-
-                        <i class="bi bi-info-circle-fill"></i>
-
-                        <strong>Informasi:</strong>
-
-                        Halaman ini masih menggunakan penyimpanan sementara
-                        di browser untuk keperluan demonstrasi frontend.
-                        Data profil dan password demo belum terhubung ke
-                        database Laravel.
-
-                        <br><br>
-
-                        Untuk penggunaan sebenarnya, pengelolaan akun dan
-                        password harus menggunakan autentikasi Laravel,
-                        validasi server, serta penyimpanan password berbentuk
-                        hash. Jangan menyimpan password asli di LocalStorage
-                        pada aplikasi produksi.
+                        <div class="profile-form-group full">
+                            <label for="address">Alamat</label>
+                            <textarea
+                                id="address"
+                                name="address"
+                                maxlength="250"
+                                placeholder="Masukkan alamat lengkap"
+                            >{{ $serverProfile['address'] }}</textarea>
+                            <small class="profile-hint">
+                                Maksimal 250 karakter.
+                            </small>
+                            <small class="profile-error" id="addressError"></small>
+                        </div>
 
                     </div>
 
+                    <div class="profile-form-actions">
+                        <button type="reset" class="profile-btn profile-btn-light">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                            Reset
+                        </button>
+
+                        <button type="submit" class="profile-btn profile-btn-primary" id="saveProfileButton">
+                            <i class="bi bi-check-circle"></i>
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            {{-- KEAMANAN AKUN --}}
+            <section class="profile-panel">
+                <div class="profile-panel-heading">
+                    <h3>Keamanan Akun</h3>
+                    <i class="bi bi-shield-lock"></i>
                 </div>
 
-            </div>
+                <form id="passwordForm" novalidate>
 
+<<<<<<< HEAD
             <footer class="footer">
                 Â© 2026 KosHaven. Sistem Manajemen Kos.
             </footer>
+=======
+                    <div class="profile-form-group">
+                        <label for="oldPassword">Password Saat Ini</label>
+                        <div class="profile-password-field">
+                            <input
+                                type="password"
+                                id="oldPassword"
+                                autocomplete="current-password"
+                                placeholder="Masukkan password saat ini"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="profile-toggle-password"
+                                data-target="oldPassword"
+                                aria-label="Tampilkan password saat ini"
+                            >
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <small class="profile-error" id="oldPasswordError"></small>
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="newPassword">Password Baru</label>
+                        <div class="profile-password-field">
+                            <input
+                                type="password"
+                                id="newPassword"
+                                minlength="8"
+                                maxlength="72"
+                                autocomplete="new-password"
+                                placeholder="Masukkan password baru"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="profile-toggle-password"
+                                data-target="newPassword"
+                                aria-label="Tampilkan password baru"
+                            >
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <small class="profile-hint">
+                            Password baru minimal 8 karakter.
+                        </small>
+                        <small class="profile-error" id="newPasswordError"></small>
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="confirmPassword">Konfirmasi Password Baru</label>
+                        <div class="profile-password-field">
+                            <input
+                                type="password"
+                                id="confirmPassword"
+                                minlength="8"
+                                maxlength="72"
+                                autocomplete="new-password"
+                                placeholder="Ulangi password baru"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="profile-toggle-password"
+                                data-target="confirmPassword"
+                                aria-label="Tampilkan konfirmasi password"
+                            >
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <small class="profile-error" id="confirmPasswordError"></small>
+                    </div>
+
+                    <div class="profile-form-actions">
+                        <button
+                            type="submit"
+                            class="profile-btn profile-btn-primary"
+                            id="updatePasswordButton"
+                        >
+                            <i class="bi bi-lock"></i>
+                            Perbarui Password
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         </div>
 
-    </main>
+        {{-- KOLOM KANAN --}}
+        <div class="profile-column">
 
-    <script>
-        /* =====================================
-           SIDEBAR NAVIGATION
-        ===================================== */
+            {{-- INFORMASI AKUN --}}
+            <section class="profile-panel">
+                <div class="profile-panel-heading">
+                    <h3>Informasi Akun</h3>
+                    <i class="bi bi-info-circle"></i>
+                </div>
 
-        const sidebar = document.getElementById('sidebar');
-        const sidebarOverlay = document.getElementById('sidebarOverlay');
-        const menuToggle = document.getElementById('menuToggle');
+                <div class="profile-info-list">
 
-        function openSidebar() {
-            if (window.innerWidth > 850) return;
+                    <div class="profile-info-item">
+                        <div class="profile-info-icon">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <div class="profile-info-text">
+                            <strong>Jenis Akun</strong>
+                            <small>Administrator KosHaven</small>
+                        </div>
+                    </div>
 
-            sidebar.classList.add('show');
-            sidebarOverlay.classList.add('show');
+                    <div class="profile-info-item">
+                        <div class="profile-info-icon">
+                            <i class="bi bi-calendar-check"></i>
+                        </div>
+                        <div class="profile-info-text">
+                            <strong>Status Akun</strong>
+                            <small class="profile-status-active">
+                                <i class="bi bi-check-circle-fill"></i>
+                                Aktif
+                            </small>
+                        </div>
+                    </div>
 
-            document.body.classList.add('sidebar-open');
+                    <div class="profile-info-item">
+                        <div class="profile-info-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <div class="profile-info-text">
+                            <strong>Hak Akses</strong>
+                            <small>Pengelolaan fitur administrasi KosHaven</small>
+                        </div>
+                    </div>
 
-            menuToggle.setAttribute('aria-expanded', 'true');
-            menuToggle.setAttribute('aria-label', 'Tutup menu navigasi');
+                    <div class="profile-info-item">
+                        <div class="profile-info-icon">
+                            <i class="bi bi-building"></i>
+                        </div>
+                        <div class="profile-info-text">
+                            <strong>Nama Sistem</strong>
+                            <small>KosHaven - Boarding House Management</small>
+                        </div>
+                    </div>
 
-            menuToggle.innerHTML = '<i class="bi bi-x-lg"></i>';
+                </div>
+            </section>
+
+            {{-- CATATAN KEAMANAN --}}
+            <div class="profile-security-note">
+                <i class="bi bi-info-circle-fill"></i>
+                <strong>Informasi Keamanan</strong>
+
+                <br><br>
+
+                Perubahan profil dan password dikirim ke server Laravel.
+                Pastikan menggunakan password yang kuat dan tidak membagikan
+                informasi login kepada orang lain.
+
+                <br><br>
+
+                Password diproses melalui mekanisme autentikasi Laravel.
+                Browser tidak digunakan untuk menyimpan password akun.
+            </div>
+
+        </div>
+
+    </div>
+
+    <footer class="profile-footer">
+        © {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
+    </footer>
+
+</div>
+@endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    'use strict';
+
+    const serverProfile = @json($serverProfile);
+    const csrfToken = @json(csrf_token());
+
+    const updateProfileUrl = @json(route('admin.profil.update'));
+    const updatePasswordUrl = @json(route('admin.profil.password'));
+
+    const profileForm = document.getElementById('profileForm');
+    const passwordForm = document.getElementById('passwordForm');
+
+    const profileFields = {
+        fullName: document.getElementById('fullName'),
+        email: document.getElementById('email'),
+        phone: document.getElementById('phone'),
+        address: document.getElementById('address')
+    };
+
+    let currentProfile = {
+        fullName: serverProfile.fullName || '',
+        email: serverProfile.email || '',
+        phone: serverProfile.phone || '',
+        address: serverProfile.address || ''
+    };
+
+    /* =====================================
+       TAMPILAN PROFIL
+    ===================================== */
+
+    function updateProfileDisplay(profile) {
+        const name = profile.fullName || 'Administrator';
+        const email = profile.email || '';
+        const initial = name.trim().charAt(0).toUpperCase() || 'A';
+
+        profileFields.fullName.value = name;
+        profileFields.email.value = email;
+        profileFields.phone.value = profile.phone || '';
+        profileFields.address.value = profile.address || '';
+
+        document.getElementById('headerName').textContent = name;
+        document.getElementById('headerEmail').textContent = email;
+        document.getElementById('profileAvatar').textContent = initial;
+    }
+
+    updateProfileDisplay(currentProfile);
+
+    /* =====================================
+       ERROR VALIDATION
+    ===================================== */
+
+    function clearErrors(form) {
+        form.querySelectorAll('.profile-error').forEach(function (element) {
+            element.textContent = '';
+            element.classList.remove('show');
+        });
+
+        form.querySelectorAll('.profile-form-group').forEach(function (group) {
+            group.classList.remove('has-error');
+        });
+    }
+
+    function showError(fieldId, message) {
+        const field = document.getElementById(fieldId);
+        const error = document.getElementById(fieldId + 'Error');
+
+        if (error) {
+            error.textContent = message;
+            error.classList.add('show');
         }
 
-        function closeSidebar() {
-            sidebar.classList.remove('show');
-            sidebarOverlay.classList.remove('show');
+        if (field) {
+            const group = field.closest('.profile-form-group');
 
-            document.body.classList.remove('sidebar-open');
-
-            menuToggle.setAttribute('aria-expanded', 'false');
-            menuToggle.setAttribute('aria-label', 'Buka menu navigasi');
-
-            menuToggle.innerHTML = '<i class="bi bi-list"></i>';
-        }
-
-        function toggleSidebar() {
-            if (sidebar.classList.contains('show')) {
-                closeSidebar();
-            } else {
-                openSidebar();
+            if (group) {
+                group.classList.add('has-error');
             }
+
+            field.focus();
         }
+    }
 
-        menuToggle.addEventListener('click', toggleSidebar);
-        sidebarOverlay.addEventListener('click', closeSidebar);
+    function showServerErrors(errors, fallbackMessage) {
+        if (errors && typeof errors === 'object') {
+            const firstField = Object.keys(errors)[0];
 
-        document.querySelectorAll('.sidebar .menu a').forEach(function(link) {
-            link.addEventListener('click', function() {
-                if (window.innerWidth <= 850) {
-                    closeSidebar();
+            if (firstField) {
+                const fieldMap = {
+                    name: 'fullName',
+                    email: 'email',
+                    phone: 'phone',
+                    address: 'address',
+                    current_password: 'oldPassword',
+                    password: 'newPassword',
+                    password_confirmation: 'confirmPassword'
+                };
+
+                const target = fieldMap[firstField];
+
+                if (target) {
+                    const message = Array.isArray(errors[firstField])
+                        ? errors[firstField][0]
+                        : errors[firstField];
+
+                    showError(target, message);
+                    return;
                 }
-            });
-        });
-
-        document.addEventListener('keydown', function(event) {
-            if (
-                event.key === 'Escape' &&
-                sidebar.classList.contains('show')
-            ) {
-                closeSidebar();
-                menuToggle.focus();
             }
-        });
+        }
 
-        window.addEventListener('resize', function() {
-            if (window.innerWidth > 850) {
-                closeSidebar();
+        alert(fallbackMessage || 'Terjadi kesalahan. Silakan periksa kembali data.');
+    }
+
+    /* =====================================
+       VALIDASI PROFIL
+    ===================================== */
+
+    function validateProfile(profile) {
+        clearErrors(profileForm);
+
+        if (!profile.fullName) {
+            showError('fullName', 'Nama lengkap wajib diisi.');
+            return false;
+        }
+
+        if (profile.fullName.length < 3 || profile.fullName.length > 60) {
+            showError('fullName', 'Nama harus terdiri dari 3 sampai 60 karakter.');
+            return false;
+        }
+
+        const namePattern = /^[\p{L}\p{M} .'-]+$/u;
+
+        if (!namePattern.test(profile.fullName)) {
+            showError('fullName', 'Nama hanya boleh berisi huruf, spasi, titik, petik, dan tanda hubung.');
+            return false;
+        }
+
+        if (!profile.email) {
+            showError('email', 'Email wajib diisi.');
+            return false;
+        }
+
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+        if (!emailPattern.test(profile.email) || profile.email.length > 100) {
+            showError('email', 'Format email tidak valid atau melebihi 100 karakter.');
+            return false;
+        }
+
+        if (profile.phone) {
+            const normalizedPhone = profile.phone.replace(/[\s()-]/g, '');
+
+            if (!/^\+?\d{9,15}$/.test(normalizedPhone)) {
+                showError('phone', 'Nomor telepon harus berisi 9 sampai 15 digit.');
+                return false;
             }
+
+            profile.phone = normalizedPhone;
+        }
+
+        if (profile.address.length > 250) {
+            showError('address', 'Alamat maksimal 250 karakter.');
+            return false;
+        }
+
+        return true;
+    }
+
+    /* =====================================
+       REQUEST JSON
+    ===================================== */
+
+    async function sendRequest(url, payload) {
+        const response = await fetch(url, {
+            method: 'PUT',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(payload)
         });
 
-        /* =====================================
-           DATA PROFIL
-        ===================================== */
+        const result = await response.json().catch(function () {
+            return {};
+        });
 
-        @php
-            $authUser = auth()->user();
-            $serverProfile = $profileData ?? [
-                'id' => $authUser?->id ?? 0,
-                'fullName' => $authUser?->name ?? 'Admin KosHaven',
-                'email' => $authUser?->email ?? '',
-                'phone' => $authUser?->phone ?? '',
-            ];
-        @endphp
-        const serverProfile = @json($serverProfile);
-        const PROFILE_KEY = 'koshaven_admin_profile_u_' + String(serverProfile.id || 0);
-        const csrfToken = "{{ csrf_token() }}";
-        const updateProfileUrl = "{{ route('admin.profil.update') }}";
-        const updatePasswordUrl = "{{ route('admin.profil.password') }}";
+        return { response, result };
+    }
 
-        const defaultProfile = {
-            fullName: serverProfile.fullName || 'Admin KosHaven',
-            email: serverProfile.email || '',
-            phone: serverProfile.phone || '',
-            address: ''
+    /* =====================================
+       SIMPAN PROFIL
+    ===================================== */
+
+    profileForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        const profile = {
+            fullName: profileFields.fullName.value.trim().replace(/\s+/g, ' '),
+            email: profileFields.email.value.trim().toLowerCase(),
+            phone: profileFields.phone.value.trim(),
+            address: profileFields.address.value.trim()
         };
 
-        let currentProfile = { ...defaultProfile };
-
-        function getProfile() {
-            try {
-                const saved = localStorage.getItem(PROFILE_KEY);
-                const parsed = saved ? JSON.parse(saved) : {};
-
-                return {
-                    ...defaultProfile,
-                    address: typeof parsed?.address === 'string' ? parsed.address.slice(0, 250) : ''
-                };
-            } catch (error) {
-                return { ...defaultProfile };
-            }
+        if (!validateProfile(profile)) {
+            return;
         }
 
-        function saveProfile(profile) {
-            try {
-                localStorage.setItem(
-                    PROFILE_KEY,
-                    JSON.stringify(profile)
+        const button = document.getElementById('saveProfileButton');
+        const originalContent = button.innerHTML;
+
+        button.disabled = true;
+        button.innerHTML = '<i class="bi bi-arrow-repeat"></i> Menyimpan...';
+
+        try {
+            const { response, result } = await sendRequest(updateProfileUrl, {
+                name: profile.fullName,
+                email: profile.email,
+                phone: profile.phone,
+                address: profile.address
+            });
+
+            if (!response.ok) {
+                showServerErrors(
+                    result.errors,
+                    result.message || 'Gagal memperbarui profil.'
                 );
-
-                return true;
-
-            } catch (error) {
-                console.error('Gagal menyimpan profil:', error);
-
-                alert(
-                    'Data profil gagal disimpan. Periksa penyimpanan browser kamu.'
-                );
-
-                return false;
+                return;
             }
+
+            currentProfile = { ...profile };
+            updateProfileDisplay(currentProfile);
+
+            alert(result.message || 'Profil admin berhasil diperbarui.');
+
+        } catch (error) {
+            console.error('Kesalahan menyimpan profil:', error);
+            alert('Terjadi gangguan jaringan saat menyimpan profil.');
+
+        } finally {
+            button.disabled = false;
+            button.innerHTML = originalContent;
+        }
+    });
+
+    /* =====================================
+       RESET FORM
+    ===================================== */
+
+    profileForm.addEventListener('reset', function () {
+        setTimeout(function () {
+            clearErrors(profileForm);
+            updateProfileDisplay(currentProfile);
+        }, 0);
+    });
+
+    /* =====================================
+       TAMPILKAN / SEMBUNYIKAN PASSWORD
+    ===================================== */
+
+    document.querySelectorAll('.profile-toggle-password').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = document.getElementById(this.dataset.target);
+            const icon = this.querySelector('i');
+
+            if (!input || !icon) return;
+
+            const isHidden = input.type === 'password';
+
+            input.type = isHidden ? 'text' : 'password';
+            icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+
+            this.setAttribute(
+                'aria-label',
+                isHidden ? 'Sembunyikan password' : 'Tampilkan password'
+            );
+        });
+    });
+
+    /* =====================================
+       VALIDASI PASSWORD
+    ===================================== */
+
+    function validatePassword(oldPassword, newPassword, confirmPassword) {
+        clearErrors(passwordForm);
+
+        if (!oldPassword) {
+            showError('oldPassword', 'Password saat ini wajib diisi.');
+            return false;
         }
 
-        /* =====================================
-           UPDATE TAMPILAN PROFIL
-        ===================================== */
-
-        function updateProfileDisplay(profile) {
-            const safeName = profile.fullName || 'Administrator';
-            const safeEmail = profile.email || '';
-
-            document.getElementById('fullName').value = safeName;
-            document.getElementById('email').value = safeEmail;
-            document.getElementById('phone').value = profile.phone || '';
-            document.getElementById('address').value = profile.address || '';
-
-            document.getElementById('headerName').textContent = safeName;
-            document.getElementById('headerEmail').textContent = safeEmail;
-
-            const initial = safeName.trim().charAt(0).toUpperCase() || 'A';
-
-            document.getElementById('profileAvatar').textContent = initial;
-            document.getElementById('sidebarAvatar').textContent = initial;
-            document.getElementById('sidebarName').textContent = safeName;
+        if (!newPassword) {
+            showError('newPassword', 'Password baru wajib diisi.');
+            return false;
         }
 
-        currentProfile = getProfile();
-        updateProfileDisplay(currentProfile);
-
-        /* =====================================
-           VALIDASI PROFIL
-        ===================================== */
-
-        function validateProfile(profile) {
-
-            if (!profile.fullName) {
-                alert('Nama lengkap wajib diisi.');
-                document.getElementById('fullName').focus();
-                return false;
-            }
-
-            if (profile.fullName.length < 3) {
-                alert('Nama lengkap minimal 3 karakter.');
-                document.getElementById('fullName').focus();
-                return false;
-            }
-
-            if (profile.fullName.length > 60) {
-                alert('Nama lengkap maksimal 60 karakter.');
-                document.getElementById('fullName').focus();
-                return false;
-            }
-
-            const namePattern = /^[\p{L}\p{M} .'-]+$/u;
-
-            if (!namePattern.test(profile.fullName)) {
-                alert(
-                    'Nama hanya boleh berisi huruf, spasi, titik, tanda petik, dan tanda hubung.'
-                );
-
-                document.getElementById('fullName').focus();
-                return false;
-            }
-
-            if (!profile.email) {
-                alert('Email wajib diisi.');
-                document.getElementById('email').focus();
-                return false;
-            }
-
-            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-            if (!emailPattern.test(profile.email)) {
-                alert('Format email tidak valid.');
-                document.getElementById('email').focus();
-                return false;
-            }
-
-            if (profile.email.length > 100) {
-                alert('Email maksimal 100 karakter.');
-                document.getElementById('email').focus();
-                return false;
-            }
-
-            if (profile.phone) {
-                const normalizedPhone = profile.phone.replace(
-                    /[\s()-]/g,
-                    ''
-                );
-
-                const phonePattern = /^\+?\d{9,15}$/;
-
-                if (!phonePattern.test(normalizedPhone)) {
-                    alert(
-                        'Nomor telepon harus berisi 9 sampai 15 digit dan boleh diawali tanda +.'
-                    );
-
-                    document.getElementById('phone').focus();
-                    return false;
-                }
-
-                profile.phone = normalizedPhone;
-            }
-
-            if (profile.address.length > 250) {
-                alert('Alamat maksimal 250 karakter.');
-                document.getElementById('address').focus();
-                return false;
-            }
-
-            return true;
+        if (newPassword.length < 8 || newPassword.length > 72) {
+            showError('newPassword', 'Password baru harus terdiri dari 8 sampai 72 karakter.');
+            return false;
         }
 
-        /* =====================================
-           SIMPAN PROFIL
-        ===================================== */
-
-        document.getElementById('profileForm').addEventListener(
-            'submit',
-            async function(event) {
-
-                event.preventDefault();
-
-                const profile = {
-                    fullName: document.getElementById('fullName')
-                        .value.trim().replace(/\s+/g, ' '),
-
-                    email: document.getElementById('email')
-                        .value.trim().toLowerCase(),
-
-                    phone: document.getElementById('phone')
-                        .value.trim(),
-
-                    address: document.getElementById('address')
-                        .value.trim()
-                };
-
-                if (!validateProfile(profile)) {
-                    return;
-                }
-
-                try {
-                    const response = await fetch(updateProfileUrl, {
-                        method: 'PUT',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        body: JSON.stringify({
-                            name: profile.fullName,
-                            email: profile.email,
-                            phone: profile.phone,
-                            address: profile.address
-                        })
-                    });
-
-                    const result = await response.json().catch(() => ({}));
-
-                    if (!response.ok) {
-                        const firstErr = result.errors ? Object.values(result.errors).flat()[0] : null;
-                        alert(firstErr || result.message || 'Gagal memperbarui profil.');
-                        return;
-                    }
-
-                    saveProfile(profile);
-                    currentProfile = { ...profile };
-                    updateProfileDisplay(currentProfile);
-                    alert(result.message || 'Profil admin berhasil disimpan.');
-                } catch (error) {
-                    alert('Terjadi gangguan jaringan saat menyimpan profil.');
-                }
-            }
-        );
-
-        /* =====================================
-           RESET FORM PROFIL
-        ===================================== */
-
-        document.getElementById('profileForm').addEventListener(
-            'reset',
-            function() {
-
-                setTimeout(function() {
-                    updateProfileDisplay(currentProfile);
-                }, 0);
-
-            }
-        );
-
-        /* =====================================
-           PASSWORD DEMO
-        ===================================== */
-
-        const PASSWORD_KEY = 'koshaven_admin_password_demo_v1';
-
-        const DEFAULT_DEMO_PASSWORD = 'admin12345';
-
-        function getDemoPassword() {
-            try {
-                return localStorage.getItem(PASSWORD_KEY) ||
-                    DEFAULT_DEMO_PASSWORD;
-
-            } catch (error) {
-                console.error('Gagal membaca password demo:', error);
-                return DEFAULT_DEMO_PASSWORD;
-            }
+        if (newPassword === oldPassword) {
+            showError('newPassword', 'Password baru harus berbeda dari password saat ini.');
+            return false;
         }
 
-        /* =====================================
-           TAMPILKAN / SEMBUNYIKAN PASSWORD
-        ===================================== */
+        if (!confirmPassword) {
+            showError('confirmPassword', 'Konfirmasi password wajib diisi.');
+            return false;
+        }
 
-        function togglePassword(id, button) {
+        if (newPassword !== confirmPassword) {
+            showError('confirmPassword', 'Konfirmasi password tidak sama.');
+            return false;
+        }
 
-            const input = document.getElementById(id);
-            const icon = button.querySelector('i');
+        return true;
+    }
 
-            if (input.type === 'password') {
+    /* =====================================
+       PERBARUI PASSWORD
+    ===================================== */
 
-                input.type = 'text';
-                icon.className = 'bi bi-eye-slash';
+    passwordForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
 
-                button.setAttribute(
-                    'aria-label',
-                    'Sembunyikan password'
+        const oldPassword = document.getElementById('oldPassword').value;
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+
+        if (!validatePassword(oldPassword, newPassword, confirmPassword)) {
+            return;
+        }
+
+        const button = document.getElementById('updatePasswordButton');
+        const originalContent = button.innerHTML;
+
+        button.disabled = true;
+        button.innerHTML = '<i class="bi bi-arrow-repeat"></i> Memproses...';
+
+        try {
+            const { response, result } = await sendRequest(updatePasswordUrl, {
+                current_password: oldPassword,
+                password: newPassword,
+                password_confirmation: confirmPassword
+            });
+
+            if (!response.ok) {
+                showServerErrors(
+                    result.errors,
+                    result.message || 'Gagal memperbarui password.'
                 );
+                return;
+            }
 
-            } else {
+            passwordForm.reset();
+            clearErrors(passwordForm);
 
+            document.querySelectorAll('.profile-password-field input').forEach(function (input) {
                 input.type = 'password';
+            });
+
+            document.querySelectorAll('.profile-toggle-password i').forEach(function (icon) {
                 icon.className = 'bi bi-eye';
+            });
 
-                button.setAttribute(
-                    'aria-label',
-                    'Tampilkan password'
-                );
-            }
+            document.querySelectorAll('.profile-toggle-password').forEach(function (toggle) {
+                toggle.setAttribute('aria-label', 'Tampilkan password');
+            });
+
+            alert(result.message || 'Password berhasil diperbarui.');
+
+        } catch (error) {
+            console.error('Kesalahan memperbarui password:', error);
+            alert('Terjadi gangguan jaringan saat mengubah password.');
+
+        } finally {
+            button.disabled = false;
+            button.innerHTML = originalContent;
         }
+    });
 
-        /* =====================================
-           VALIDASI PASSWORD
-        ===================================== */
-
-        function validatePassword(
-            oldPassword,
-            newPassword,
-            confirmPassword
-        ) {
-
-            if (!oldPassword) {
-                alert('Password saat ini wajib diisi.');
-                document.getElementById('oldPassword').focus();
-                return false;
-            }
-
-            if (!newPassword) {
-                alert('Password baru wajib diisi.');
-                document.getElementById('newPassword').focus();
-                return false;
-            }
-
-            if (newPassword.length < 8) {
-                alert('Password baru minimal 8 karakter.');
-                document.getElementById('newPassword').focus();
-                return false;
-            }
-
-            if (newPassword.length > 72) {
-                alert('Password baru maksimal 72 karakter.');
-                document.getElementById('newPassword').focus();
-                return false;
-            }
-
-            if (newPassword === oldPassword) {
-                alert(
-                    'Password baru harus berbeda dari password saat ini.'
-                );
-
-                document.getElementById('newPassword').focus();
-                return false;
-            }
-
-            if (newPassword !== confirmPassword) {
-                alert('Konfirmasi password baru tidak sama.');
-                document.getElementById('confirmPassword').focus();
-                return false;
-            }
-
-            return true;
-        }
-
-        /* =====================================
-           SIMPAN PASSWORD BARU
-        ===================================== */
-
-        document.getElementById('passwordForm').addEventListener(
-            'submit',
-            async function(event) {
-
-                event.preventDefault();
-
-                const oldPassword =
-                    document.getElementById('oldPassword').value;
-
-                const newPassword =
-                    document.getElementById('newPassword').value;
-
-                const confirmPassword =
-                    document.getElementById('confirmPassword').value;
-
-                if (
-                    !validatePassword(
-                        oldPassword,
-                        newPassword,
-                        confirmPassword
-                    )
-                ) {
-                    return;
-                }
-
-                try {
-                    const response = await fetch(updatePasswordUrl, {
-                        method: 'PUT',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        body: JSON.stringify({
-                            current_password: oldPassword,
-                            password: newPassword,
-                            password_confirmation: confirmPassword
-                        })
-                    });
-
-                    const result = await response.json().catch(() => ({}));
-
-                    if (!response.ok) {
-                        const firstErr = result.errors ? Object.values(result.errors).flat()[0] : null;
-                        alert(firstErr || result.message || 'Gagal memperbarui password.');
-                        return;
-                    }
-
-                    this.reset();
-
-                    document.querySelectorAll('.toggle-password i').forEach(
-                        function(icon) {
-                            icon.className = 'bi bi-eye';
-                        }
-                    );
-
-                    document.querySelectorAll('.toggle-password').forEach(
-                        function(button) {
-                            button.setAttribute(
-                                'aria-label',
-                                'Tampilkan password'
-                            );
-                        }
-                    );
-
-                    alert(result.message || 'Password berhasil diperbarui.');
-                } catch (error) {
-                    alert('Terjadi gangguan jaringan saat mengubah password.');
-                }
-
-            }
-        );
-
-    </script>
-
-</body>
-</html>
+});
+</script>
+@endpush

@@ -16,22 +16,22 @@
 
     <style>
         :root {
-            --bg: #191D22;
-            --bg-deep: #12161B;
-            --surface: #242A31;
-            --surface-light: #2D343D;
-            --surface-soft: #363E48;
-            --gold: #C6A477;
-            --gold-light: #E0C49B;
-            --silver: #BBC4CD;
-            --ivory: #F4F0E8;
-            --text: #F1F0EC;
-            --muted: #A9B0B8;
-            --border: rgba(198, 164, 119, .20);
-            --danger: #E19A91;
-            --danger-bg: rgba(153, 64, 57, .15);
-            --success: #A8C9B2;
-            --success-bg: rgba(72, 126, 88, .16);
+            --green: #24483D;
+            --green-dark: #18372E;
+            --green-soft: #527665;
+            --green-pale: #EAF1EB;
+            --cream: #F5F3EB;
+            --white: #FFFFFF;
+            --ink: #24332D;
+            --muted: #75817A;
+            --line: #E5E9E3;
+            --gold: #C69B62;
+            --shadow: 0 18px 50px rgba(28,55,44,.10);
+            --radius: 22px;
+            --danger: #B84D45;
+            --danger-bg: #FBEFED;
+            --success: #34734B;
+            --success-bg: #EAF5ED;
         }
 
         * {
@@ -48,8 +48,8 @@
         body {
             min-height: 100vh;
             font-family: 'DM Sans', sans-serif;
-            background: var(--bg-deep);
-            color: var(--text);
+            background: var(--cream);
+            color: var(--ink);
         }
 
         button, input {
@@ -68,7 +68,7 @@
             min-height: 100vh;
             display: grid;
             grid-template-columns: minmax(0, 1.04fr) minmax(420px, .96fr);
-            background: var(--bg);
+            background: var(--cream);
             overflow: hidden;
         }
 
@@ -79,7 +79,7 @@
             min-height: 100vh;
             overflow: visible;
             isolation: isolate;
-            background: #20262D;
+            background: var(--green-dark);
             z-index: 2;
         }
 
@@ -91,14 +91,14 @@
             background:
                 linear-gradient(
                     180deg,
-                    rgba(18, 22, 27, .08) 0%,
-                    rgba(18, 22, 27, .28) 42%,
-                    rgba(18, 22, 27, .94) 100%
+                    rgba(24, 55, 46, .10) 0%,
+                    rgba(24, 55, 46, .40) 42%,
+                    rgba(24, 55, 46, .96) 100%
                 ),
                 linear-gradient(
                     90deg,
-                    rgba(18, 22, 27, .22),
-                    transparent 70%
+                    rgba(24, 55, 46, .30),
+                    transparent 75%
                 );
             pointer-events: none;
         }
@@ -110,7 +110,7 @@
             height: 100%;
             object-fit: cover;
             object-position: center;
-            filter: saturate(.78);
+            filter: saturate(.85);
         }
 
         .wave-divider {
@@ -131,7 +131,7 @@
         }
 
         .wave-divider path {
-            fill: var(--bg);
+            fill: var(--cream);
         }
 
         .visual-content {
@@ -141,7 +141,7 @@
             right: clamp(55px, 12%, 120px);
             bottom: clamp(48px, 9%, 100px);
             max-width: 590px;
-            color: var(--ivory);
+            color: var(--white);
             animation: visualReveal .9s ease both;
         }
 
@@ -149,7 +149,7 @@
             display: inline-flex;
             align-items: center;
             gap: 11px;
-            color: var(--gold-light);
+            color: #E9D4B5;
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 2.4px;
@@ -174,7 +174,7 @@
 
         .visual-content p {
             max-width: 440px;
-            color: rgba(244, 240, 232, .78);
+            color: rgba(255, 255, 255, .82);
             font-size: 13px;
             line-height: 1.9;
         }
@@ -184,13 +184,13 @@
             align-items: center;
             gap: 10px;
             margin-top: 29px;
-            color: rgba(244, 240, 232, .72);
+            color: rgba(255, 255, 255, .78);
             font-size: 10px;
             letter-spacing: .5px;
         }
 
         .visual-caption i {
-            color: var(--gold-light);
+            color: #E9D4B5;
             font-size: 14px;
         }
 
@@ -208,10 +208,10 @@
             background:
                 radial-gradient(
                     circle at 100% 0%,
-                    rgba(198, 164, 119, .055),
+                    rgba(198, 155, 98, .10),
                     transparent 35%
                 ),
-                var(--bg);
+                var(--cream);
         }
 
         .login-form-wrapper {
@@ -228,7 +228,7 @@
             align-items: center;
             gap: 12px;
             margin-bottom: 48px;
-            color: var(--ivory);
+            color: var(--green);
             font-family: 'Playfair Display', serif;
             font-size: 27px;
             font-weight: 700;
@@ -241,12 +241,12 @@
             flex-shrink: 0;
             display: grid;
             place-items: center;
-            border: 1px solid rgba(198, 164, 119, .42);
+            border: 1px solid rgba(198, 155, 98, .42);
             border-radius: 11px;
-            background: linear-gradient(145deg, #303740, #20262D);
-            color: var(--gold-light);
+            background: var(--green);
+            color: #E9D4B5;
             font-size: 20px;
-            box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+            box-shadow: 0 8px 22px rgba(28, 55, 44, .14);
         }
 
         .logo-gold {
@@ -260,7 +260,7 @@
         .form-heading > span {
             display: inline-block;
             margin-bottom: 12px;
-            color: var(--gold);
+            color: var(--green-soft);
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 2.3px;
@@ -268,7 +268,7 @@
 
         .form-heading h2 {
             margin-bottom: 11px;
-            color: var(--ivory);
+            color: var(--green-dark);
             font-family: 'Playfair Display', serif;
             font-size: clamp(31px, 3vw, 39px);
             line-height: 1.2;
@@ -298,13 +298,13 @@
         .error-message {
             color: var(--danger);
             background: var(--danger-bg);
-            border-color: rgba(225, 154, 145, .28);
+            border-color: rgba(184, 77, 69, .20);
         }
 
         .success-message {
             color: var(--success);
             background: var(--success-bg);
-            border-color: rgba(168, 201, 178, .25);
+            border-color: rgba(52, 115, 75, .20);
         }
 
         .alert-message ul {
@@ -325,7 +325,7 @@
         .form-group label {
             display: block;
             margin-bottom: 9px;
-            color: #D9DCE0;
+            color: var(--ink);
             font-size: 11px;
             font-weight: 600;
             letter-spacing: .2px;
@@ -354,7 +354,7 @@
             top: 50%;
             left: 16px;
             transform: translateY(-50%);
-            color: #929BA5;
+            color: var(--green-soft);
             font-size: 15px;
             pointer-events: none;
             transition: color .2s ease;
@@ -365,11 +365,11 @@
             width: 100%;
             height: 51px;
             padding: 0 48px;
-            border: 1px solid rgba(187, 196, 205, .16);
+            border: 1px solid var(--line);
             border-radius: 9px;
             outline: none;
-            background: #20262D;
-            color: var(--ivory);
+            background: var(--white);
+            color: var(--ink);
             font-size: 12px;
             transition:
                 border-color .2s ease,
@@ -378,27 +378,27 @@
         }
 
         .input-wrapper input::placeholder {
-            color: #77818C;
+            color: #9AA49D;
             opacity: 1;
         }
 
         .input-wrapper input:hover {
-            border-color: rgba(198, 164, 119, .35);
+            border-color: rgba(82, 118, 101, .55);
         }
 
         .input-wrapper input:focus {
-            border-color: var(--gold);
-            background: #242B33;
-            box-shadow: 0 0 0 3px rgba(198, 164, 119, .12);
+            border-color: var(--green-soft);
+            background: var(--white);
+            box-shadow: 0 0 0 3px rgba(82, 118, 101, .12);
         }
 
         .input-wrapper:focus-within > i {
-            color: var(--gold-light);
+            color: var(--green);
         }
 
         .input-wrapper input.is-invalid {
             border-color: #C97870;
-            background: rgba(153, 64, 57, .08);
+            background: #FFF9F8;
         }
 
         .input-wrapper input.is-invalid:focus {
@@ -425,15 +425,15 @@
             border: 0;
             border-radius: 7px;
             background: transparent;
-            color: #929BA5;
+            color: var(--green-soft);
             cursor: pointer;
             font-size: 15px;
             transition: background .2s ease, color .2s ease;
         }
 
         .toggle-password:hover {
-            background: rgba(198, 164, 119, .10);
-            color: var(--gold-light);
+            background: var(--green-pale);
+            color: var(--green);
         }
 
         /* FORM OPTIONS */
@@ -461,18 +461,18 @@
             width: 15px;
             height: 15px;
             margin: 0;
-            accent-color: var(--gold);
+            accent-color: var(--green);
             cursor: pointer;
         }
 
         .forgot-link {
-            color: var(--gold-light);
+            color: var(--green);
             font-weight: 700;
             transition: color .2s ease;
         }
 
         .forgot-link:hover {
-            color: var(--ivory);
+            color: var(--gold);
         }
 
         /* LOGIN BUTTON */
@@ -486,15 +486,15 @@
             justify-content: center;
             gap: 11px;
             padding: 13px 18px;
-            border: 1px solid rgba(224, 196, 155, .42);
+            border: 1px solid var(--green);
             border-radius: 9px;
-            background: linear-gradient(110deg, #B89464, #D2B486);
-            color: #1A1E23;
+            background: var(--green);
+            color: var(--white);
             font-size: 12px;
             font-weight: 700;
             letter-spacing: .25px;
             cursor: pointer;
-            box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+            box-shadow: 0 8px 22px rgba(28, 55, 44, .14);
             transition:
                 background .35s ease,
                 border-color .35s ease,
@@ -503,9 +503,10 @@
         }
 
         .login-button:hover:not(:disabled) {
-            filter: brightness(1.07);
+            background: var(--green-dark);
+            border-color: var(--green-dark);
             transform: translateY(-2px);
-            box-shadow: 0 11px 25px rgba(0, 0, 0, .25);
+            box-shadow: 0 11px 25px rgba(28, 55, 44, .20);
         }
 
         .login-button:active:not(:disabled) {
@@ -539,7 +540,7 @@
             height: 9px;
             display: block;
             border-radius: 50%;
-            background: #BFC1C3;
+            background: var(--white);
             animation: loadingDot .7s ease-in-out infinite;
         }
 
@@ -560,10 +561,10 @@
         }
 
         .login-button.is-loading {
-            background: #080808;
-            color: #fff;
-            border-color: #080808;
-            box-shadow: 0 5px 18px rgba(0, 0, 0, .2);
+            background: var(--green-dark);
+            color: var(--white);
+            border-color: var(--green-dark);
+            box-shadow: 0 5px 18px rgba(28, 55, 44, .16);
         }
 
         .login-button.is-loading .button-label,
@@ -586,12 +587,12 @@
         }
 
         .register-text a {
-            color: var(--gold-light);
+            color: var(--green);
             font-weight: 700;
         }
 
         .register-text a:hover {
-            color: var(--ivory);
+            color: var(--gold);
             text-decoration: underline;
         }
 
@@ -602,20 +603,20 @@
             gap: 7px;
             margin: 31px auto 0;
             width: 100%;
-            color: #858F99;
+            color: var(--muted);
             font-size: 10px;
             line-height: 1.7;
             transition: color .2s ease;
         }
 
         .back-home:hover {
-            color: var(--gold-light);
+            color: var(--green);
         }
 
         a:focus-visible,
         button:focus-visible,
         input:focus-visible {
-            outline: 2px solid var(--gold-light);
+            outline: 2px solid var(--gold);
             outline-offset: 3px;
         }
 
@@ -699,10 +700,10 @@
                 background:
                     radial-gradient(
                         ellipse at 50% 0%,
-                        rgba(198, 164, 119, .09),
+                        rgba(82, 118, 101, .10),
                         transparent 48%
                     ),
-                    var(--bg);
+                    var(--cream);
             }
 
             .login-form-wrapper {
@@ -885,8 +886,13 @@
                 <span>AKSES AKUN</span>
                 <h2>Selamat Datang!</h2>
                 <p>
+<<<<<<< HEAD
                     Silakan masuk menggunakan email atau nomor telepon
                     dan kata sandi yang sudah terdaftar.
+=======
+                    Silakan masuk menggunakan alamat email dan kata sandi
+                    yang sudah terdaftar.
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                 </p>
             </div>
 
@@ -1079,8 +1085,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const loginForm = document.getElementById('loginForm');
     const loginButton = document.getElementById('loginButton');
 
+<<<<<<< HEAD
     const loginInput = document.getElementById('login');
 
+=======
+    const emailInput = document.getElementById('email');
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     const forgotLink = document.getElementById('forgotLink');
 
     let isSubmitting = false;
@@ -1154,7 +1164,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             alert(
                 'Fitur lupa kata sandi belum tersedia. ' +
-                'Silakan hubungi Admin KosHaven untuk bantuan.'
+                'Silakan hubungi Owner KosHaven untuk bantuan.'
             );
 
         });

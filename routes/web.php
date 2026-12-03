@@ -1,9 +1,6 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schedule;
-
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KeluhanFotoController;
@@ -13,7 +10,7 @@ use App\Http\Controllers\KuitansiController;
 use App\Http\Controllers\ProfileController;
 
 // ==========================================
-// CONTROLLER ADMIN
+// CONTROLLER OWNER
 // ==========================================
 
 use App\Http\Controllers\Admin\PenggunaController;
@@ -27,23 +24,42 @@ use App\Http\Controllers\Admin\PetugasController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\FacilityController;
 use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\JadwalKebersihanController;
+use App\Http\Controllers\Admin\LaporanKerusakanController;
 
 // ==========================================
-// CONTROLLER PETUGAS / PENGHUNI
+// CONTROLLER PENGHUNI / USER
 // ==========================================
 
+use App\Http\Controllers\Penghuni\ComplaintController;
 use App\Http\Controllers\Penghuni\DashboardController;
 use App\Http\Controllers\Penghuni\FasilitasController as PenghuniFasilitasController;
 use App\Http\Controllers\Penghuni\NotificationController;
 use App\Http\Controllers\Penghuni\KamarController as PenghuniKamarController;
 use App\Http\Controllers\Penghuni\RiwayatPembayaranController;
 use App\Http\Controllers\Penghuni\TagihanController as PenghuniTagihanController;
+<<<<<<< HEAD
 use App\Http\Controllers\Petugas\AktivitasController as PetugasAktivitasController;
 use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
 use App\Http\Controllers\Petugas\KamarController as PetugasKamarController;
+=======
+use App\Http\Controllers\Penghuni\ContractTerminationController;
+
+// ==========================================
+// CONTROLLER PETUGAS
+// ==========================================
+
+use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
+use App\Http\Controllers\Petugas\AktivitasController as PetugasAktivitasController;
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 use App\Http\Controllers\Petugas\PembayaranController as PetugasPembayaranController;
 use App\Http\Controllers\Petugas\PenghuniController as PetugasPenghuniController;
 use App\Http\Controllers\Petugas\TagihanController as PetugasTagihanController;
+use App\Http\Controllers\Petugas\KamarController as PetugasKamarController;
+use App\Http\Controllers\Petugas\PenghuniController as PetugasPenghuniController;
+use App\Http\Controllers\Petugas\BookingController as PetugasBookingController;
+use App\Http\Controllers\Petugas\LaporanKerusakanController as PetugasLaporanKerusakanController;
+use App\Http\Controllers\Petugas\JadwalKebersihanController as PetugasJadwalKebersihanController;
 
 
 // ==========================================
@@ -117,7 +133,7 @@ Route::get('/api/payment/qris', PaymentQrisController::class)
 
 
 // ==========================================
-// ROUTE ADMIN KOSHAVEN
+// ROUTE OWNER KOSHAVEN
 // ==========================================
 
 Route::middleware(['auth', 'role:owner'])
@@ -125,10 +141,15 @@ Route::middleware(['auth', 'role:owner'])
     ->name('admin.')
     ->group(function () {
 
+        // DASHBOARD OWNER
+
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->name('dashboard');
 
-        // DATA KAMAR ADMIN
+
+        // ==========================================
+        // DATA KAMAR OWNER
+        // ==========================================
 
         Route::get('/kamar', [KamarController::class, 'index'])
             ->name('kamar.index');
@@ -146,7 +167,7 @@ Route::middleware(['auth', 'role:owner'])
             ->name('kamar.destroy');
 
 
-        // BOOKING DP DAN PELUNASAN CHECK-IN ADMIN
+        // BOOKING DP DAN PELUNASAN CHECK-IN OWNER
 
         Route::post('/kamar/{kamar}/booking-dp', [
             KamarController::class,
@@ -164,7 +185,9 @@ Route::middleware(['auth', 'role:owner'])
         ])->name('kamar.batal-booking');
 
 
-        // MASTER FASILITAS & PENGUMUMAN ADMIN
+        // ==========================================
+        // MASTER FASILITAS DAN PENGUMUMAN
+        // ==========================================
 
         Route::resource('fasilitas', FacilityController::class)
             ->parameters(['fasilitas' => 'facility'])
@@ -175,7 +198,9 @@ Route::middleware(['auth', 'role:owner'])
             ->except(['create', 'edit', 'show']);
 
 
-        // BOOKING KOS & CHECK-OUT ADMIN
+        // ==========================================
+        // BOOKING KOS OWNER
+        // ==========================================
 
         Route::get('/booking', [BookingController::class, 'index'])
             ->name('booking.index');
@@ -192,14 +217,13 @@ Route::middleware(['auth', 'role:owner'])
         Route::patch('/booking/{booking}/tolak', [BookingController::class, 'reject'])
             ->name('booking.reject');
 
-        Route::patch('/booking/{booking}/checkout', [BookingController::class, 'checkout'])
-            ->name('booking.checkout');
-
         Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])
             ->name('booking.destroy');
 
 
-        // DATA PENGHUNI ADMIN
+        // ==========================================
+        // DATA PENGHUNI OWNER
+        // ==========================================
 
         Route::get('/penghuni', [PenghuniController::class, 'index'])
             ->name('penghuni.index');
@@ -217,7 +241,9 @@ Route::middleware(['auth', 'role:owner'])
             ->name('penghuni.destroy');
 
 
-        // DATA PETUGAS ADMIN
+        // ==========================================
+        // DATA PETUGAS OWNER
+        // ==========================================
 
         Route::get('/petugas', [PetugasController::class, 'index'])
             ->name('petugas.index');
@@ -232,7 +258,9 @@ Route::middleware(['auth', 'role:owner'])
             ->name('petugas.destroy');
 
 
-        // MANAJEMEN PENGGUNA ADMIN
+        // ==========================================
+        // MANAJEMEN PENGGUNA OWNER
+        // ==========================================
 
         Route::get('/pengguna', [PenggunaController::class, 'index'])
             ->name('pengguna.index');
@@ -247,7 +275,9 @@ Route::middleware(['auth', 'role:owner'])
             ->name('pengguna.destroy');
 
 
-        // DATA TAGIHAN ADMIN
+        // ==========================================
+        // DATA TAGIHAN OWNER
+        // ==========================================
 
         Route::get('/tagihan', [AdminTagihanController::class, 'index'])
             ->name('tagihan.index');
@@ -262,7 +292,9 @@ Route::middleware(['auth', 'role:owner'])
             ->name('tagihan.destroy');
 
 
-        // DATA PEMBAYARAN ADMIN
+        // ==========================================
+        // DATA PEMBAYARAN OWNER
+        // ==========================================
 
         Route::get('/pembayaran', [PembayaranController::class, 'index'])
             ->name('pembayaran.index');
@@ -277,14 +309,23 @@ Route::middleware(['auth', 'role:owner'])
             'tolak',
         ])->name('pembayaran.tolak');
 
+        Route::patch('/pembayaran/{pembayaran}/refund/konfirmasi', [
+            PembayaranController::class,
+            'konfirmasiRefund',
+        ])->name('pembayaran.refund.konfirmasi');
 
-        // LAPORAN ADMIN
+
+        // ==========================================
+        // LAPORAN OWNER
+        // ==========================================
 
         Route::get('/laporan', [LaporanController::class, 'index'])
             ->name('laporan.index');
 
 
-        // PROFIL ADMIN
+        // ==========================================
+        // PROFIL OWNER
+        // ==========================================
 
         Route::get('/profil', [ProfileController::class, 'showAdmin'])
             ->name('profil.index');
@@ -294,6 +335,47 @@ Route::middleware(['auth', 'role:owner'])
 
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
             ->name('profil.password');
+
+
+        // ==========================================
+        // JADWAL & CHECKLIST KEBERSIHAN OWNER
+        // ==========================================
+
+        Route::get('/jadwal-kebersihan', [
+            JadwalKebersihanController::class,
+            'index',
+        ])->name('jadwal-kebersihan.index');
+
+        Route::post('/jadwal-kebersihan', [
+            JadwalKebersihanController::class,
+            'store',
+        ])->name('jadwal-kebersihan.store');
+
+        Route::put('/jadwal-kebersihan/{jadwalKebersihan}', [
+            JadwalKebersihanController::class,
+            'update',
+        ])->name('jadwal-kebersihan.update');
+
+        Route::delete('/jadwal-kebersihan/{jadwalKebersihan}', [
+            JadwalKebersihanController::class,
+            'destroy',
+        ])->name('jadwal-kebersihan.destroy');
+
+
+        // ==========================================
+        // LAPORAN KERUSAKAN DAN PERBAIKAN OWNER
+        // ==========================================
+
+        Route::get('/laporan-kerusakan', [
+            LaporanKerusakanController::class,
+            'index',
+        ])->name('laporan-kerusakan.index');
+
+        Route::patch('/laporan-kerusakan/{complaint}', [
+            LaporanKerusakanController::class,
+            'update',
+        ])->name('laporan-kerusakan.update');
+
     });
 
 
@@ -306,6 +388,7 @@ Route::middleware(['auth', 'role:petugas'])
     ->name('petugas.')
     ->group(function () {
 
+<<<<<<< HEAD
         Route::get('/dashboard', [PetugasDashboardController::class, 'index'])
             ->name('dashboard');
 
@@ -320,10 +403,73 @@ Route::middleware(['auth', 'role:petugas'])
 
         Route::post('/dapur-log', [PetugasKamarController::class, 'storeDapurLog'])
             ->name('dapur.store');
+=======
+        // DASHBOARD PETUGAS
+
+        Route::get('/dashboard', [PetugasDashboardController::class, 'index'])
+            ->name('dashboard');
+
+
+        // ==========================================
+        // KELOLA AKUN PETUGAS MASTER
+        // ==========================================
+
+        Route::prefix('akun')
+            ->name('akun.')
+            ->controller(PetugasController::class)
+            ->group(function () {
+
+                Route::get('/', 'index')
+                    ->name('index');
+
+                Route::post('/', 'store')
+                    ->name('store');
+
+                Route::put('/{petugas}', 'update')
+                    ->name('update');
+
+                Route::delete('/{petugas}', 'destroy')
+                    ->name('destroy');
+            });
+
+
+        // ==========================================
+        // DATA KAMAR PETUGAS
+        // ==========================================
+
+        Route::get('/kamar', [PetugasKamarController::class, 'index'])
+            ->name('kamar.index');
+
+        Route::patch('/kamar/{kamar}/kondisi', [
+            PetugasKamarController::class,
+            'updateKondisi',
+        ])->name('kamar.kondisi');
+
+
+        // ==========================================
+        // LAPORAN KERUSAKAN DAN PERBAIKAN PETUGAS
+        // ==========================================
+
+        Route::get('/laporan-kerusakan', [
+            PetugasLaporanKerusakanController::class,
+            'index',
+        ])->name('laporan-kerusakan.index');
+
+        Route::patch('/laporan-kerusakan/{complaint}', [
+            PetugasLaporanKerusakanController::class,
+            'update',
+        ])->name('laporan-kerusakan.update');
+
+
+        // ==========================================
+        // DATA PENGHUNI PETUGAS
+        // ==========================================
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         Route::get('/penghuni', [PetugasPenghuniController::class, 'index'])
             ->name('penghuni.index');
 
+<<<<<<< HEAD
         Route::post('/peninjauan', [PetugasPenghuniController::class, 'storePeninjauan'])
             ->name('peninjauan.store');
 
@@ -332,12 +478,65 @@ Route::middleware(['auth', 'role:petugas'])
 
         Route::patch('/pemberhentian/{terminationRequest}', [PetugasPenghuniController::class, 'reviewPemberhentian'])
             ->name('pemberhentian.review');
+=======
+        Route::post('/penghuni', [PetugasPenghuniController::class, 'store'])
+            ->name('penghuni.store');
+
+        Route::put('/penghuni/{id}', [PetugasPenghuniController::class, 'update'])
+            ->name('penghuni.update');
+
+        Route::delete('/penghuni/{id}', [PetugasPenghuniController::class, 'destroy'])
+            ->name('penghuni.destroy');
+
+
+        // ==========================================
+        // BOOKING KOS PETUGAS
+        // ==========================================
+
+        Route::get('/booking', [PetugasBookingController::class, 'index'])
+            ->name('booking.index');
+
+        Route::get('/booking/{booking}', [PetugasBookingController::class, 'show'])
+            ->name('booking.show');
+
+        Route::patch('/booking/{booking}/setujui', [
+            PetugasBookingController::class,
+            'approve',
+        ])->name('booking.approve');
+
+        Route::patch('/booking/{booking}/tolak', [
+            PetugasBookingController::class,
+            'reject',
+        ])->name('booking.reject');
+
+
+        // ==========================================
+        // DATA TAGIHAN PETUGAS
+        // ==========================================
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         Route::get('/tagihan', [PetugasTagihanController::class, 'index'])
             ->name('tagihan.index');
 
+        Route::post('/tagihan/{tagihan}/pengingat', [
+            PetugasTagihanController::class,
+            'kirimPengingat',
+        ])
+            ->middleware('throttle:10,1')
+            ->name('tagihan.pengingat');
+
+
+        // ==========================================
+        // DATA PEMBAYARAN PETUGAS
+        // ==========================================
+
         Route::get('/pembayaran', [PetugasPembayaranController::class, 'index'])
             ->name('pembayaran.index');
+
+        Route::post('/pembayaran/tagihan/{tagihan}/tunai', [
+            PetugasPembayaranController::class,
+            'storeTunai',
+        ])->name('pembayaran.tunai');
 
         Route::patch('/pembayaran/{pembayaran}/verifikasi', [
             PetugasPembayaranController::class,
@@ -349,6 +548,7 @@ Route::middleware(['auth', 'role:petugas'])
             'tolak',
         ])->name('pembayaran.tolak');
 
+<<<<<<< HEAD
         Route::get('/aktivitas', [PetugasAktivitasController::class, 'index'])
             ->name('aktivitas.index');
 
@@ -360,6 +560,45 @@ Route::middleware(['auth', 'role:petugas'])
 
         Route::patch('/tugas/{petugasTask}', [PetugasAktivitasController::class, 'updateTugas'])
             ->name('tugas.update');
+=======
+        Route::patch('/pembayaran/{pembayaran}/refund/konfirmasi', [
+            PetugasPembayaranController::class,
+            'konfirmasiRefund',
+        ])->name('pembayaran.refund.konfirmasi');
+
+
+        // ==========================================
+        // AKTIVITAS PETUGAS
+        // ==========================================
+
+        Route::get('/aktivitas', [PetugasAktivitasController::class, 'index'])
+            ->name('aktivitas.index');
+
+
+        // ==========================================
+        // JADWAL & CHECKLIST KEBERSIHAN PETUGAS
+        // ==========================================
+
+        Route::get('/jadwal-kebersihan', [
+            PetugasJadwalKebersihanController::class,
+            'index',
+        ])->name('jadwal-kebersihan.index');
+
+        Route::patch('/jadwal-kebersihan/{jadwalKebersihan}/checklist/{checklist}', [
+            PetugasJadwalKebersihanController::class,
+            'updateChecklist',
+        ])->name('jadwal-kebersihan.checklist.update');
+
+        Route::patch('/jadwal-kebersihan/{jadwalKebersihan}/catatan', [
+            PetugasJadwalKebersihanController::class,
+            'updateCatatan',
+        ])->name('jadwal-kebersihan.catatan.update');
+
+
+        // ==========================================
+        // PROFIL PETUGAS
+        // ==========================================
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         Route::get('/profil', [ProfileController::class, 'showPetugas'])
             ->name('profil.index');
@@ -369,6 +608,7 @@ Route::middleware(['auth', 'role:petugas'])
 
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
             ->name('profil.password');
+
     });
 
 
@@ -381,8 +621,15 @@ Route::middleware(['auth', 'role:user'])
     ->name('penghuni.')
     ->group(function () {
 
+        // DASHBOARD PENGHUNI
+
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
+
+
+        // ==========================================
+        // NOTIFIKASI USER
+        // ==========================================
 
         Route::get('/notifications', [NotificationController::class, 'index'])
             ->name('notifications.index');
@@ -393,15 +640,23 @@ Route::middleware(['auth', 'role:user'])
         Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])
             ->name('notifications.read-all');
 
+        Route::post('/notifications/{id}/read-page', [NotificationController::class, 'readFromPage'])
+            ->name('notifications.read-page');
+
+        Route::post('/notifications/read-all-page', [NotificationController::class, 'readAllFromPage'])
+            ->name('notifications.read-all-page');
+
+
+        // ==========================================
+        // KAMAR DAN BOOKING USER
+        // ==========================================
+
         Route::get('/kamar', [PenghuniKamarController::class, 'index'])
             ->name('kamar.index');
 
         Route::post('/kamar/booking', [PenghuniKamarController::class, 'store'])
             ->middleware('throttle:5,1')
             ->name('kamar.booking.store');
-
-
-        // BATALKAN BOOKING PENGHUNI
 
         Route::post('/kamar/booking/{booking}/batalkan', [
             PenghuniKamarController::class,
@@ -411,14 +666,20 @@ Route::middleware(['auth', 'role:user'])
             ->name('kamar.booking.batalkan');
 
 
+<<<<<<< HEAD
         // PEMBAYARAN DP & PENEMPATAN BOOKING USER
+=======
+        // ==========================================
+        // PERPANJANGAN KONTRAK PENGHUNI
+        // ==========================================
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
-        Route::post('/kamar/booking/{booking}/bayar-dp', [
-            PenghuniKamarController::class,
-            'bayarDp',
+        Route::post('/perpanjangan', [
+            \App\Http\Controllers\Penghuni\ContractExtensionController::class,
+            'store',
         ])
             ->middleware('throttle:5,1')
-            ->name('kamar.booking.bayar-dp');
+            ->name('perpanjangan.store');
 
         Route::patch('/kamar/booking/{booking}/penempatan', [
             PenghuniKamarController::class,
@@ -451,29 +712,73 @@ Route::middleware(['auth', 'role:user'])
             ->name('kamar.pemberhentian.batalkan');
 
 
-        // TAGIHAN PENGHUNI
+        // ==========================================
+        // PEMBERHENTIAN KONTRAK PENGHUNI
+        // ==========================================
+
+        Route::post('/pemberhentian', [
+            ContractTerminationController::class,
+            'store',
+        ])
+            ->middleware('throttle:5,1')
+            ->name('pemberhentian.store');
+
+
+        // ==========================================
+        // LAPORAN KONDISI KAMAR
+        // ==========================================
+
+        Route::get('/kamar/laporan-kondisi', [
+            ComplaintController::class,
+            'index',
+        ])->name('kamar.laporan-kondisi.index');
+
+        Route::post('/kamar/laporan-kondisi', [
+            ComplaintController::class,
+            'store',
+        ])
+            ->middleware('throttle:5,1')
+            ->name('kamar.laporan-kondisi.store');
+
+
+        // ==========================================
+        // TAGIHAN USER
+        // ==========================================
 
         Route::get('/tagihan', [PenghuniTagihanController::class, 'index'])
             ->name('tagihan.index');
 
-        Route::post('/tagihan/{tagihan}/bayar', [PenghuniTagihanController::class, 'bayar'])
+        Route::post('/tagihan/{tagihan}/bayar', [
+            PenghuniTagihanController::class,
+            'bayar',
+        ])
             ->middleware('throttle:10,1')
             ->name('tagihan.bayar');
 
 
-        // RIWAYAT PEMBAYARAN PENGHUNI
+        // ==========================================
+        // RIWAYAT PEMBAYARAN USER
+        // ==========================================
 
         Route::get('/riwayat-pembayaran', [RiwayatPembayaranController::class, 'index'])
             ->name('riwayat.index');
 
 
+<<<<<<< HEAD
         // FASILITAS USER
+=======
+        // ==========================================
+        // FASILITAS USER
+        // ==========================================
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         Route::get('/fasilitas', [PenghuniFasilitasController::class, 'index'])
             ->name('fasilitas.index');
 
 
-        // PROFIL PENGHUNI
+        // ==========================================
+        // PROFIL USER
+        // ==========================================
 
         Route::get('/profil', [ProfileController::class, 'showPenghuni'])
             ->name('profil.index');
@@ -483,13 +788,5 @@ Route::middleware(['auth', 'role:user'])
 
         Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
             ->name('profil.password');
+
     });
-
-
-// ==========================================
-// JADWAL PENERBITAN TAGIHAN
-// ==========================================
-
-Schedule::command('tagihan:terbitkan')
-    ->dailyAt('01:00')
-    ->withoutOverlapping();

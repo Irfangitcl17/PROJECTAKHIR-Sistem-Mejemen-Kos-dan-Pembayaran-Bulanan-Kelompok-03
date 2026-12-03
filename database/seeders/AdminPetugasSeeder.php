@@ -11,7 +11,7 @@ class AdminPetugasSeeder extends Seeder
     public function run(): void
     {
         User::firstOrCreate(
-            ['email' => 'admin@koshaven.test'],
+            ['email' => 'owner@koshaven.test'],
             [
                 'name' => 'Owner KosHaven',
                 'phone' => '081234567890',

@@ -1,0 +1,543 @@
+﻿========== ROUTE OWNER / ADMIN ==========
+
+
+
+  GET|HEAD        admin/booking admin.booking.index ÔÇ║ Admin\BookingController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/booking admin.booking.store ÔÇ║ Admin\BookingController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/booking/{booking} admin.booking.show ÔÇ║ Admin\BookingController@show
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/booking/{booking} admin.booking.destroy ÔÇ║ Admin\BookingController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PATCH           admin/booking/{booking}/checkout admin.booking.checkout ÔÇ║ Admin\BookingController@checkout
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PATCH           admin/booking/{booking}/setujui admin.booking.approve ÔÇ║ Admin\BookingController@approve
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PATCH           admin/booking/{booking}/tolak admin.booking.reject ÔÇ║ Admin\BookingController@reject
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/dashboard admin.dashboard ÔÇ║ Admin\AdminDashboardController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/fasilitas admin.fasilitas.index ÔÇ║ Admin\FacilityController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/fasilitas admin.fasilitas.store ÔÇ║ Admin\FacilityController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT|PATCH       admin/fasilitas/{facility} admin.fasilitas.update ÔÇ║ Admin\FacilityController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/fasilitas/{facility} admin.fasilitas.destroy ÔÇ║ Admin\FacilityController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/kamar admin.kamar.index ÔÇ║ Admin\KamarController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/kamar admin.kamar.store ÔÇ║ Admin\KamarController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/kamar/data admin.kamar.data ÔÇ║ Admin\KamarController@data
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT             admin/kamar/{kamar} admin.kamar.update ÔÇ║ Admin\KamarController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/kamar/{kamar} admin.kamar.destroy ÔÇ║ Admin\KamarController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PATCH           admin/kamar/{kamar}/batal-booking admin.kamar.batal-booking ÔÇ║ Admin\KamarController@batalBookingDp
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/kamar/{kamar}/booking-dp admin.kamar.booking-dp ÔÇ║ Admin\KamarController@bookingDp
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/kamar/{kamar}/pelunasan-checkin admin.kamar.pelunasan-checkin ÔÇ║ Admin\KamarController@pelunasanCheckIn
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/laporan admin.laporan.index ÔÇ║ Admin\LaporanController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/pembayaran admin.pembayaran.index ÔÇ║ Admin\PembayaranController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PATCH           admin/pembayaran/{pembayaran}/tolak admin.pembayaran.tolak ÔÇ║ Admin\PembayaranController@tolak
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PATCH           admin/pembayaran/{pembayaran}/verifikasi admin.pembayaran.verifikasi ÔÇ║ Admin\PembayaranController@verifikasi
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/pengguna admin.pengguna.index ÔÇ║ Admin\PenggunaController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/pengguna admin.pengguna.store ÔÇ║ Admin\PenggunaController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT             admin/pengguna/{pengguna} admin.pengguna.update ÔÇ║ Admin\PenggunaController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/pengguna/{pengguna} admin.pengguna.destroy ÔÇ║ Admin\PenggunaController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/penghuni admin.penghuni.index ÔÇ║ Admin\PenghuniController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/penghuni admin.penghuni.store ÔÇ║ Admin\PenghuniController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT             admin/penghuni/{id} admin.penghuni.update ÔÇ║ Admin\PenghuniController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/penghuni/{id} admin.penghuni.destroy ÔÇ║ Admin\PenghuniController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PATCH           admin/penghuni/{id}/checkout admin.penghuni.checkout ÔÇ║ Admin\PenghuniController@checkout
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/pengumuman admin.pengumuman.index ÔÇ║ Admin\AnnouncementController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/pengumuman admin.pengumuman.store ÔÇ║ Admin\AnnouncementController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT|PATCH       admin/pengumuman/{announcement} admin.pengumuman.update ÔÇ║ Admin\AnnouncementController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/pengumuman/{announcement} admin.pengumuman.destroy ÔÇ║ Admin\AnnouncementController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/petugas admin.petugas.index ÔÇ║ Admin\PetugasController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/petugas admin.petugas.store ÔÇ║ Admin\PetugasController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT             admin/petugas/{petugas} admin.petugas.update ÔÇ║ Admin\PetugasController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/petugas/{petugas} admin.petugas.destroy ÔÇ║ Admin\PetugasController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/profil admin.profil.index ÔÇ║ ProfileController@showAdmin
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT             admin/profil admin.profil.update ÔÇ║ ProfileController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT             admin/profil/password admin.profil.password ÔÇ║ ProfileController@updatePassword
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  GET|HEAD        admin/tagihan admin.tagihan.index ÔÇ║ Admin\TagihanController@index
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  POST            admin/tagihan admin.tagihan.store ÔÇ║ Admin\TagihanController@store
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  PUT             admin/tagihan/{tagihan} admin.tagihan.update ÔÇ║ Admin\TagihanController@update
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+  DELETE          admin/tagihan/{tagihan} admin.tagihan.destroy ÔÇ║ Admin\TagihanController@destroy
+                  Ôçé web
+                  Ôçé auth
+                  Ôçé role:admin
+
+                                           Showing [48] routes
+
+
+========== ROUTE PETUGAS ==========
+
+
+
+  GET|HEAD  admin/petugas admin.petugas.index ÔÇ║ Admin\PetugasController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  POST      admin/petugas admin.petugas.store ÔÇ║ Admin\PetugasController@store
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  PUT       admin/petugas/{petugas} admin.petugas.update ÔÇ║ Admin\PetugasController@update
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  DELETE    admin/petugas/{petugas} admin.petugas.destroy ÔÇ║ Admin\PetugasController@destroy
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  GET|HEAD  petugas/aktivitas petugas.aktivitas.index ÔÇ║ routes/web.php:324
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  GET|HEAD  petugas/dashboard petugas.dashboard ÔÇ║ routes/web.php:296
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  GET|HEAD  petugas/kamar petugas.kamar.index ÔÇ║ routes/web.php:300
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  GET|HEAD  petugas/pembayaran petugas.pembayaran.index ÔÇ║ Petugas\PembayaranController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  PATCH     petugas/pembayaran/{pembayaran}/tolak petugas.pembayaran.tolak ÔÇ║ Petugas\PembayaranController@tolak
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  PATCH     petugas/pembayaran/{pembayaran}/verifikasi petugas.pembayaran.verifikasi ÔÇ║ Petugas\PembayaranController@verifikasi
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  GET|HEAD  petugas/penghuni petugas.penghuni.index ÔÇ║ routes/web.php:304
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  GET|HEAD  petugas/profil petugas.profil.index ÔÇ║ ProfileController@showPetugas
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  PUT       petugas/profil petugas.profil.update ÔÇ║ ProfileController@update
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  PUT       petugas/profil/password petugas.profil.password ÔÇ║ ProfileController@updatePassword
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+  GET|HEAD  petugas/tagihan petugas.tagihan.index ÔÇ║ Petugas\TagihanController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+
+                                           Showing [15] routes
+
+
+========== ROUTE USER / PENGHUNI ==========
+
+
+
+  GET|HEAD  admin/penghuni admin.penghuni.index ÔÇ║ Admin\PenghuniController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  POST      admin/penghuni admin.penghuni.store ÔÇ║ Admin\PenghuniController@store
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  PUT       admin/penghuni/{id} admin.penghuni.update ÔÇ║ Admin\PenghuniController@update
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  DELETE    admin/penghuni/{id} admin.penghuni.destroy ÔÇ║ Admin\PenghuniController@destroy
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  PATCH     admin/penghuni/{id}/checkout admin.penghuni.checkout ÔÇ║ Admin\PenghuniController@checkout
+            Ôçé web
+            Ôçé auth
+            Ôçé role:admin
+  GET|HEAD  penghuni/dashboard penghuni.dashboard ÔÇ║ Penghuni\DashboardController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  GET|HEAD  penghuni/fasilitas penghuni.fasilitas.index ÔÇ║ routes/web.php:406
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  GET|HEAD  penghuni/kamar penghuni.kamar.index ÔÇ║ Penghuni\KamarController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  POST      penghuni/kamar/booking penghuni.kamar.booking.store ÔÇ║ Penghuni\KamarController@store
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+            Ôçé throttle:5,1
+  POST      penghuni/kamar/booking/{booking}/batalkan penghuni.kamar.booking.batalkan ÔÇ║ Penghuni\KamarController@batalkan
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+            Ôçé throttle:5,1
+  POST      penghuni/kamar/booking/{booking}/bayar-dp penghuni.kamar.booking.bayar-dp ÔÇ║ Penghuni\KamarController@bayarDp
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+            Ôçé throttle:5,1
+  GET|HEAD  penghuni/notifications penghuni.notifications.index ÔÇ║ Penghuni\NotificationController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  POST      penghuni/notifications/read-all penghuni.notifications.read-all ÔÇ║ Penghuni\NotificationController@readAll
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  PATCH     penghuni/notifications/{id}/read penghuni.notifications.read ÔÇ║ Penghuni\NotificationController@read
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  GET|HEAD  penghuni/profil penghuni.profil.index ÔÇ║ ProfileController@showPenghuni
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  PUT       penghuni/profil penghuni.profil.update ÔÇ║ ProfileController@update
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  PUT       penghuni/profil/password penghuni.profil.password ÔÇ║ ProfileController@updatePassword
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  GET|HEAD  penghuni/riwayat-pembayaran penghuni.riwayat.index ÔÇ║ Penghuni\RiwayatPembayaranController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  GET|HEAD  penghuni/tagihan penghuni.tagihan.index ÔÇ║ Penghuni\TagihanController@index
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+  POST      penghuni/tagihan/{tagihan}/bayar penghuni.tagihan.bayar ÔÇ║ Penghuni\TagihanController@bayar
+            Ôçé web
+            Ôçé auth
+            Ôçé role:penghuni
+            Ôçé throttle:10,1
+  GET|HEAD  petugas/penghuni petugas.penghuni.index ÔÇ║ routes/web.php:304
+            Ôçé web
+            Ôçé auth
+            Ôçé role:petugas
+
+                                           Showing [21] routes
+
+
+========== SELURUH CONTROLLER ==========
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\AuthController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Controller.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\HomeController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\KuitansiController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\PaymentQrisController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\PembayaranBuktiController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\ProfileController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\AdminDashboardController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\AnnouncementController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\BookingController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\FacilityController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\KamarController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\LaporanController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PembayaranController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenghuniController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PetugasController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\TagihanController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\DashboardController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\KamarController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\NotificationController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\RiwayatPembayaranController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\TagihanController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Petugas\AktivitasController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Petugas\PembayaranController.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Petugas\TagihanController.php
+
+========== SELURUH SERVICE ==========
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\BookingDpService.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\KosBusinessService.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\KuitansiService.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\PembayaranService.php
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\TagihanBulananService.php
+
+========== REFERENSI ROLE ==========
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\BookingController.php | Baris 63 | $q->whereHas('user', function ($userQuery) use ($keyword) {
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\BookingController.php | Baris 156 | ->where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\BookingController.php | Baris 221 | Rule::exists('users', 'id')->where('role', 'penghuni'),
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\BookingController.php | Baris 256 | $user = User::where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\KamarController.php | Baris 569 | ->with(['user', 'tagihans.pembayarans'])
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PembayaranController.php | Baris 53 | 'user' => function ($userQuery) {
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PembayaranController.php | Baris 93 | $q->whereHas('user', function ($userQuery) use ($keyword) {
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 48 | 'admin' => User::where('role', 'admin')->count(),
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 50 | 'penghuni' => User::where('role', 'penghuni')->count(),
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 92 | Rule::in(['admin', 'petugas', 'penghuni']),
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 154 | Rule::in(['admin', 'petugas', 'penghuni']),
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 174 | $validated['role'] !== 'admin'
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 185 | $pengguna->role === 'admin' &&
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 186 | $validated['role'] !== 'admin' &&
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 187 | User::where('role', 'admin')->count() <= 1
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 231 | $pengguna->role === 'admin' &&
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenggunaController.php | Baris 232 | User::where('role', 'admin')->count() <= 1
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenghuniController.php | Baris 51 | ->where('u.role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenghuniController.php | Baris 113 | 'penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenghuniController.php | Baris 194 | 'role' => 'penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenghuniController.php | Baris 228 | ->where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenghuniController.php | Baris 355 | ->where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\PenghuniController.php | Baris 471 | ->where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\TagihanController.php | Baris 208 | ->where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\TagihanController.php | Baris 243 | compact('tagihans', 'ringkasan', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\TagihanController.php | Baris 254 | $booking = Booking::with('user', 'kamar')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Admin\TagihanController.php | Baris 259 | $booking->user?->role !== 'penghuni'
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\DashboardController.php | Baris 64 | 'user' => $user,
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\KamarController.php | Baris 161 | 'user' => $user,
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Penghuni\RiwayatPembayaranController.php | Baris 51 | 'nama' => $user->name ?? 'Penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Petugas\PembayaranController.php | Baris 115 | 'name' => $pembayaran->user?->name ?? 'Penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Petugas\PembayaranController.php | Baris 200 | . ($pembayaran->user?->name ?? 'Penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Petugas\PembayaranController.php | Baris 237 | . ($pembayaran->user?->name ?? 'Penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\Petugas\TagihanController.php | Baris 152 | 'name' => $tagihan->booking?->user?->name ?? 'Penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\AuthController.php | Baris 184 | 'role' => 'user',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\AuthController.php | Baris 215 | 'owner' => 'admin.dashboard',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\AuthController.php | Baris 217 | 'user' => 'penghuni.dashboard',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\ProfileController.php | Baris 32 | 'user' => $user,
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\ProfileController.php | Baris 50 | 'user' => $user,
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Controllers\ProfileController.php | Baris 84 | 'user' => $user,
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Middleware\RoleMiddleware.php | Baris 25 | 'owner' => 'admin.dashboard',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Http\Middleware\RoleMiddleware.php | Baris 27 | 'user' => 'penghuni.dashboard',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Models\User.php | Baris 55 | return $this->hasRole('owner');
+C:\laragon\www\Sistem-Menejemen-Kos\app\Models\User.php | Baris 71 | return $this->hasRole('user');
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\BookingDpService.php | Baris 81 | ->where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\BookingDpService.php | Baris 86 | $slug = Str::slug($namaLengkap, '.') ?: 'penghuni';
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\BookingDpService.php | Baris 101 | 'role' => 'penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\KosBusinessService.php | Baris 56 | $booking = Booking::with(['kamar', 'user'])->lockForUpdate()->findOrFail($booking->id);
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\KuitansiService.php | Baris 16 | $pembayaran->loadMissing(['user', 'verifikator', 'tagihan.booking.kamar', 'tagihan.booking.user', 'booking.kamar']);
+C:\laragon\www\Sistem-Menejemen-Kos\app\Services\PembayaranService.php | Baris 246 | ? 'admin'
+C:\laragon\www\Sistem-Menejemen-Kos\routes\web.php | Baris 110 | Route::middleware(['auth', 'role:admin'])
+C:\laragon\www\Sistem-Menejemen-Kos\routes\web.php | Baris 111 | ->prefix('admin')
+C:\laragon\www\Sistem-Menejemen-Kos\routes\web.php | Baris 343 | Route::middleware(['auth', 'role:penghuni'])
+C:\laragon\www\Sistem-Menejemen-Kos\routes\web.php | Baris 344 | ->prefix('penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\0001_01_01_000001_create_cache_table.php | Baris 22 | $table->string('owner');
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_24_150631_add_role_to_users_table.php | Baris 13 | $table->enum('role', ['admin', 'petugas', 'penghuni'])
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_24_150631_add_role_to_users_table.php | Baris 14 | ->default('penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_24_152414_add_role_to_users_table.php | Baris 15 | ->default('penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 19 | 'admin',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 20 | 'owner',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 22 | 'penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 23 | 'user'
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 24 | ) NOT NULL DEFAULT 'penghuni'
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 29 | ->where('role', 'admin')
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 30 | ->update(['role' => 'owner']);
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 33 | ->where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 34 | ->update(['role' => 'user']);
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 40 | 'owner',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 42 | 'user'
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 43 | ) NOT NULL DEFAULT 'user'
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 55 | 'owner',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 56 | 'admin',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 58 | 'user',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 59 | 'penghuni'
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 60 | ) NOT NULL DEFAULT 'user'
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 64 | ->where('role', 'owner')
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 65 | ->update(['role' => 'admin']);
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 68 | ->where('role', 'user')
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 69 | ->update(['role' => 'penghuni']);
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 74 | 'admin',
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 76 | 'penghuni'
+C:\laragon\www\Sistem-Menejemen-Kos\database\migrations\2026_11_30_160059_update_users_role_enum_for_owner_and_user.php | Baris 77 | ) NOT NULL DEFAULT 'penghuni'
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\AdminPetugasSeeder.php | Baris 19 | 'role' => 'admin',
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\BookingSeeder.php | Baris 46 | $users = User::where('role', 'penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\BookingSeeder.php | Baris 60 | $email = 'penghuni' .
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\BookingSeeder.php | Baris 67 | if ($existingUser->role !== 'penghuni') {
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\BookingSeeder.php | Baris 81 | 'role' => 'penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\DatabaseSeeder.php | Baris 26 | 'role' => 'penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\MasterKonsepSeeder.php | Baris 26 | 'role' => 'admin',
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\MasterKonsepSeeder.php | Baris 46 | 'role' => 'penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\PembayaranSeeder.php | Baris 27 | $verifikator = User::whereIn('role', ['admin', 'petugas'])
+C:\laragon\www\Sistem-Menejemen-Kos\database\seeders\PembayaranSeeder.php | Baris 28 | ->orderByRaw("CASE WHEN role = 'admin' THEN 0 ELSE 1 END")
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\booking\index.blade.php | Baris 1246 | onclick="openRejectModal({{ $booking->id }}, @js($booking->user?->name ?? 'Penghuni'))">
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\booking\index.blade.php | Baris 2056 | const tenantName = String(item.nama_penghuni || 'Penghuni');
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\booking\index.blade.php | Baris 2094 | 'Masukkan alasan penolakan untuk booking atas nama ' + String(name || 'Penghuni') + '.';
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1242 | 'admin' => 'Admin',
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1244 | 'penghuni' => 'Penghuni',
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1427 | <div class="stat-number">{{ number_format($ringkasan['admin']) }}</div>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1449 | <div class="stat-number">{{ number_format($ringkasan['penghuni']) }}</div>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1486 | <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1488 | <option value="penghuni" {{ request('role') === 'penghuni' ? 'selected' : '' }}>Penghuni</option>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1690 | <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\pengguna\index.blade.php | Baris 1692 | <option value="penghuni" {{ old('role') === 'penghuni' ? 'selected' : '' }}>Penghuni</option>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\admin\tagihan\index.blade.php | Baris 1303 | <strong>{{ auth()->user()->name ?? 'Admin' }}</strong>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\layouts\penghuni.blade.php | Baris 4 | @section('role-label', 'Penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\dashboard.blade.php | Baris 1209 | $namaPenghuni = $user->name ?? 'Penghuni';
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\fasilitas.blade.php | Baris 14 | $namaPenghuni = $penghuni->name ?? 'Penghuni';
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\kamar.blade.php | Baris 4 | $namaPenghuni = $user?->name ?? 'Penghuni';
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\profil.blade.php | Baris 1663 | const words = String(name || 'Penghuni')
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\riwayat.blade.php | Baris 1390 | <strong>{{ $akunInfo['nama'] ?? auth()->user()?->name ?? 'Penghuni' }}</strong>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\riwayat.blade.php | Baris 1605 | <strong>{{ $akunInfo['nama'] ?? auth()->user()?->name ?? 'Penghuni' }}</strong>
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\riwayat.blade.php | Baris 1826 | const akunInfo = @json($akunInfo ?? ['nama' => auth()->user()?->name ?? 'Penghuni', 'nomor_kamar' => 'Belum ada kamar', 'biaya_sewa' => 0]);
+C:\laragon\www\Sistem-Menejemen-Kos\resources\views\penghuni\riwayat.blade.php | Baris 2082 | <strong>${escapeHTML(akunInfo.nama || 'Penghuni')}</strong>
+
+========== STATUS MIGRASI ==========
+
+
+
+
+  Migration name .............................. Batch / Status  
+  0001_01_01_000000_create_users_table ............... [1] Ran  
+  0001_01_01_000001_create_cache_table ............... [1] Ran  
+  0001_01_01_000002_create_jobs_table ................ [1] Ran  
+  2026_11_24_132724_create_kamars_table .............. [2] Ran  
+  2026_11_24_150631_add_role_to_users_table .......... [3] Ran  
+  2026_11_24_152414_add_role_to_users_table .......... [4] Ran  
+  2026_11_24_153827_add_phone_to_users_table ......... [5] Ran  
+  2026_11_24_161107_create_bookings_table ............ [6] Ran  
+  2026_11_24_161335_create_tagihans_table ............ [7] Ran  
+  2026_11_24_161617_create_pembayarans_table ......... [8] Ran  
+  2026_11_26_092314_migration add_kos_management_tables  [9] Ran  
+  2026_11_26_110001_add_lantai_to_kamars_table ....... [9] Ran  
+  2026_11_27_180000_add_kuitansi_to_pembayarans_table  [9] Ran  
+  2026_11_27_190000_add_alasan_keluar_to_bookings_table  [9] Ran  
+  2026_11_27_220000_create_notifications_table ...... [10] Ran  
+  2026_11_29_000000_add_booked_dp_status_to_kamars_table  [12] Ran  
+  2026_11_29_100000_add_qris_to_pembayarans_metode_pembayaran  [12] Ran  
+  2026_11_29_140000_ensure_pgsql_enum_constraints_updated  [12] Ran  
+  2026_11_29_150000_add_bukti_storage_columns_to_pembayarans_table  [12] Ran  
+  2026_11_29_151452_add_cancellation_fields_to_bookings_table  [11] Ran  
+  2026_11_30_100724_create_petugas_activities_table . [12] Ran  
+  2026_11_30_160059_update_users_role_enum_for_owner_and_user  Pending  
+

@@ -9,7 +9,10 @@ use App\Models\InvoiceItem;
 use App\Models\Tagihan;
 use App\Models\User;
 use App\Services\KosBusinessService;
+<<<<<<< HEAD
 use App\Services\TagihanBulananService;
+=======
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +31,7 @@ class TagihanController extends Controller
     /**
      * Menampilkan daftar tagihan beserta ringkasan status.
      */
+<<<<<<< HEAD
     public function index(Request $request): View
     {
         // Terbitkan tagihan otomatis (bulanan & 6 bulan) dan hitung denda keterlambatan.
@@ -41,12 +45,41 @@ class TagihanController extends Controller
             'pembayarans.user',
             'pembayarans.verifikator',
         ])
+=======
+    public function index(
+        Request $request,
+        KosBusinessService $kosBusinessService
+    ): View {
+        $semuaTagihan = Tagihan::query()
+            ->with([
+                'booking' => function ($query): void {
+                    $query->select(['id', 'user_id', 'kamar_id']);
+                },
+                'booking.user' => function ($query): void {
+                    $query->select(['id', 'name', 'email']);
+                },
+                'booking.kamar' => function ($query): void {
+                    $query->select(['id', 'nomor_kamar']);
+                },
+                'pembayarans' => function ($query): void {
+                    $query->select([
+                        'id',
+                        'tagihan_id',
+                        'jumlah_bayar',
+                        'metode_pembayaran',
+                        'tanggal_pembayaran',
+                        'status',
+                    ]);
+                },
+            ])
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             ->orderByDesc('periode')
             ->orderByDesc('id')
             ->get();
 
         $hariIni = today();
 
+<<<<<<< HEAD
         // Hitung status setiap tagihan menggunakan aturan yang sama.
         $semuaTagihan->each(function (Tagihan $tagihan) use ($hariIni): void {
             $adaMenungguVerifikasi = $tagihan->pembayarans
@@ -58,6 +91,21 @@ class TagihanController extends Controller
                 $terbaru = $this->kosService->hitungDendaKeterlambatan($tagihan);
                 $tagihan->denda = $terbaru->denda;
                 $tagihan->status = $terbaru->status;
+=======
+        // Sinkronkan perhitungan denda dan status dengan service utama.
+        $semuaTagihan->each(function (Tagihan $tagihan) use (
+            $kosBusinessService,
+            $hariIni
+        ): void {
+            if (
+                !in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
+                && $tagihan->tanggal_jatuh_tempo !== null
+            ) {
+                $kosBusinessService->hitungDendaKeterlambatan($tagihan);
+
+                // Ambil kembali data terbaru setelah perhitungan service.
+                $tagihan->refresh();
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             }
 
             $totalTerbayar = (int) $tagihan->pembayarans
@@ -73,38 +121,39 @@ class TagihanController extends Controller
                 ->sortByDesc('id')
                 ->first();
 
-            $tagihan->setAttribute('pembayaran_terakhir', $pembayaranTerakhir);
+            $tagihan->setAttribute(
+                'pembayaran_terakhir',
+                $pembayaranTerakhir
+            );
+
             $tagihan->setAttribute('total_terbayar', $totalTerbayar);
             $tagihan->setAttribute('sisa_tagihan', $sisaTagihan);
 
-            $jatuhTempo = $tagihan->tanggal_jatuh_tempo
-                ? Carbon::parse($tagihan->tanggal_jatuh_tempo)->startOfDay()
-                : null;
-
             /*
              * Urutan status:
-             * 1. Lunas: seluruh kewajiban sudah dibayar.
-             * 2. Menunggu verifikasi: ada pembayaran yang belum diverifikasi.
-             * 3. Terlambat: jatuh tempo lewat dan masih ada sisa kewajiban.
-             * 4. Dibayar sebagian: sudah ada pembayaran tetapi belum lunas.
-             * 5. Belum dibayar: belum ada pembayaran dan belum terlambat.
+             * 1. Lunas.
+             * 2. Menunggu verifikasi.
+             * 3. Terlambat.
+             * 4. Dibayar sebagian.
+             * 5. Belum dibayar.
              */
 
             if (
-                $totalKewajiban > 0 &&
-                $totalTerbayar >= $totalKewajiban
+                $totalKewajiban > 0
+                && $totalTerbayar >= $totalKewajiban
             ) {
                 $status = 'lunas';
             } elseif ($adaMenungguVerifikasi) {
                 $status = 'menunggu_verifikasi';
             } elseif (
-                $sisaTagihan > 0 &&
-                $jatuhTempo !== null &&
-                $jatuhTempo->lt($hariIni)
+                $tagihan->status === 'terlambat'
+                && $sisaTagihan > 0
             ) {
                 $status = 'terlambat';
             } elseif ($totalTerbayar > 0) {
                 $status = 'dibayar_sebagian';
+            } elseif ($tagihan->status === 'terlambat') {
+                $status = 'terlambat';
             } else {
                 $status = 'belum_dibayar';
             }
@@ -137,13 +186,15 @@ class TagihanController extends Controller
                 ->count(),
 
             'total_nominal' => $semuaTagihan->sum(
-                fn ($tagihan) => (int) $tagihan->jumlah + (int) $tagihan->denda
+                fn ($tagihan) => (int) $tagihan->jumlah
+                    + (int) $tagihan->denda
             ),
 
             'nominal_lunas' => $semuaTagihan
                 ->where('status_tampilan', 'lunas')
                 ->sum(
-                    fn ($tagihan) => (int) $tagihan->jumlah + (int) $tagihan->denda
+                    fn ($tagihan) => (int) $tagihan->jumlah
+                        + (int) $tagihan->denda
                 ),
         ];
 
@@ -206,14 +257,32 @@ class TagihanController extends Controller
 
         // Data user/penghuni untuk form tambah tagihan.
         $penghuni = User::query()
+<<<<<<< HEAD
             ->whereIn('role', ['user', 'penghuni'])
+=======
+            ->select(['id', 'name', 'role'])
+            ->where('role', 'user')
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             ->whereHas('bookings', function ($query): void {
                 $query->where('status', 'disetujui');
             })
             ->with([
                 'bookings' => function ($query): void {
-                    $query->where('status', 'disetujui')
-                        ->with('kamar')
+                    $query->select([
+                        'id',
+                        'user_id',
+                        'kamar_id',
+                        'status',
+                    ])
+                        ->where('status', 'disetujui')
+                        ->with([
+                            'kamar' => function ($kamarQuery): void {
+                                $kamarQuery->select([
+                                    'id',
+                                    'nomor_kamar',
+                                ]);
+                            },
+                        ])
                         ->orderByDesc('id');
                 },
             ])
@@ -243,8 +312,13 @@ class TagihanController extends Controller
             ->findOrFail($data['booking_id']);
 
         if (
+<<<<<<< HEAD
             $booking->status !== 'disetujui' ||
             ! $booking->user?->isUser()
+=======
+            $booking->status !== 'disetujui'
+            || $booking->user?->role !== 'user'
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         ) {
             throw ValidationException::withMessages([
                 'booking_id' => 'Tagihan hanya dapat dibuat untuk penghuni dengan booking yang sudah disetujui.',
@@ -380,8 +454,8 @@ class TagihanController extends Controller
         );
 
         if (
-            $tagihan->pembayarans()->exists() &&
-            (int) $data['jumlah'] !== (int) $tagihan->jumlah
+            $tagihan->pembayarans()->exists()
+            && (int) $data['jumlah'] !== (int) $tagihan->jumlah
         ) {
             throw ValidationException::withMessages([
                 'jumlah' => 'Nominal tidak dapat diubah karena tagihan sudah memiliki riwayat pembayaran.',
@@ -520,8 +594,8 @@ class TagihanController extends Controller
         )->startOfDay();
 
         if (
-            $terbit->lt($awalPeriode) ||
-            $terbit->gt($akhirPeriode)
+            $terbit->lt($awalPeriode)
+            || $terbit->gt($akhirPeriode)
         ) {
             throw ValidationException::withMessages([
                 'tanggal_terbit' => 'Tanggal terbit harus berada dalam bulan periode tagihan.',
@@ -529,8 +603,8 @@ class TagihanController extends Controller
         }
 
         if (
-            $jatuhTempo->lt($awalPeriode) ||
-            $jatuhTempo->gt($akhirPeriode)
+            $jatuhTempo->lt($awalPeriode)
+            || $jatuhTempo->gt($akhirPeriode)
         ) {
             throw ValidationException::withMessages([
                 'tanggal_jatuh_tempo' => 'Tanggal jatuh tempo harus berada dalam bulan periode tagihan.',

@@ -25,6 +25,7 @@ class PembayaranSeeder extends Seeder
                 );
             }
 
+<<<<<<< HEAD
             $verifikator = User::whereIn('role', ['owner', 'admin', 'petugas'])
                 ->orderByRaw("CASE WHEN role IN ('owner', 'admin') THEN 0 ELSE 1 END")
                 ->first();
@@ -46,6 +47,15 @@ class PembayaranSeeder extends Seeder
                         'role' => 'owner',
                         'phone' => '081200000001',
                     ]
+=======
+            $verifikator = User::whereIn('role', ['owner', 'petugas'])
+                ->orderByRaw("CASE WHEN role = 'owner' THEN 0 ELSE 1 END")
+                ->first();
+
+            if (!$verifikator) {
+                throw new RuntimeException(
+                    'Akun Owner atau Petugas belum tersedia untuk verifikasi pembayaran.'
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                 );
             }
 

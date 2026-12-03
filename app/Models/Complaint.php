@@ -17,7 +17,15 @@ class Complaint extends Model
         'foto',
         'catatan_petugas',
         'status',
+        'tanggal_laporan',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_laporan' => 'date',
+        ];
+    }
 
     public function user(): BelongsTo
     {
@@ -33,9 +41,13 @@ class Complaint extends Model
     {
         return $this->belongsTo(User::class, 'ditangani_oleh');
     }
+<<<<<<< HEAD
 
     public function getFotoUrlAttribute(): ?string
     {
         return $this->foto ? route('keluhan.foto', $this) : null;
     }
 }
+=======
+}
+>>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e

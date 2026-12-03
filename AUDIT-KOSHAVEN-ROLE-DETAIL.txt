@@ -1,0 +1,3071 @@
+﻿==================================================
+FILE: .\routes\web.php
+==================================================
+
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schedule;
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PembayaranBuktiController;
+use App\Http\Controllers\PaymentQrisController;
+use App\Http\Controllers\KuitansiController;
+use App\Http\Controllers\ProfileController;
+
+// ==========================================
+// CONTROLLER ADMIN
+// ==========================================
+
+use App\Http\Controllers\Admin\PenggunaController;
+use App\Http\Controllers\Admin\PenghuniController;
+use App\Http\Controllers\Admin\KamarController;
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\PembayaranController;
+use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Admin\TagihanController as AdminTagihanController;
+use App\Http\Controllers\Admin\PetugasController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\FacilityController;
+use App\Http\Controllers\Admin\AnnouncementController;
+
+// ==========================================
+// CONTROLLER PETUGAS / PENGHUNI
+// ==========================================
+
+use App\Http\Controllers\Penghuni\DashboardController;
+use App\Http\Controllers\Penghuni\NotificationController;
+use App\Http\Controllers\Penghuni\KamarController as PenghuniKamarController;
+use App\Http\Controllers\Penghuni\RiwayatPembayaranController;
+use App\Http\Controllers\Penghuni\TagihanController as PenghuniTagihanController;
+use App\Http\Controllers\Petugas\PembayaranController as PetugasPembayaranController;
+use App\Http\Controllers\Petugas\TagihanController as PetugasTagihanController;
+
+
+// ==========================================
+// HALAMAN UTAMA
+// ==========================================
+
+Route::get('/', [HomeController::class, 'index'])
+    ->name('home');
+
+
+// ==========================================
+// DETAIL KAMAR
+// ==========================================
+
+Route::get('/kamar/{id}', function ($id) {
+    return view('detail-kamar', compact('id'));
+})->name('kamar.detail');
+
+
+// ==========================================
+// AUTENTIKASI KOSHAVEN
+// ==========================================
+
+Route::get('/login', [AuthController::class, 'showLogin'])
+    ->name('login');
+
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('login.authenticate');
+
+Route::get('/register', [AuthController::class, 'showRegister'])
+    ->name('register');
+
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:3,1')
+    ->name('register.store');
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+
+// ==========================================
+// BUKTI PEMBAYARAN DAN KUITANSI
+// ==========================================
+
+Route::get('/pembayaran/{pembayaran}/bukti', [
+    PembayaranBuktiController::class,
+    'show',
+])
+    ->middleware('auth')
+    ->name('pembayaran.bukti');
+
+Route::get('/kuitansi/{pembayaran}', [
+    KuitansiController::class,
+    'show',
+])
+    ->middleware('auth')
+    ->name('kuitansi.show');
+
+Route::get('/api/payment/qris', PaymentQrisController::class)
+    ->middleware('auth')
+    ->name('api.payment.qris');
+
+
+// ==========================================
+// ROUTE ADMIN KOSHAVEN
+// ==========================================
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('dashboard');
+
+        // DATA KAMAR ADMIN
+
+        Route::get('/kamar', [KamarController::class, 'index'])
+            ->name('kamar.index');
+
+        Route::get('/kamar/data', [KamarController::class, 'data'])
+            ->name('kamar.data');
+
+        Route::post('/kamar', [KamarController::class, 'store'])
+            ->name('kamar.store');
+
+        Route::put('/kamar/{kamar}', [KamarController::class, 'update'])
+            ->name('kamar.update');
+
+        Route::delete('/kamar/{kamar}', [KamarController::class, 'destroy'])
+            ->name('kamar.destroy');
+
+
+        // BOOKING DP DAN PELUNASAN CHECK-IN ADMIN
+
+        Route::post('/kamar/{kamar}/booking-dp', [
+            KamarController::class,
+            'bookingDp',
+        ])->name('kamar.booking-dp');
+
+        Route::post('/kamar/{kamar}/pelunasan-checkin', [
+            KamarController::class,
+            'pelunasanCheckIn',
+        ])->name('kamar.pelunasan-checkin');
+
+        Route::patch('/kamar/{kamar}/batal-booking', [
+            KamarController::class,
+            'batalBookingDp',
+        ])->name('kamar.batal-booking');
+
+
+        // MASTER FASILITAS & PENGUMUMAN ADMIN
+
+        Route::resource('fasilitas', FacilityController::class)
+            ->parameters(['fasilitas' => 'facility'])
+            ->except(['create', 'edit', 'show']);
+
+        Route::resource('pengumuman', AnnouncementController::class)
+            ->parameters(['pengumuman' => 'announcement'])
+            ->except(['create', 'edit', 'show']);
+
+
+        // BOOKING KOS & CHECK-OUT ADMIN
+
+        Route::get('/booking', [BookingController::class, 'index'])
+            ->name('booking.index');
+
+        Route::post('/booking', [BookingController::class, 'store'])
+            ->name('booking.store');
+
+        Route::get('/booking/{booking}', [BookingController::class, 'show'])
+            ->name('booking.show');
+
+        Route::patch('/booking/{booking}/setujui', [BookingController::class, 'approve'])
+            ->name('booking.approve');
+
+        Route::patch('/booking/{booking}/tolak', [BookingController::class, 'reject'])
+            ->name('booking.reject');
+
+        Route::patch('/booking/{booking}/checkout', [BookingController::class, 'checkout'])
+            ->name('booking.checkout');
+
+        Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])
+            ->name('booking.destroy');
+
+
+        // DATA PENGHUNI ADMIN
+
+        Route::get('/penghuni', [PenghuniController::class, 'index'])
+            ->name('penghuni.index');
+
+        Route::post('/penghuni', [PenghuniController::class, 'store'])
+            ->name('penghuni.store');
+
+        Route::put('/penghuni/{id}', [PenghuniController::class, 'update'])
+            ->name('penghuni.update');
+
+        Route::patch('/penghuni/{id}/checkout', [PenghuniController::class, 'checkout'])
+            ->name('penghuni.checkout');
+
+        Route::delete('/penghuni/{id}', [PenghuniController::class, 'destroy'])
+            ->name('penghuni.destroy');
+
+
+        // DATA PETUGAS ADMIN
+
+        Route::get('/petugas', [PetugasController::class, 'index'])
+            ->name('petugas.index');
+
+        Route::post('/petugas', [PetugasController::class, 'store'])
+            ->name('petugas.store');
+
+        Route::put('/petugas/{petugas}', [PetugasController::class, 'update'])
+            ->name('petugas.update');
+
+        Route::delete('/petugas/{petugas}', [PetugasController::class, 'destroy'])
+            ->name('petugas.destroy');
+
+
+        // MANAJEMEN PENGGUNA ADMIN
+
+        Route::get('/pengguna', [PenggunaController::class, 'index'])
+            ->name('pengguna.index');
+
+        Route::post('/pengguna', [PenggunaController::class, 'store'])
+            ->name('pengguna.store');
+
+        Route::put('/pengguna/{pengguna}', [PenggunaController::class, 'update'])
+            ->name('pengguna.update');
+
+        Route::delete('/pengguna/{pengguna}', [PenggunaController::class, 'destroy'])
+            ->name('pengguna.destroy');
+
+
+        // DATA TAGIHAN ADMIN
+
+        Route::get('/tagihan', [AdminTagihanController::class, 'index'])
+            ->name('tagihan.index');
+
+        Route::post('/tagihan', [AdminTagihanController::class, 'store'])
+            ->name('tagihan.store');
+
+        Route::put('/tagihan/{tagihan}', [AdminTagihanController::class, 'update'])
+            ->name('tagihan.update');
+
+        Route::delete('/tagihan/{tagihan}', [AdminTagihanController::class, 'destroy'])
+            ->name('tagihan.destroy');
+
+
+        // DATA PEMBAYARAN ADMIN
+
+        Route::get('/pembayaran', [PembayaranController::class, 'index'])
+            ->name('pembayaran.index');
+
+        Route::patch('/pembayaran/{pembayaran}/verifikasi', [
+            PembayaranController::class,
+            'verifikasi',
+        ])->name('pembayaran.verifikasi');
+
+        Route::patch('/pembayaran/{pembayaran}/tolak', [
+            PembayaranController::class,
+            'tolak',
+        ])->name('pembayaran.tolak');
+
+
+        // LAPORAN ADMIN
+
+        Route::get('/laporan', [LaporanController::class, 'index'])
+            ->name('laporan.index');
+
+
+        // PROFIL ADMIN
+
+        Route::get('/profil', [ProfileController::class, 'showAdmin'])
+            ->name('profil.index');
+
+        Route::put('/profil', [ProfileController::class, 'update'])
+            ->name('profil.update');
+
+        Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
+            ->name('profil.password');
+    });
+
+
+// ==========================================
+// ROUTE PETUGAS KOSHAVEN
+// ==========================================
+
+Route::middleware(['auth', 'role:petugas'])
+    ->prefix('petugas')
+    ->name('petugas.')
+    ->group(function () {
+
+        Route::get('/dashboard', function () {
+            return view('petugas.dashboard');
+        })->name('dashboard');
+
+        Route::get('/kamar', function () {
+            return view('petugas.kamar');
+        })->name('kamar.index');
+
+        Route::get('/penghuni', function () {
+            return view('petugas.penghuni');
+        })->name('penghuni.index');
+
+        Route::get('/tagihan', [PetugasTagihanController::class, 'index'])
+            ->name('tagihan.index');
+
+        Route::get('/pembayaran', [PetugasPembayaranController::class, 'index'])
+            ->name('pembayaran.index');
+
+        Route::patch('/pembayaran/{pembayaran}/verifikasi', [
+            PetugasPembayaranController::class,
+            'verifikasi',
+        ])->name('pembayaran.verifikasi');
+
+        Route::patch('/pembayaran/{pembayaran}/tolak', [
+            PetugasPembayaranController::class,
+            'tolak',
+        ])->name('pembayaran.tolak');
+
+        Route::get('/aktivitas', function () {
+            return view('petugas.aktivitas');
+        })->name('aktivitas.index');
+
+        Route::get('/profil', [ProfileController::class, 'showPetugas'])
+            ->name('profil.index');
+
+        Route::put('/profil', [ProfileController::class, 'update'])
+            ->name('profil.update');
+
+        Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
+            ->name('profil.password');
+    });
+
+
+// ==========================================
+// ROUTE PENGHUNI KOSHAVEN
+// ==========================================
+
+Route::middleware(['auth', 'role:penghuni'])
+    ->prefix('penghuni')
+    ->name('penghuni.')
+    ->group(function () {
+
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
+
+        Route::get('/notifications', [NotificationController::class, 'index'])
+            ->name('notifications.index');
+
+        Route::patch('/notifications/{id}/read', [NotificationController::class, 'read'])
+            ->name('notifications.read');
+
+        Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])
+            ->name('notifications.read-all');
+
+        Route::get('/kamar', [PenghuniKamarController::class, 'index'])
+            ->name('kamar.index');
+
+        Route::post('/kamar/booking', [PenghuniKamarController::class, 'store'])
+            ->middleware('throttle:5,1')
+            ->name('kamar.booking.store');
+
+
+        // BATALKAN BOOKING PENGHUNI
+
+        Route::post('/kamar/booking/{booking}/batalkan', [
+            PenghuniKamarController::class,
+            'batalkan',
+        ])
+            ->middleware('throttle:5,1')
+            ->name('kamar.booking.batalkan');
+
+
+        // PEMBAYARAN DP BOOKING PENGHUNI
+
+        Route::post('/kamar/booking/{booking}/bayar-dp', [
+            PenghuniKamarController::class,
+            'bayarDp',
+        ])
+            ->middleware('throttle:5,1')
+            ->name('kamar.booking.bayar-dp');
+
+
+        // TAGIHAN PENGHUNI
+
+        Route::get('/tagihan', [PenghuniTagihanController::class, 'index'])
+            ->name('tagihan.index');
+
+        Route::post('/tagihan/{tagihan}/bayar', [PenghuniTagihanController::class, 'bayar'])
+            ->middleware('throttle:10,1')
+            ->name('tagihan.bayar');
+
+
+        // RIWAYAT PEMBAYARAN PENGHUNI
+
+        Route::get('/riwayat-pembayaran', [RiwayatPembayaranController::class, 'index'])
+            ->name('riwayat.index');
+
+
+        // FASILITAS PENGHUNI
+
+        Route::get('/fasilitas', function () {
+            return view('penghuni.fasilitas');
+        })->name('fasilitas.index');
+
+
+        // PROFIL PENGHUNI
+
+        Route::get('/profil', [ProfileController::class, 'showPenghuni'])
+            ->name('profil.index');
+
+        Route::put('/profil', [ProfileController::class, 'update'])
+            ->name('profil.update');
+
+        Route::put('/profil/password', [ProfileController::class, 'updatePassword'])
+            ->name('profil.password');
+    });
+
+
+// ==========================================
+// JADWAL PENERBITAN TAGIHAN
+// ==========================================
+
+Schedule::command('tagihan:terbitkan')
+    ->dailyAt('01:00')
+    ->withoutOverlapping();
+
+
+==================================================
+FILE: .\app\Http\Controllers\Admin\PenggunaController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+
+class PenggunaController extends Controller
+{
+    /**
+     * Menampilkan seluruh akun pengguna.
+     */
+    public function index(Request $request)
+    {
+        $query = User::query();
+
+        // Pencarian nama, email, dan nomor HP.
+        if ($request->filled('search')) {
+            $keyword = trim($request->search);
+
+            $query->where(function ($q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('email', 'like', "%{$keyword}%")
+                    ->orWhere('phone', 'like', "%{$keyword}%");
+            });
+        }
+
+        // Filter berdasarkan role.
+        if ($request->filled('role')) {
+            $query->where('role', $request->role);
+        }
+
+        $pengguna = $query
+            ->withCount([
+                'bookings',
+                'pembayarans',
+                'pembayaranDiverifikasi',
+            ])
+            ->orderBy('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        $ringkasan = [
+            'total' => User::count(),
+            'admin' => User::where('role', 'admin')->count(),
+            'petugas' => User::where('role', 'petugas')->count(),
+            'penghuni' => User::where('role', 'penghuni')->count(),
+        ];
+
+        return view('admin.pengguna.index', compact(
+            'pengguna',
+            'ringkasan'
+        ));
+    }
+
+    /**
+     * Menambahkan akun pengguna.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'min:3',
+                'max:100',
+            ],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                'unique:users,email',
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/^[0-9+().\-\s]+$/',
+            ],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'max:72',
+            ],
+            'role' => [
+                'required',
+                Rule::in(['admin', 'petugas', 'penghuni']),
+            ],
+        ], [
+            'name.required' => 'Nama pengguna wajib diisi.',
+            'name.min' => 'Nama minimal 3 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan akun lain.',
+            'phone.regex' => 'Format nomor HP tidak valid.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'role.required' => 'Role pengguna wajib dipilih.',
+            'role.in' => 'Role pengguna tidak valid.',
+        ]);
+
+        $validated['name'] = trim($validated['name']);
+        $validated['email'] = strtolower(trim($validated['email']));
+        $validated['phone'] = isset($validated['phone'])
+            ? trim($validated['phone'])
+            : null;
+
+        // Password otomatis di-hash melalui cast model User.
+        User::create($validated);
+
+        return redirect()
+            ->route('admin.pengguna.index')
+            ->with('success', 'Akun pengguna berhasil ditambahkan.');
+    }
+
+    /**
+     * Memperbarui akun pengguna.
+     */
+    public function update(Request $request, User $pengguna)
+    {
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'min:3',
+                'max:100',
+            ],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($pengguna->id),
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/^[0-9+().\-\s]+$/',
+            ],
+            'password' => [
+                'nullable',
+                'string',
+                'min:8',
+                'max:72',
+            ],
+            'role' => [
+                'required',
+                Rule::in(['admin', 'petugas', 'penghuni']),
+            ],
+        ], [
+            'name.required' => 'Nama pengguna wajib diisi.',
+            'name.min' => 'Nama minimal 3 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan akun lain.',
+            'phone.regex' => 'Format nomor HP tidak valid.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'role.required' => 'Role pengguna wajib dipilih.',
+            'role.in' => 'Role pengguna tidak valid.',
+        ]);
+
+        $userLogin = $request->user();
+
+        // Admin tidak boleh mengubah role akunnya sendiri.
+        if (
+            $userLogin &&
+            $userLogin->id === $pengguna->id &&
+            $validated['role'] !== 'admin'
+        ) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'role' => 'Kamu tidak dapat mengubah role akun yang sedang digunakan.',
+                ]);
+        }
+
+        // Lindungi satu-satunya akun Admin.
+        if (
+            $pengguna->role === 'admin' &&
+            $validated['role'] !== 'admin' &&
+            User::where('role', 'admin')->count() <= 1
+        ) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'role' => 'Tidak dapat mengubah role karena sistem harus memiliki minimal satu Admin.',
+                ]);
+        }
+
+        $validated['name'] = trim($validated['name']);
+        $validated['email'] = strtolower(trim($validated['email']));
+        $validated['phone'] = isset($validated['phone'])
+            ? trim($validated['phone'])
+            : null;
+
+        // Password kosong berarti password lama dipertahankan.
+        if (empty($validated['password'])) {
+            unset($validated['password']);
+        }
+
+        $pengguna->update($validated);
+
+        return redirect()
+            ->route('admin.pengguna.index')
+            ->with('success', 'Data pengguna berhasil diperbarui.');
+    }
+
+    /**
+     * Menghapus akun pengguna.
+     */
+    public function destroy(Request $request, User $pengguna)
+    {
+        $userLogin = $request->user();
+
+        // Tidak boleh menghapus akun sendiri.
+        if ($userLogin && $userLogin->id === $pengguna->id) {
+            return back()->with(
+                'error',
+                'Akun yang sedang digunakan tidak dapat dihapus.'
+            );
+        }
+
+        // Lindungi Admin terakhir.
+        if (
+            $pengguna->role === 'admin' &&
+            User::where('role', 'admin')->count() <= 1
+        ) {
+            return back()->with(
+                'error',
+                'Akun Admin terakhir tidak dapat dihapus.'
+            );
+        }
+
+        // Cek seluruh relasi yang dapat membuat penghapusan berisiko.
+        $memilikiBooking = $pengguna->bookings()->exists();
+
+        $memilikiPembayaran = $pengguna->pembayarans()->exists();
+
+        $PernahMemverifikasi = $pengguna
+            ->pembayaranDiverifikasi()
+            ->exists();
+
+        if (
+            $memilikiBooking ||
+            $memilikiPembayaran ||
+            $PernahMemverifikasi
+        ) {
+            return back()->with(
+                'error',
+                'Akun tidak dapat dihapus karena masih memiliki riwayat booking atau pembayaran. Data akun tetap dipertahankan.'
+            );
+        }
+
+        DB::transaction(function () use ($pengguna) {
+            $pengguna->delete();
+        });
+
+        return redirect()
+            ->route('admin.pengguna.index')
+            ->with('success', 'Akun pengguna berhasil dihapus.');
+    }
+}
+
+
+==================================================
+FILE: .\app\Http\Controllers\Admin\PenghuniController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Contract;
+use App\Models\Kamar;
+use App\Models\TenantProfile;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class PenghuniController extends Controller
+{
+    /**
+     * Menampilkan data penghuni dan statistik.
+     *
+     * Optimasi:
+     * - Mengambil booking terbaru seluruh penghuni dalam satu query.
+     * - Menghindari N+1 query booking.
+     * - Tetap mempertahankan format data yang digunakan Blade.
+     */
+    public function index()
+    {
+        $bookingTerbaru = DB::table('bookings')
+            ->select(
+                'user_id',
+                DB::raw('MAX(id) as latest_booking_id')
+            )
+            ->groupBy('user_id');
+
+        $users = DB::table('users as u')
+            ->leftJoinSub(
+                $bookingTerbaru,
+                'latest_bookings',
+                function ($join) {
+                    $join->on('latest_bookings.user_id', '=', 'u.id');
+                }
+            )
+            ->leftJoin(
+                'bookings as b',
+                'b.id',
+                '=',
+                'latest_bookings.latest_booking_id'
+            )
+            ->leftJoin('kamars as k', 'k.id', '=', 'b.kamar_id')
+            ->where('u.role', 'penghuni')
+            ->orderBy('u.name')
+            ->select([
+                'u.id',
+                'u.name',
+                'u.email',
+                'u.phone',
+                'b.id as booking_id',
+                'b.tanggal_masuk',
+                'b.tanggal_keluar',
+                'b.alasan_keluar',
+                'b.status as booking_status',
+                'k.nomor_kamar',
+                'k.tipe as tipe_kamar',
+            ])
+            ->get();
+
+        $penghuni = $users->map(function ($user) {
+            $statusAktif = $user->booking_status === 'disetujui';
+
+            return (object) [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'nomor_kamar' => $user->nomor_kamar ?? '-',
+                'tipe_kamar' => $user->tipe_kamar ?? '-',
+                'tanggal_masuk' => $user->tanggal_masuk,
+                'tanggal_keluar' => $user->tanggal_keluar,
+                'alasan_keluar' => $user->alasan_keluar,
+                'booking_id' => $user->booking_id,
+                'booking_status' => $user->booking_status,
+                'status' => $statusAktif ? 'aktif' : 'nonaktif',
+                'status_label' => $statusAktif
+                    ? 'Aktif'
+                    : ($user->booking_status === 'selesai'
+                        ? 'Selesai / Keluar'
+                        : ($user->booking_id
+                            ? 'Nonaktif'
+                            : 'Belum memiliki booking')),
+            ];
+        });
+
+        $totalPenghuni = $penghuni->count();
+
+        $penghuniAktif = $penghuni
+            ->where('status', 'aktif')
+            ->count();
+
+        $penghuniNonaktif = $penghuni
+            ->where('status', 'nonaktif')
+            ->count();
+
+        $kamarTerisi = DB::table('kamars')
+            ->where('status', 'terisi')
+            ->count();
+
+        $kamars = DB::table('kamars')
+            ->orderBy('nomor_kamar')
+            ->get();
+
+        return view('admin.penghuni.index', compact(
+            'penghuni',
+            'totalPenghuni',
+            'penghuniAktif',
+            'penghuniNonaktif',
+            'kamarTerisi',
+            'kamars'
+        ));
+    }
+
+    /**
+     * Menambahkan akun penghuni beserta booking-nya.
+     */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'room' => ['required', 'string', 'max:20'],
+            'joinDate' => ['required', 'date'],
+            'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
+        ], [
+            'name.required' => 'Nama penghuni wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan.',
+            'room.required' => 'Kamar wajib dipilih.',
+            'joinDate.required' => 'Tanggal masuk wajib diisi.',
+            'status.required' => 'Status penghuni wajib dipilih.',
+        ]);
+
+        $nomorKamar = strtoupper(
+            str_replace(['-', ' '], '', $data['room'])
+        );
+
+        $kamar = DB::table('kamars')
+            ->where('nomor_kamar', $nomorKamar)
+            ->first();
+
+        if (!$kamar) {
+            throw ValidationException::withMessages([
+                'room' => 'Kamar yang dipilih tidak ditemukan.',
+            ]);
+        }
+
+        if ($kamar->status === 'maintenance') {
+            throw ValidationException::withMessages([
+                'room' => 'Kamar sedang dalam perbaikan dan tidak dapat dipilih.',
+            ]);
+        }
+
+        $bookingStatus = $data['status'] === 'aktif'
+            ? 'disetujui'
+            : 'selesai';
+
+        if ($bookingStatus === 'disetujui') {
+            $jumlahTerisi = DB::table('bookings')
+                ->where('kamar_id', $kamar->id)
+                ->where('status', 'disetujui')
+                ->count();
+
+            if ($jumlahTerisi >= $kamar->kapasitas) {
+                throw ValidationException::withMessages([
+                    'room' => 'Kapasitas kamar sudah penuh. Silakan pilih kamar lain.',
+                ]);
+            }
+        }
+
+        $passwordSementara = Str::random(12);
+
+        DB::transaction(function () use (
+            $data,
+            $kamar,
+            $bookingStatus,
+            $passwordSementara
+        ) {
+            $userId = DB::table('users')->insertGetId([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'password' => Hash::make($passwordSementara),
+                'role' => 'penghuni',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('bookings')->insert([
+                'user_id' => $userId,
+                'kamar_id' => $kamar->id,
+                'tanggal_booking' => now()->toDateString(),
+                'tanggal_masuk' => $data['joinDate'],
+                'tanggal_keluar' => $bookingStatus === 'selesai'
+                    ? now()->toDateString()
+                    : null,
+                'status' => $bookingStatus,
+                'catatan' => 'Data penghuni ditambahkan oleh admin.',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.penghuni.index')
+            ->with('success', 'Data penghuni berhasil ditambahkan.')
+            ->with('temporary_password', $passwordSementara)
+            ->with('temporary_email', $data['email']);
+    }
+
+    /**
+     * Memperbarui data penghuni dan booking terbarunya.
+     */
+    public function update(Request $request, $id)
+    {
+        $user = DB::table('users')
+            ->where('id', $id)
+            ->where('role', 'penghuni')
+            ->first();
+
+        if (!$user) {
+            abort(404, 'Data penghuni tidak ditemukan.');
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($id),
+            ],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'room' => ['required', 'string', 'max:20'],
+            'joinDate' => ['required', 'date'],
+            'status' => ['required', Rule::in(['aktif', 'nonaktif'])],
+        ], [
+            'name.required' => 'Nama penghuni wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan penghuni lain.',
+            'room.required' => 'Kamar wajib dipilih.',
+            'joinDate.required' => 'Tanggal masuk wajib diisi.',
+            'status.required' => 'Status penghuni wajib dipilih.',
+        ]);
+
+        $nomorKamar = strtoupper(
+            str_replace(['-', ' '], '', $data['room'])
+        );
+
+        $kamar = DB::table('kamars')
+            ->where('nomor_kamar', $nomorKamar)
+            ->first();
+
+        if (!$kamar) {
+            throw ValidationException::withMessages([
+                'room' => 'Kamar yang dipilih tidak ditemukan.',
+            ]);
+        }
+
+        if ($kamar->status === 'maintenance') {
+            throw ValidationException::withMessages([
+                'room' => 'Kamar sedang dalam perbaikan dan tidak dapat dipilih.',
+            ]);
+        }
+
+        $bookingLama = DB::table('bookings')
+            ->where('user_id', $id)
+            ->orderByDesc('id')
+            ->first();
+
+        $bookingStatus = $data['status'] === 'aktif'
+            ? 'disetujui'
+            : 'selesai';
+
+        if ($bookingStatus === 'disetujui') {
+            $jumlahTerisi = DB::table('bookings')
+                ->where('kamar_id', $kamar->id)
+                ->where('status', 'disetujui')
+                ->when(
+                    $bookingLama,
+                    fn ($query) => $query->where('id', '!=', $bookingLama->id)
+                )
+                ->count();
+
+            if ($jumlahTerisi >= $kamar->kapasitas) {
+                throw ValidationException::withMessages([
+                    'room' => 'Kapasitas kamar sudah penuh. Silakan pilih kamar lain.',
+                ]);
+            }
+        }
+
+        DB::transaction(function () use (
+            $id,
+            $data,
+            $kamar,
+            $bookingLama,
+            $bookingStatus
+        ) {
+            DB::table('users')
+                ->where('id', $id)
+                ->update([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'phone' => $data['phone'] ?? null,
+                    'updated_at' => now(),
+                ]);
+
+            $bookingData = [
+                'user_id' => $id,
+                'kamar_id' => $kamar->id,
+                'tanggal_masuk' => $data['joinDate'],
+                'tanggal_keluar' => $bookingStatus === 'selesai'
+                    ? now()->toDateString()
+                    : null,
+                'status' => $bookingStatus,
+                'updated_at' => now(),
+            ];
+
+            if ($bookingLama) {
+                DB::table('bookings')
+                    ->where('id', $bookingLama->id)
+                    ->update($bookingData);
+            } else {
+                $bookingData['tanggal_booking'] = now()->toDateString();
+                $bookingData['catatan'] = 'Data penghuni ditambahkan oleh admin.';
+                $bookingData['created_at'] = now();
+
+                DB::table('bookings')->insert($bookingData);
+            }
+        });
+
+        return redirect()
+            ->route('admin.penghuni.index')
+            ->with('success', 'Data penghuni berhasil diperbarui.');
+    }
+
+    /**
+     * Memproses keluar kos (check-out / berhenti sewa) penghuni aktif.
+     */
+    public function checkout(Request $request, $id)
+    {
+        $user = DB::table('users')
+            ->where('id', $id)
+            ->where('role', 'penghuni')
+            ->first();
+
+        if (!$user) {
+            abort(404, 'Data penghuni tidak ditemukan.');
+        }
+
+        $validated = $request->validate([
+            'tanggal_keluar' => ['required', 'date'],
+            'alasan_keluar' => ['nullable', 'string', 'max:500'],
+        ], [
+            'tanggal_keluar.required' => 'Tanggal keluar wajib diisi.',
+            'tanggal_keluar.date' => 'Format tanggal keluar tidak valid.',
+            'alasan_keluar.max' => 'Alasan keluar maksimal 500 karakter.',
+        ]);
+
+        $hasil = DB::transaction(function () use ($id, $validated) {
+            $booking = Booking::query()
+                ->where('user_id', $id)
+                ->where('status', 'disetujui')
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$booking) {
+                return [
+                    'ok' => false,
+                    'message' => 'Penghuni ini tidak memiliki kontrak hunian aktif untuk di-check-out.',
+                ];
+            }
+
+            $adaTagihanBelumLunas = $booking->tagihans()
+                ->whereIn('status', [
+                    'belum_dibayar',
+                    'menunggu_verifikasi',
+                    'dibayar_sebagian',
+                    'terlambat',
+                ])
+                ->exists();
+
+            if ($adaTagihanBelumLunas) {
+                return [
+                    'ok' => false,
+                    'message' => 'Check-out ditolak. Penghuni masih memiliki tagihan yang belum lunas atau sedang menunggu verifikasi.',
+                ];
+            }
+
+            $alasan = isset($validated['alasan_keluar'])
+                && trim((string) $validated['alasan_keluar']) !== ''
+                    ? trim((string) $validated['alasan_keluar'])
+                    : null;
+
+            $booking->update([
+                'status' => 'selesai',
+                'tanggal_keluar' => $validated['tanggal_keluar'],
+                'alasan_keluar' => $alasan,
+            ]);
+
+            Contract::query()
+                ->where('booking_id', $booking->id)
+                ->where('status', 'aktif')
+                ->update([
+                    'status' => 'selesai',
+                    'tanggal_akhir' => $validated['tanggal_keluar'],
+                ]);
+
+            TenantProfile::query()
+                ->where('user_id', $id)
+                ->update([
+                    'status_penghuni' => 'keluar',
+                ]);
+
+            $kamar = Kamar::query()
+                ->whereKey($booking->kamar_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($kamar) {
+                $penghuniAktifDiKamar = Booking::query()
+                    ->where('kamar_id', $kamar->id)
+                    ->where('status', 'disetujui')
+                    ->count();
+
+                $kamar->update([
+                    'jumlah_penghuni' => $penghuniAktifDiKamar,
+                    'status' => $kamar->status === 'maintenance'
+                        ? 'maintenance'
+                        : (
+                            $penghuniAktifDiKamar >= $kamar->kapasitas
+                                ? 'terisi'
+                                : 'tersedia'
+                        ),
+                ]);
+            }
+
+            return [
+                'ok' => true,
+                'message' => 'Check-out berhasil diproses. Status hunian telah selesai dan kamar kembali tersedia.',
+            ];
+        }, 3);
+
+        return redirect()
+            ->route('admin.penghuni.index')
+            ->with(
+                $hasil['ok'] ? 'success' : 'error',
+                $hasil['message']
+            );
+    }
+
+    /**
+     * Menghapus akun hanya jika belum memiliki riwayat booking.
+     */
+    public function destroy($id)
+    {
+        $user = DB::table('users')
+            ->where('id', $id)
+            ->where('role', 'penghuni')
+            ->first();
+
+        if (!$user) {
+            abort(404, 'Data penghuni tidak ditemukan.');
+        }
+
+        $memilikiBooking = DB::table('bookings')
+            ->where('user_id', $id)
+            ->exists();
+
+        if ($memilikiBooking) {
+            return redirect()
+                ->route('admin.penghuni.index')
+                ->with(
+                    'error',
+                    'Akun tidak dapat dihapus karena memiliki riwayat booking. Riwayat penghuni harus tetap tersimpan.'
+                );
+        }
+
+        DB::table('users')
+            ->where('id', $id)
+            ->delete();
+
+        return redirect()
+            ->route('admin.penghuni.index')
+            ->with('success', 'Akun penghuni berhasil dihapus.');
+    }
+}
+
+
+==================================================
+FILE: .\app\Http\Controllers\Admin\PetugasController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+
+class PetugasController extends Controller
+{
+    /**
+     * Menampilkan seluruh data petugas.
+     */
+    public function index(Request $request)
+    {
+        $search = trim((string) $request->input('search', ''));
+
+        // Ambil hanya kolom yang digunakan pada tabel Data Petugas.
+        $query = User::query()
+            ->select([
+                'id',
+                'name',
+                'email',
+                'phone',
+            ])
+            ->where('role', 'petugas');
+
+        // Pencarian nama, email, atau nomor telepon.
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $petugas = $query
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
+
+        // Total seluruh petugas, tidak terpengaruh pencarian.
+        $totalPetugas = User::query()
+            ->where('role', 'petugas')
+            ->count();
+
+        return view('admin.petugas.index', compact(
+            'petugas',
+            'totalPetugas'
+        ));
+    }
+
+    /**
+     * Menambahkan akun petugas.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['required', 'string', 'max:20', 'unique:users,phone'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.required' => 'Nama petugas wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan.',
+            'phone.required' => 'Nomor telepon wajib diisi.',
+            'phone.unique' => 'Nomor telepon sudah digunakan.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+            'password' => $validated['password'],
+            'role' => 'petugas',
+        ]);
+
+        return redirect()
+            ->route('admin.petugas.index')
+            ->with('success', 'Akun petugas berhasil ditambahkan.');
+    }
+
+    /**
+     * Memperbarui data petugas.
+     */
+    public function update(Request $request, User $petugas)
+    {
+        abort_unless($petugas->role === 'petugas', 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($petugas->id),
+            ],
+            'phone' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('users', 'phone')->ignore($petugas->id),
+            ],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.required' => 'Nama petugas wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan.',
+            'phone.required' => 'Nomor telepon wajib diisi.',
+            'phone.unique' => 'Nomor telepon sudah digunakan.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+        ];
+
+        // Password hanya diperbarui jika diisi.
+        if (!empty($validated['password'])) {
+            $data['password'] = $validated['password'];
+        }
+
+        $petugas->update($data);
+
+        return redirect()
+            ->route('admin.petugas.index')
+            ->with('success', 'Data petugas berhasil diperbarui.');
+    }
+
+    /**
+     * Menghapus akun petugas.
+     */
+    public function destroy(User $petugas)
+    {
+        abort_unless($petugas->role === 'petugas', 404);
+
+        // Melindungi riwayat verifikasi pembayaran.
+        if ($petugas->pembayaranDiverifikasi()->exists()) {
+            return redirect()
+                ->route('admin.petugas.index')
+                ->with('error', 'Akun tidak dapat dihapus karena masih tercatat sebagai petugas yang memverifikasi pembayaran.');
+        }
+
+        DB::transaction(function () use ($petugas) {
+            $petugas->delete();
+        });
+
+        return redirect()
+            ->route('admin.petugas.index')
+            ->with('success', 'Akun petugas berhasil dihapus.');
+    }
+}
+
+
+==================================================
+FILE: .\app\Http\Controllers\Petugas\PembayaranController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Petugas;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Pembayaran\TolakPembayaranRequest;
+use App\Models\Pembayaran;
+use App\Models\PetugasActivity;
+use App\Services\PembayaranService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
+use Throwable;
+
+class PembayaranController extends Controller
+{
+    public function __construct(
+        protected PembayaranService $pembayaranService
+    ) {}
+
+    /**
+     * Menampilkan daftar pembayaran untuk diverifikasi petugas.
+     */
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+
+        $inisial = collect(
+            preg_split('/\s+/', trim($user->name ?: 'PT'))
+        )
+            ->filter()
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('') ?: 'PT';
+
+        $petugasInfo = [
+            'nama' => $user->name ?? 'Petugas Kos',
+            'inisial' => $inisial,
+        ];
+
+        $statusMap = [
+            'menunggu_verifikasi' => 'Menunggu',
+            'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+        ];
+
+        $methodMap = [
+            'transfer' => 'Transfer Bank',
+            'qris' => 'QRIS KosHaven',
+            'tunai' => 'Tunai',
+        ];
+
+        $payments = Pembayaran::query()
+            ->select([
+                'id',
+                'tagihan_id',
+                'booking_id',
+                'user_id',
+                'metode_pembayaran',
+                'jumlah_bayar',
+                'tanggal_pembayaran',
+                'bukti_pembayaran',
+                'referensi_gateway',
+                'nomor_kuitansi',
+                'tanggal_kuitansi',
+                'status',
+                'diverifikasi_oleh',
+                'tanggal_verifikasi',
+                'catatan',
+            ])
+            ->with([
+                'user:id,name',
+                'booking:id,kamar_id',
+                'booking.kamar:id,nomor_kamar',
+                'tagihan:id,booking_id,nomor_invoice,periode',
+                'tagihan.booking:id,kamar_id',
+                'tagihan.booking.kamar:id,nomor_kamar',
+                'verifikator:id,name',
+            ])
+            ->latest('tanggal_pembayaran')
+            ->latest('id')
+            ->get()
+            ->map(function (Pembayaran $pembayaran) use (
+                $statusMap,
+                $methodMap
+            ): array {
+                $monthKey = $pembayaran->tagihan?->periode
+                    ?: ($pembayaran->tanggal_pembayaran?->format('Y-m') ?? '');
+
+                $periodLabel = '-';
+
+                if ($monthKey && preg_match('/^\d{4}-\d{2}$/', $monthKey)) {
+                    $periodLabel = Carbon::createFromFormat('Y-m', $monthKey)
+                        ->locale('id')
+                        ->translatedFormat('F Y');
+                } elseif ($pembayaran->tanggal_pembayaran) {
+                    $periodLabel = $pembayaran->tanggal_pembayaran
+                        ->locale('id')
+                        ->translatedFormat('F Y');
+                }
+
+                $room = $pembayaran->tagihan?->booking?->kamar?->nomor_kamar
+                    ?? $pembayaran->booking?->kamar?->nomor_kamar
+                    ?? '-';
+
+                $rawMethod = strtolower(
+                    (string) $pembayaran->metode_pembayaran
+                );
+
+                return [
+                    'id' => $pembayaran->id,
+
+                    'name' => $pembayaran->user?->name ?? 'Penghuni',
+
+                    'room' => $room,
+
+                    'period' => $periodLabel,
+
+                    'amount' => (int) $pembayaran->jumlah_bayar,
+
+                    'date' => $pembayaran->tanggal_pembayaran
+                        ?->toDateString() ?? '',
+
+                    'method' => $methodMap[$rawMethod]
+                        ?? ucfirst((string) $pembayaran->metode_pembayaran),
+
+                    'reference' => $pembayaran->referensi_gateway
+                        ?: ($pembayaran->tagihan?->nomor_invoice
+                            ?: 'PAY-' . str_pad(
+                                (string) $pembayaran->id,
+                                4,
+                                '0',
+                                STR_PAD_LEFT
+                            )),
+
+                    'status' => $statusMap[$pembayaran->status]
+                        ?? 'Menunggu',
+
+                    'reason' => $pembayaran->status === 'ditolak'
+                        ? ($pembayaran->catatan ?? '')
+                        : '',
+
+                    'note' => $pembayaran->catatan ?? '',
+
+                    // Hanya membaca nomor kuitansi yang sudah tersedia.
+                    // Tidak menerbitkan kuitansi saat halaman daftar dibuka.
+                    'receiptNumber' => $pembayaran->status === 'disetujui'
+                        ? ($pembayaran->nomor_kuitansi ?? '')
+                        : '',
+
+                    'receiptUrl' => $pembayaran->status === 'disetujui'
+                        ? route('kuitansi.show', $pembayaran)
+                        : '',
+
+                    'proofName' => $pembayaran->bukti_pembayaran
+                        ? basename($pembayaran->bukti_pembayaran)
+                        : '',
+
+                    'proofUrl' => $pembayaran->bukti_pembayaran
+                        ? route('pembayaran.bukti', $pembayaran)
+                        : '',
+
+                    'verifikator' => $pembayaran->verifikator?->name ?? '',
+                ];
+            })
+            ->values();
+
+        return view('petugas.pembayaran', [
+            'petugasInfo' => $petugasInfo,
+            'payments' => $payments,
+        ]);
+    }
+
+    /**
+     * Menyetujui pembayaran.
+     */
+    public function verifikasi(
+        Request $request,
+        Pembayaran $pembayaran
+    ): JsonResponse {
+        $hasil = $this->pembayaranService->verifikasiPembayaran(
+            $pembayaran,
+            $request->user()
+        );
+
+        if (! $hasil['ok']) {
+            return response()->json([
+                'message' => $hasil['message'],
+            ], 422);
+        }
+
+        // Catat aktivitas hanya setelah pembayaran berhasil disetujui.
+        $this->catatAktivitas(
+            $request,
+            $pembayaran,
+            'Pembayaran berhasil disetujui',
+            'Pembayaran milik '
+                . ($pembayaran->user?->name ?? 'Penghuni')
+                . ' sebesar Rp '
+                . number_format((int) $pembayaran->jumlah_bayar, 0, ',', '.')
+                . ' telah berhasil diverifikasi dan disetujui.'
+        );
+
+        return response()->json([
+            'message' => $hasil['message'],
+            'status' => 'Disetujui',
+        ]);
+    }
+
+    /**
+     * Menolak pembayaran.
+     */
+    public function tolak(
+        TolakPembayaranRequest $request,
+        Pembayaran $pembayaran
+    ): JsonResponse {
+        $hasil = $this->pembayaranService->tolakPembayaran(
+            $pembayaran,
+            $request->user(),
+            $request->validated('catatan')
+        );
+
+        if (! $hasil['ok']) {
+            return response()->json([
+                'message' => $hasil['message'],
+            ], 422);
+        }
+
+        // Catat aktivitas hanya setelah pembayaran berhasil ditolak.
+        $this->catatAktivitas(
+            $request,
+            $pembayaran,
+            'Pembayaran ditolak',
+            'Pembayaran milik '
+                . ($pembayaran->user?->name ?? 'Penghuni')
+                . ' sebesar Rp '
+                . number_format((int) $pembayaran->jumlah_bayar, 0, ',', '.')
+                . ' ditolak. Alasan: '
+                . ($hasil['reason'] ?? '-')
+        );
+
+        return response()->json([
+            'message' => $hasil['message'],
+            'status' => 'Ditolak',
+            'reason' => $hasil['reason'],
+        ]);
+    }
+
+    /**
+     * Menyimpan riwayat aktivitas petugas ke database.
+     */
+    private function catatAktivitas(
+        Request $request,
+        Pembayaran $pembayaran,
+        string $title,
+        string $description
+    ): void {
+        try {
+            $petugas = $request->user();
+
+            if (! $petugas) {
+                return;
+            }
+
+            PetugasActivity::create([
+                'user_id' => $petugas->id,
+                'title' => $title,
+                'description' => $description,
+                'category' => 'Pembayaran',
+                'actor' => $petugas->name ?? 'Petugas Kos',
+            ]);
+        } catch (Throwable $e) {
+            // Kegagalan pencatatan aktivitas tidak membatalkan
+            // pembayaran yang sudah berhasil diproses.
+            Log::error('Gagal mencatat aktivitas petugas.', [
+                'pembayaran_id' => $pembayaran->id,
+                'user_id' => $request->user()?->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+}
+
+
+==================================================
+FILE: .\app\Http\Controllers\Petugas\TagihanController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Petugas;
+
+use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use App\Models\Tagihan;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class TagihanController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+
+        $inisial = collect(preg_split('/\s+/', trim($user->name ?: 'PT')))
+            ->filter()
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('') ?: 'PT';
+
+        $petugasInfo = [
+            'nama' => $user->name ?? 'Petugas Kos',
+            'inisial' => $inisial,
+        ];
+
+        // Ambil pengaturan denda sekaligus.
+        $pengaturanDenda = Setting::query()
+            ->whereIn('key', ['masa_tenggang_hari', 'denda_harian'])
+            ->pluck('value', 'key');
+
+        $masaTenggang = (int) ($pengaturanDenda['masa_tenggang_hari'] ?? 3);
+        $dendaHarian = (int) ($pengaturanDenda['denda_harian'] ?? 25000);
+        $hariIni = today();
+
+        // Ambil hanya kolom yang diperlukan oleh halaman petugas.
+        $bills = Tagihan::query()
+            ->select([
+                'id',
+                'booking_id',
+                'nomor_invoice',
+                'periode',
+                'jumlah',
+                'denda',
+                'tanggal_terbit',
+                'tanggal_jatuh_tempo',
+                'status',
+            ])
+            ->with([
+                'booking' => function ($query): void {
+                    $query->select(['id', 'user_id', 'kamar_id']);
+                },
+                'booking.user' => function ($query): void {
+                    $query->select(['id', 'name']);
+                },
+                'booking.kamar' => function ($query): void {
+                    $query->select(['id', 'nomor_kamar']);
+                },
+                'pembayarans' => function ($query): void {
+                    $query->select([
+                        'id',
+                        'tagihan_id',
+                        'jumlah_bayar',
+                        'status',
+                    ]);
+                },
+            ])
+            ->orderByDesc('tanggal_terbit')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (Tagihan $tagihan) use (
+                $masaTenggang,
+                $dendaHarian,
+                $hariIni
+            ): array {
+                $totalTerbayar = (int) $tagihan->pembayarans
+                    ->where('status', 'disetujui')
+                    ->sum('jumlah_bayar');
+
+                $adaMenunggu = $tagihan->pembayarans->contains(
+                    'status',
+                    'menunggu_verifikasi'
+                );
+
+                // Hitung denda tanpa query pengaturan berulang.
+                if (
+                    ! in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
+                    && ! $adaMenunggu
+                    && $tagihan->tanggal_jatuh_tempo
+                ) {
+                    $batasDenda = $tagihan->tanggal_jatuh_tempo
+                        ->copy()
+                        ->addDays($masaTenggang);
+
+                    if ($hariIni->gt($batasDenda)) {
+                        $hariTerlambat = (int) $batasDenda->diffInDays($hariIni);
+                        $totalDenda = $hariTerlambat * $dendaHarian;
+
+                        $statusBaru = $totalTerbayar > 0
+                            ? 'dibayar_sebagian'
+                            : 'terlambat';
+
+                        if (
+                            (int) $tagihan->denda !== $totalDenda
+                            || $tagihan->status !== $statusBaru
+                        ) {
+                            $tagihan->update([
+                                'denda' => $totalDenda,
+                                'status' => $statusBaru,
+                            ]);
+                        }
+
+                        $tagihan->denda = $totalDenda;
+                        $tagihan->status = $statusBaru;
+                    }
+                }
+
+                $monthKey = preg_match('/^\d{4}-\d{2}$/', (string) $tagihan->periode)
+                    ? $tagihan->periode
+                    : ($tagihan->tanggal_terbit?->format('Y-m') ?? $hariIni->format('Y-m'));
+
+                $periodLabel = Carbon::createFromFormat('Y-m', $monthKey)
+                    ->locale('id')
+                    ->translatedFormat('F Y');
+
+                $totalTagihan = (int) $tagihan->jumlah + (int) $tagihan->denda;
+
+                if (
+                    $tagihan->status === 'lunas'
+                    || ($totalTerbayar >= $totalTagihan && $totalTagihan > 0)
+                ) {
+                    $statusLabel = 'Lunas';
+                } elseif ($adaMenunggu) {
+                    $statusLabel = 'Menunggu Verifikasi';
+                } elseif ($totalTerbayar > 0) {
+                    $statusLabel = 'Dicicil';
+                } elseif (
+                    $tagihan->tanggal_jatuh_tempo
+                    && $tagihan->tanggal_jatuh_tempo->lt($hariIni)
+                ) {
+                    $statusLabel = 'Terlambat';
+                } else {
+                    $statusLabel = 'Belum Dibayar';
+                }
+
+                return [
+                    'id' => $tagihan->id,
+                    'kode' => $tagihan->nomor_invoice
+                        ?: ('TG-' . str_pad((string) $tagihan->id, 3, '0', STR_PAD_LEFT)),
+                    'name' => $tagihan->booking?->user?->name ?? 'Penghuni',
+                    'room' => $tagihan->booking?->kamar?->nomor_kamar ?? '-',
+                    'period' => $periodLabel,
+                    'month' => $monthKey,
+                    'amount' => $totalTagihan,
+                    'denda' => (int) $tagihan->denda,
+                    'terbayar' => $totalTerbayar,
+                    'sisa' => max(0, $totalTagihan - $totalTerbayar),
+                    'dueDate' => $tagihan->tanggal_jatuh_tempo?->toDateString() ?? '',
+                    'status' => $statusLabel,
+                ];
+            })
+            ->values();
+
+        return view('petugas.tagihan', [
+            'petugasInfo' => $petugasInfo,
+            'bills' => $bills,
+        ]);
+    }
+}
+
+
+==================================================
+FILE: .\app\Http\Controllers\Penghuni\KamarController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Penghuni;
+
+use App\Http\Controllers\Controller;
+use App\Models\BankAccount;
+use App\Models\Booking;
+use App\Models\Kamar;
+use App\Models\Pembayaran;
+use App\Models\Tagihan;
+use App\Models\TenantProfile;
+use App\Services\BookingDpService;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Throwable;
+
+class KamarController extends Controller
+{
+    /**
+     * Menampilkan halaman kamar penghuni.
+     */
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+
+        /*
+         * Booking aktif.
+         *
+         * Jangan menggunakan whereHas('kamar') di sini.
+         * Booking tetap perlu ditampilkan meskipun relasi kamar
+         * bermasalah agar penghuni mengetahui kondisi booking-nya.
+         */
+        $bookingAktif = Booking::query()
+            ->select([
+                'id',
+                'user_id',
+                'kamar_id',
+                'tanggal_masuk',
+                'tanggal_keluar',
+                'status',
+            ])
+            ->where('user_id', $user->id)
+            ->where('status', 'disetujui')
+            ->where(function ($query) {
+                $query->whereNull('tanggal_keluar')
+                    ->orWhereDate('tanggal_keluar', '>=', today());
+            })
+            ->with([
+                'kamar' => function ($query): void {
+                    $query->select([
+                        'id',
+                        'nomor_kamar',
+                        'lantai',
+                        'tipe',
+                        'harga',
+                        'kapasitas',
+                        'jumlah_penghuni',
+                        'jenis_kamar_mandi',
+                        'foto',
+                        'deskripsi',
+                        'fasilitas',
+                    ]);
+                },
+            ])
+            ->latest('tanggal_masuk')
+            ->first();
+
+        /*
+         * Booking menunggu.
+         *
+         * Relasi kamar diambil secara eager loading agar Blade
+         * tidak perlu menjalankan query berulang kali.
+         */
+        $bookingMenunggu = Booking::query()
+            ->select([
+                'id',
+                'user_id',
+                'kamar_id',
+                'tanggal_booking',
+                'tanggal_masuk',
+                'tanggal_keluar',
+                'status',
+            ])
+            ->where('user_id', $user->id)
+            ->where('status', 'menunggu')
+            ->with([
+                'kamar' => function ($query): void {
+                    $query->select([
+                        'id',
+                        'nomor_kamar',
+                        'lantai',
+                        'tipe',
+                        'harga',
+                        'kapasitas',
+                        'jumlah_penghuni',
+                        'jenis_kamar_mandi',
+                        'foto',
+                        'deskripsi',
+                        'fasilitas',
+                    ]);
+                },
+            ])
+            ->latest('created_at')
+            ->first();
+
+        /*
+         * Data kamar aktif.
+         */
+        $kamar = $bookingAktif?->kamar;
+
+        $fasilitasKamar = $kamar?->fasilitas ?? [];
+
+        if (!is_array($fasilitasKamar)) {
+            $fasilitasKamar = [];
+        }
+
+        /*
+         * Mengambil kamar yang masih tersedia.
+         */
+        $kamarsTersedia = Kamar::query()
+            ->select([
+                'id',
+                'nomor_kamar',
+                'lantai',
+                'tipe',
+                'harga',
+                'kapasitas',
+                'jumlah_penghuni',
+                'jenis_kamar_mandi',
+                'foto',
+                'deskripsi',
+                'fasilitas',
+                'status',
+            ])
+            ->where('status', 'tersedia')
+            ->whereColumn('jumlah_penghuni', '<', 'kapasitas')
+            ->orderBy('tipe')
+            ->orderBy('nomor_kamar')
+            ->get();
+
+        /*
+         * Mengambil rekening bank yang aktif.
+         */
+        $bankAccounts = BankAccount::query()
+            ->select([
+                'id',
+                'nama_bank',
+                'nomor_rekening',
+                'atas_nama',
+            ])
+            ->where('is_aktif', true)
+            ->orderBy('nama_bank')
+            ->get();
+
+        return view('penghuni.kamar', [
+            'user' => $user,
+            'bookingAktif' => $bookingAktif,
+            'bookingMenunggu' => $bookingMenunggu,
+            'kamar' => $kamar,
+            'fasilitasKamar' => $fasilitasKamar,
+            'kamarsTersedia' => $kamarsTersedia,
+            'bankAccounts' => $bankAccounts,
+        ]);
+    }
+
+    /**
+     * Mengajukan booking kamar dengan DP.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'kamar_id' => [
+                'required',
+                'integer',
+                'exists:kamars,id',
+            ],
+            'nama_lengkap' => [
+                'required',
+                'string',
+                'min:3',
+                'max:120',
+            ],
+            'no_whatsapp' => [
+                'required',
+                'string',
+                'min:8',
+                'max:20',
+                'regex:/^\+?[0-9\s\-]{8,20}$/',
+            ],
+            'tanggal_masuk' => [
+                'required',
+                'date',
+                'after_or_equal:today',
+            ],
+            'metode_pembayaran' => [
+                'required',
+                'in:transfer,tunai,qris',
+            ],
+            'nominal_dp' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+            'tanggal_bayar_dp' => [
+                'required',
+                'date',
+                'before_or_equal:today',
+            ],
+            'bukti_pembayaran' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,webp,pdf',
+                'max:2048',
+            ],
+            'catatan' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
+        ], [
+            'kamar_id.required' => 'Silakan pilih kamar terlebih dahulu.',
+            'kamar_id.exists' => 'Kamar yang dipilih tidak ditemukan.',
+            'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
+            'nama_lengkap.min' => 'Nama lengkap minimal 3 karakter.',
+            'no_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
+            'no_whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
+            'tanggal_masuk.required' => 'Rencana tanggal check-in wajib diisi.',
+            'tanggal_masuk.date' => 'Format tanggal check-in tidak valid.',
+            'tanggal_masuk.after_or_equal' => 'Rencana tanggal check-in tidak boleh tanggal yang sudah lewat.',
+            'metode_pembayaran.required' => 'Metode pembayaran DP wajib dipilih.',
+            'metode_pembayaran.in' => 'Metode pembayaran harus Transfer Bank, QRIS, atau Tunai.',
+            'nominal_dp.required' => 'Nominal DP wajib diisi.',
+            'nominal_dp.integer' => 'Nominal DP harus berupa angka bulat.',
+            'tanggal_bayar_dp.required' => 'Tanggal bayar DP wajib diisi.',
+            'tanggal_bayar_dp.before_or_equal' => 'Tanggal bayar DP tidak boleh melebihi hari ini.',
+            'bukti_pembayaran.mimes' => 'Format bukti pembayaran harus JPG, PNG, WEBP, atau PDF.',
+            'bukti_pembayaran.max' => 'Ukuran file bukti maksimal 2 MB.',
+            'catatan.max' => 'Catatan maksimal 500 karakter.',
+        ]);
+
+        $user = $request->user();
+
+        $buktiPath = null;
+        $buktiData = null;
+        $buktiMime = null;
+        $buktiNama = null;
+
+        /*
+         * Menyiapkan file bukti pembayaran.
+         */
+        if ($request->hasFile('bukti_pembayaran')) {
+            $buktiFile = $request->file('bukti_pembayaran');
+            $folder = 'bukti-pembayaran/' . now()->format('Y-m');
+
+            $rawBytes = $buktiFile->get();
+
+            $buktiData = $rawBytes !== false
+                ? base64_encode($rawBytes)
+                : null;
+
+            $buktiMime = $buktiFile->getMimeType()
+                ?: 'application/octet-stream';
+
+            $buktiNama = $buktiFile->getClientOriginalName()
+                ?: ('bukti-dp-' . uniqid() . '.' . $buktiFile->extension());
+
+            try {
+                $buktiPath = $buktiFile->store($folder, 'public');
+            } catch (Throwable) {
+                $buktiPath = $folder . '/' . $buktiNama;
+            }
+        }
+
+        try {
+            $result = DB::transaction(function () use (
+                $user,
+                $validated,
+                $buktiPath,
+                $buktiData,
+                $buktiMime,
+                $buktiNama
+            ) {
+                /*
+                 * Mengunci data user untuk mencegah pengajuan
+                 * booking ganda secara bersamaan.
+                 */
+                $user->newQuery()
+                    ->whereKey($user->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                /*
+                 * Memeriksa booking yang masih berjalan.
+                 */
+                $sudahMemilikiBooking = Booking::query()
+                    ->where('user_id', $user->id)
+                    ->where(function ($query) {
+                        $query->where('status', 'menunggu')
+                            ->orWhere(function ($activeQuery) {
+                                $activeQuery->where('status', 'disetujui')
+                                    ->where(function ($dateQuery) {
+                                        $dateQuery->whereNull('tanggal_keluar')
+                                            ->orWhereDate(
+                                                'tanggal_keluar',
+                                                '>=',
+                                                today()
+                                            );
+                                    });
+                            });
+                    })
+                    ->exists();
+
+                if ($sudahMemilikiBooking) {
+                    throw ValidationException::withMessages([
+                        'kamar_id' => 'Kamu masih memiliki booking yang sedang berjalan atau kamar yang sedang ditempati.',
+                    ]);
+                }
+
+                /*
+                 * Mengunci kamar yang dipilih.
+                 */
+                $kamar = Kamar::query()
+                    ->whereKey($validated['kamar_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (
+                    $kamar->status !== 'tersedia'
+                    || $kamar->jumlah_penghuni >= $kamar->kapasitas
+                ) {
+                    throw ValidationException::withMessages([
+                        'kamar_id' => 'Maaf, kamar tersebut sudah tidak tersedia. Silakan pilih kamar lain.',
+                    ]);
+                }
+
+                $hargaKamar = (int) $kamar->harga;
+
+                if ($hargaKamar <= 0) {
+                    throw ValidationException::withMessages([
+                        'kamar_id' => 'Harga kamar belum valid. Silakan hubungi admin.',
+                    ]);
+                }
+
+                /*
+                 * Memeriksa nominal DP.
+                 */
+                $minimalDp = BookingDpService::hitungMinimalDp($hargaKamar);
+                $nominalDp = (int) $validated['nominal_dp'];
+
+                if ($nominalDp < $minimalDp) {
+                    throw ValidationException::withMessages([
+                        'nominal_dp' => 'Nominal DP minimal Rp '
+                            . number_format($minimalDp, 0, ',', '.')
+                            . ' (30% dari harga kamar).',
+                    ]);
+                }
+
+                if ($nominalDp > $hargaKamar) {
+                    throw ValidationException::withMessages([
+                        'nominal_dp' => 'Nominal DP tidak boleh melebihi harga sewa kamar (Rp '
+                            . number_format($hargaKamar, 0, ',', '.')
+                            . ').',
+                    ]);
+                }
+
+                /*
+                 * Memperbarui identitas penghuni.
+                 */
+                $user->update([
+                    'name' => trim($validated['nama_lengkap']),
+                    'phone' => preg_replace(
+                        '/[^0-9+]/',
+                        '',
+                        trim($validated['no_whatsapp'])
+                    ),
+                ]);
+
+                TenantProfile::updateOrCreate(
+                    ['user_id' => $user->id],
+                    ['status_penghuni' => 'calon']
+                );
+
+                $rencanaCheckIn = Carbon::parse(
+                    $validated['tanggal_masuk']
+                );
+
+                $tanggalBayarDp = Carbon::parse(
+                    $validated['tanggal_bayar_dp']
+                );
+
+                $periode = $rencanaCheckIn->format('Y-m');
+
+                /*
+                 * Membuat booking.
+                 */
+                $booking = Booking::create([
+                    'user_id' => $user->id,
+                    'kamar_id' => $kamar->id,
+                    'tanggal_booking' => today()->toDateString(),
+                    'tanggal_masuk' => $rencanaCheckIn->toDateString(),
+                    'nominal_dp' => $nominalDp,
+                    'tenggat_dp' => null,
+                    'kebijakan_dp' => 'DP minimal 30% dari harga sewa kamar atau minimal Rp 300.000. Sisa pelunasan dibayarkan saat check-in.',
+                    'status' => 'menunggu',
+                    'catatan' => $validated['catatan'] ?? null,
+                ]);
+
+                /*
+                 * Mengubah status kamar.
+                 */
+                $kamar->update([
+                    'status' => 'booked_dp',
+                ]);
+
+                /*
+                 * Membuat tagihan pertama.
+                 */
+                $tagihan = Tagihan::create([
+                    'booking_id' => $booking->id,
+                    'periode' => $periode,
+                    'jumlah' => $hargaKamar,
+                    'denda' => 0,
+                    'tanggal_terbit' => $tanggalBayarDp->toDateString(),
+                    'tanggal_jatuh_tempo' => $rencanaCheckIn->toDateString(),
+                    'status' => 'menunggu_verifikasi',
+                    'keterangan' => 'Tagihan bulan pertama Kamar '
+                        . $kamar->nomor_kamar
+                        . ' (DP Booking)',
+                ]);
+
+                $tagihan->forceFill([
+                    'nomor_invoice' => 'INV-'
+                        . $rencanaCheckIn->format('Ym')
+                        . '-'
+                        . str_pad(
+                            (string) $tagihan->id,
+                            4,
+                            '0',
+                            STR_PAD_LEFT
+                        ),
+                ])->save();
+
+                /*
+                 * Mencatat pembayaran DP.
+                 */
+                $pembayaran = Pembayaran::create([
+                    'tagihan_id' => $tagihan->id,
+                    'booking_id' => $booking->id,
+                    'jenis_pembayaran' => 'dp_booking',
+                    'user_id' => $user->id,
+                    'metode_pembayaran' => $validated['metode_pembayaran'],
+                    'jumlah_bayar' => $nominalDp,
+                    'tanggal_pembayaran' => $tanggalBayarDp->toDateString(),
+                    'bukti_pembayaran' => $buktiPath,
+                    'bukti_data' => $buktiData,
+                    'bukti_mime' => $buktiMime,
+                    'bukti_nama' => $buktiNama,
+                    'status' => 'menunggu_verifikasi',
+                    'tanggal_verifikasi' => null,
+                    'diverifikasi_oleh' => null,
+                    'catatan' => 'Pembayaran DP Booking Kamar '
+                        . $kamar->nomor_kamar,
+                ]);
+
+                return [
+                    'booking' => $booking,
+                    'kamar' => $kamar,
+                    'sisa' => max(0, $hargaKamar - $nominalDp),
+                    'pembayaran' => $pembayaran,
+                ];
+            }, 3);
+        } catch (Throwable $e) {
+            /*
+             * Menghapus file jika transaksi gagal.
+             */
+            if ($buktiPath) {
+                Storage::disk('public')->delete($buktiPath);
+            }
+
+            throw $e;
+        }
+
+        return redirect()
+            ->route('penghuni.kamar.index')
+            ->with(
+                'success',
+                'Pengajuan booking Kamar '
+                . $result['kamar']->nomor_kamar
+                . ' dengan DP Rp '
+                . number_format(
+                    $result['booking']->nominal_dp,
+                    0,
+                    ',',
+                    '.'
+                )
+                . ' berhasil dikirim. Pembayaran sedang menunggu verifikasi petugas/admin. '
+                . 'Estimasi sisa pelunasan saat check-in: Rp '
+                . number_format($result['sisa'], 0, ',', '.')
+                . '.'
+            );
+    }
+
+    /**
+     * Membatalkan booking milik penghuni yang sedang login.
+     */
+    public function batalkan(
+        Request $request,
+        Booking $booking
+    ): RedirectResponse {
+        $userId = (int) $request->user()->id;
+
+        $hasil = DB::transaction(function () use ($booking, $userId) {
+            /*
+             * Mengunci seluruh pembayaran DP.
+             */
+            $pembayarans = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            /*
+             * Mengunci booking.
+             */
+            $dataBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $dataBooking->user_id !== $userId) {
+                return [
+                    'ok' => false,
+                    'message' => 'Kamu tidak memiliki akses untuk membatalkan booking ini.',
+                ];
+            }
+
+            if ($dataBooking->status !== 'menunggu') {
+                return [
+                    'ok' => false,
+                    'message' => 'Booking ini tidak dapat dibatalkan karena statusnya sudah berubah.',
+                ];
+            }
+
+            /*
+             * Menghitung DP yang sudah disetujui.
+             */
+            $dpHangus = (int) $pembayarans
+                ->where('status', 'disetujui')
+                ->sum('jumlah_bayar');
+
+            /*
+             * Menolak pembayaran yang belum diverifikasi.
+             */
+            foreach (
+                $pembayarans->where('status', 'menunggu_verifikasi')
+                as $pembayaran
+            ) {
+                $pembayaran->update([
+                    'status' => 'ditolak',
+                    'tanggal_verifikasi' => now(),
+                    'catatan' => 'Pembayaran otomatis ditolak karena penghuni membatalkan booking.',
+                ]);
+            }
+
+            /*
+             * Membatalkan booking.
+             */
+            $dataBooking->update([
+                'status' => 'dibatalkan',
+                'dp_hangus' => $dpHangus,
+                'dibatalkan_at' => now(),
+            ]);
+
+            /*
+             * Memperbarui status kamar jika kamar masih tersedia
+             * pada database.
+             */
+            $kamar = Kamar::query()
+                ->whereKey($dataBooking->kamar_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($kamar) {
+                $kamar->perbaruiStatusOtomatis();
+            }
+
+            return [
+                'ok' => true,
+                'dp_hangus' => $dpHangus,
+            ];
+        }, 3);
+
+        if (!$hasil['ok']) {
+            return back()->with('error', $hasil['message']);
+        }
+
+        $pesan = $hasil['dp_hangus'] > 0
+            ? 'Booking dibatalkan. DP sebesar Rp '
+                . number_format(
+                    $hasil['dp_hangus'],
+                    0,
+                    ',',
+                    '.'
+                )
+                . ' tercatat hangus sesuai kebijakan.'
+            : 'Booking berhasil dibatalkan. Tidak ada DP yang hangus.';
+
+        return redirect()
+            ->route('penghuni.kamar.index')
+            ->with('success', $pesan);
+    }
+}
+
+
+==================================================
+FILE: .\app\Http\Controllers\Penghuni\TagihanController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Penghuni;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Pembayaran\StorePembayaranRequest;
+use App\Models\BankAccount;
+use App\Models\Setting;
+use App\Models\Tagihan;
+use App\Services\KosBusinessService;
+use App\Services\PembayaranService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class TagihanController extends Controller
+{
+    public function __construct(
+        protected KosBusinessService $kosService,
+        protected PembayaranService $pembayaranService
+    ) {}
+
+    /**
+     * Menampilkan tagihan berdasarkan akun penghuni yang login.
+     */
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+
+        // Ambil pengaturan denda sekaligus.
+        $pengaturanDenda = Setting::query()
+            ->whereIn('key', ['masa_tenggang_hari', 'denda_harian'])
+            ->pluck('value', 'key');
+
+        $masaTenggang = (int) ($pengaturanDenda['masa_tenggang_hari'] ?? 3);
+        $dendaHarian = (int) ($pengaturanDenda['denda_harian'] ?? 25000);
+        $hariIni = today();
+
+        // Agregasi pembayaran disetujui untuk seluruh tagihan.
+        $totalPembayaranDisetujui = DB::table('pembayarans')
+            ->select('tagihan_id')
+            ->selectRaw('SUM(jumlah_bayar) as total_terbayar')
+            ->where('status', 'disetujui')
+            ->whereNotNull('tagihan_id')
+            ->groupBy('tagihan_id');
+
+        $tagihanModels = Tagihan::query()
+            ->select([
+                'id',
+                'booking_id',
+                'nomor_invoice',
+                'periode',
+                'jumlah',
+                'denda',
+                'tanggal_terbit',
+                'tanggal_jatuh_tempo',
+                'status',
+                'keterangan',
+            ])
+            ->with([
+                'booking' => fn ($query) => $query->select([
+                    'id',
+                    'user_id',
+                    'kamar_id',
+                ]),
+                'booking.kamar' => fn ($query) => $query->select([
+                    'id',
+                    'nomor_kamar',
+                ]),
+                'pembayarans' => fn ($query) => $query
+                    ->select([
+                        'id',
+                        'tagihan_id',
+                        'metode_pembayaran',
+                        'jumlah_bayar',
+                        'tanggal_pembayaran',
+                        'bukti_pembayaran',
+                        'status',
+                        'nomor_kuitansi',
+                        'catatan',
+                    ])
+                    ->latest('tanggal_pembayaran')
+                    ->latest('id'),
+            ])
+            ->leftJoinSub(
+                $totalPembayaranDisetujui,
+                'pembayaran_disetujui',
+                function ($join) {
+                    $join->on(
+                        'pembayaran_disetujui.tagihan_id',
+                        '=',
+                        'tagihans.id'
+                    );
+                }
+            )
+            ->addSelect(
+                DB::raw(
+                    'COALESCE(pembayaran_disetujui.total_terbayar, 0) as total_terbayar_agregat'
+                )
+            )
+            ->whereHas(
+                'booking',
+                fn ($query) => $query->where('user_id', $user->id)
+            )
+            ->orderByDesc('tanggal_terbit')
+            ->orderByDesc('tagihans.id')
+            ->get();
+
+        // Terapkan denda tanpa query berulang untuk setiap tagihan.
+        foreach ($tagihanModels as $tagihan) {
+            $adaMenunggu = $tagihan->pembayarans->contains(
+                'status',
+                'menunggu_verifikasi'
+            );
+
+            if (
+                in_array($tagihan->status, ['lunas', 'menunggu_verifikasi'], true)
+                || $adaMenunggu
+                || $tagihan->status === 'dibatalkan'
+                || ! $tagihan->tanggal_jatuh_tempo
+            ) {
+                continue;
+            }
+
+            $batasDenda = $tagihan->tanggal_jatuh_tempo
+                ->copy()
+                ->addDays($masaTenggang);
+
+            if ($hariIni->gt($batasDenda)) {
+                $hariTerlambat = (int) $batasDenda->diffInDays($hariIni);
+                $totalDenda = $hariTerlambat * $dendaHarian;
+
+                $statusBaru = (int) $tagihan->total_terbayar_agregat > 0
+                    ? 'dibayar_sebagian'
+                    : 'terlambat';
+
+                $tagihan->update([
+                    'denda' => $totalDenda,
+                    'status' => $statusBaru,
+                ]);
+
+                $tagihan->denda = $totalDenda;
+                $tagihan->status = $statusBaru;
+            }
+        }
+
+        $tagihans = $tagihanModels->map(function (Tagihan $tagihan) {
+            $adaMenunggu = $tagihan->pembayarans->contains(
+                'status',
+                'menunggu_verifikasi'
+            );
+
+            $totalTagihan = (int) $tagihan->jumlah + (int) $tagihan->denda;
+            $totalTerbayar = (int) $tagihan->total_terbayar_agregat;
+            $sisaTagihan = max(0, $totalTagihan - $totalTerbayar);
+
+            $pembayaranTerakhir = $tagihan->pembayarans->first();
+
+            if (
+                $tagihan->status === 'lunas'
+                || ($totalTerbayar >= $totalTagihan && $totalTagihan > 0)
+            ) {
+                $statusTampilan = 'lunas';
+            } elseif ($adaMenunggu) {
+                $statusTampilan = 'menunggu_verifikasi';
+            } elseif ($totalTerbayar > 0) {
+                $statusTampilan = 'dibayar_sebagian';
+            } elseif (
+                $tagihan->tanggal_jatuh_tempo
+                && $tagihan->tanggal_jatuh_tempo->lt(today())
+            ) {
+                $statusTampilan = 'terlambat';
+            } else {
+                $statusTampilan = 'belum_dibayar';
+            }
+
+            $bulan = '-';
+            $tahun = '';
+
+            if (
+                $tagihan->periode
+                && preg_match('/^\d{4}-\d{2}$/', $tagihan->periode)
+            ) {
+                $parsedPeriode = Carbon::createFromFormat(
+                    'Y-m',
+                    $tagihan->periode
+                )->locale('id');
+
+                $bulan = $parsedPeriode->translatedFormat('F');
+                $tahun = $parsedPeriode->format('Y');
+            } elseif ($tagihan->tanggal_jatuh_tempo) {
+                $bulan = $tagihan->tanggal_jatuh_tempo
+                    ->locale('id')
+                    ->translatedFormat('F');
+
+                $tahun = $tagihan->tanggal_jatuh_tempo->format('Y');
+            }
+
+            $metodeMap = [
+                'transfer' => 'Transfer Bank',
+                'qris' => 'QRIS KosHaven',
+                'tunai' => 'Tunai',
+            ];
+
+            $statusPembayaranMap = [
+                'disetujui' => 'Disetujui',
+                'menunggu_verifikasi' => 'Menunggu Verifikasi',
+                'ditolak' => 'Ditolak',
+            ];
+
+            $rawMethod = strtolower(
+                (string) ($pembayaranTerakhir?->metode_pembayaran ?? '')
+            );
+
+            $riwayatCicilan = $tagihan->pembayarans
+                ->map(function ($pembayaran) use (
+                    $metodeMap,
+                    $statusPembayaranMap
+                ) {
+                    $metodeKey = strtolower(
+                        (string) $pembayaran->metode_pembayaran
+                    );
+
+                    return [
+                        'id' => $pembayaran->id,
+                        'tanggal' => $pembayaran->tanggal_pembayaran?->toDateString(),
+                        'metode' => $metodeMap[$metodeKey]
+                            ?? (
+                                $pembayaran->metode_pembayaran
+                                    ? ucfirst($pembayaran->metode_pembayaran)
+                                    : '-'
+                            ),
+                        'jumlah' => (int) $pembayaran->jumlah_bayar,
+                        'status' => $pembayaran->status,
+                        'status_label' => $statusPembayaranMap[$pembayaran->status]
+                            ?? ucfirst((string) $pembayaran->status),
+                        'bukti_url' => $pembayaran->bukti_pembayaran
+                            ? route('pembayaran.bukti', $pembayaran)
+                            : null,
+                        'kuitansi_url' => $pembayaran->status === 'disetujui'
+                            ? route('kuitansi.show', $pembayaran)
+                            : null,
+                        'nomor_kuitansi' => $pembayaran->nomor_kuitansi,
+                        'catatan' => $pembayaran->catatan ?: '',
+                    ];
+                })
+                ->values();
+
+            return [
+                'id' => $tagihan->id,
+                'kode' => $tagihan->nomor_invoice
+                    ?: (
+                        'KH-' . str_pad(
+                            (string) $tagihan->id,
+                            4,
+                            '0',
+                            STR_PAD_LEFT
+                        )
+                    ),
+                'periode' => $tagihan->periode,
+                'bulan' => $bulan,
+                'tahun' => $tahun,
+                'nomor_kamar' => $tagihan->booking?->kamar?->nomor_kamar ?? '-',
+                'jumlah_pokok' => (int) $tagihan->jumlah,
+                'denda' => (int) $tagihan->denda,
+                'jumlah' => $totalTagihan,
+                'terbayar' => $totalTerbayar,
+                'sisa' => $sisaTagihan,
+                'jatuh_tempo' => $tagihan->tanggal_jatuh_tempo?->toDateString(),
+                'tanggal_bayar' => $pembayaranTerakhir?->tanggal_pembayaran?->toDateString(),
+                'status' => $statusTampilan,
+                'ada_menunggu' => $adaMenunggu,
+                'bisa_bayar' => $sisaTagihan > 0
+                    && ! $adaMenunggu
+                    && $statusTampilan !== 'lunas',
+                'keterangan' => $tagihan->keterangan ?: '-',
+                'metode' => $metodeMap[$rawMethod]
+                    ?? (
+                        $pembayaranTerakhir?->metode_pembayaran
+                            ? ucfirst($pembayaranTerakhir->metode_pembayaran)
+                            : '-'
+                    ),
+                'bukti_url' => $pembayaranTerakhir?->bukti_pembayaran
+                    ? route('pembayaran.bukti', $pembayaranTerakhir)
+                    : null,
+                'bukti_nama' => $pembayaranTerakhir?->bukti_pembayaran
+                    ? basename($pembayaranTerakhir->bukti_pembayaran)
+                    : null,
+                'alasan_tolak' => $pembayaranTerakhir?->status === 'ditolak'
+                    ? ($pembayaranTerakhir->catatan ?? '')
+                    : '',
+                'riwayat_cicilan' => $riwayatCicilan,
+                'bayar_url' => route('penghuni.tagihan.bayar', $tagihan),
+            ];
+        })->values();
+
+        $ringkasan = [
+            'total' => $tagihans->count(),
+            'belum_dibayar' => $tagihans
+                ->whereIn('status', ['belum_dibayar', 'dibayar_sebagian'])
+                ->count(),
+            'menunggu_verifikasi' => $tagihans
+                ->where('status', 'menunggu_verifikasi')
+                ->count(),
+            'lunas' => $tagihans->where('status', 'lunas')->count(),
+            'terlambat' => $tagihans->where('status', 'terlambat')->count(),
+            'total_nominal' => $tagihans->sum('jumlah'),
+            'total_terbayar' => $tagihans->sum('terbayar'),
+            'total_sisa' => $tagihans->sum('sisa'),
+        ];
+
+        $bankAccounts = BankAccount::query()
+            ->select([
+                'id',
+                'nama_bank',
+                'nomor_rekening',
+                'atas_nama',
+            ])
+            ->where('is_aktif', true)
+            ->orderBy('nama_bank')
+            ->get()
+            ->map(fn (BankAccount $bank) => [
+                'id' => $bank->id,
+                'nama_bank' => $bank->nama_bank,
+                'nomor_rekening' => $bank->nomor_rekening,
+                'atas_nama' => $bank->atas_nama,
+            ])
+            ->values();
+
+        // Ambil informasi kos dalam satu query.
+        $settingKos = Setting::query()
+            ->whereIn('key', [
+                'nama_kos',
+                'slogan_kos',
+                'whatsapp_pengelola',
+            ])
+            ->pluck('value', 'key');
+
+        $kosInfo = [
+            'nama_kos' => $settingKos['nama_kos']
+                ?? 'KosHaven - Hunian Nyaman',
+            'slogan_kos' => $settingKos['slogan_kos']
+                ?? 'Hunian Nyaman, Hidup Lebih Tenang.',
+            'whatsapp' => $settingKos['whatsapp_pengelola']
+                ?? '628815693992',
+        ];
+
+        return view('penghuni.tagihan', [
+            'tagihans' => $tagihans,
+            'ringkasan' => $ringkasan,
+            'bankAccounts' => $bankAccounts,
+            'kosInfo' => $kosInfo,
+        ]);
+    }
+
+    /**
+     * Memproses pengajuan pembayaran tagihan oleh penghuni.
+     */
+    public function bayar(
+        StorePembayaranRequest $request,
+        Tagihan $tagihan
+    ): JsonResponse|RedirectResponse {
+        $hasil = $this->pembayaranService->ajukanPembayaranTagihan(
+            $request->user(),
+            $tagihan,
+            $request->validated(),
+            $request->file('bukti_pembayaran')
+        );
+
+        if ($request->expectsJson()) {
+            $payload = [
+                'message' => $hasil['message'],
+                'pembayaran_id' => $hasil['pembayaran']?->id ?? null,
+                'status_tagihan' => $hasil['tagihan']?->status ?? null,
+            ];
+
+            if (! $hasil['ok'] && ! empty($hasil['field'])) {
+                $payload['errors'] = [
+                    $hasil['field'] => [$hasil['message']],
+                ];
+            }
+
+            return response()->json($payload, $hasil['status']);
+        }
+
+        if (! $hasil['ok']) {
+            return back()->with('error', $hasil['message']);
+        }
+
+        return back()->with('success', $hasil['message']);
+    }
+}
+
+
+==================================================
+FILE: .\app\Http\Controllers\ProfileController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\TenantProfile;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class ProfileController extends Controller
+{
+    private function buildInitials(string $name, string $fallback = 'KH'): string
+    {
+        $initials = collect(preg_split('/\s+/', trim($name)))
+            ->filter()
+            ->take(2)
+            ->map(fn (string $word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode('');
+
+        return $initials !== '' ? $initials : $fallback;
+    }
+
+    public function showAdmin(Request $request): View
+    {
+        $user = $request->user();
+
+        return view('admin.profil.index', [
+            'user' => $user,
+            'profileData' => [
+                'id' => $user->id,
+                'fullName' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone ?? '',
+                'role' => 'Admin KosHaven',
+                'initials' => $this->buildInitials($user->name, 'AD'),
+                'joinedAt' => $user->created_at?->locale('id')->translatedFormat('F Y') ?? '-',
+            ],
+        ]);
+    }
+
+    public function showPetugas(Request $request): View
+    {
+        $user = $request->user();
+
+        return view('petugas.profil', [
+            'user' => $user,
+            'profileData' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone ?? '',
+                'address' => '',
+                'role' => 'Petugas KosHaven',
+                'initials' => $this->buildInitials($user->name, 'PT'),
+                'joinedAt' => $user->created_at?->locale('id')->translatedFormat('F Y') ?? '-',
+            ],
+        ]);
+    }
+
+    public function showPenghuni(Request $request): View
+    {
+        $user = $request->user()->loadMissing('tenantProfile');
+
+        $bookingAktif = Booking::query()
+            ->with('kamar')
+            ->where('user_id', $user->id)
+            ->where('status', 'disetujui')
+            ->where(function ($query) {
+                $query->whereNull('tanggal_keluar')
+                    ->orWhereDate('tanggal_keluar', '>=', today());
+            })
+            ->latest('tanggal_masuk')
+            ->first();
+
+        $joinDate = $bookingAktif?->tanggal_masuk
+            ? $bookingAktif->tanggal_masuk->locale('id')->translatedFormat('d F Y')
+            : ($user->created_at?->locale('id')->translatedFormat('F Y') ?? '-');
+
+        return view('penghuni.profil', [
+            'user' => $user,
+            'profileData' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone ?? '',
+                'address' => $user->tenantProfile?->alamat_asal ?? '',
+                'pekerjaan' => $user->tenantProfile?->pekerjaan ?? '',
+                'room' => $bookingAktif?->kamar?->nomor_kamar ?? 'Belum ada kamar',
+                'joinDate' => $joinDate,
+                'initials' => $this->buildInitials($user->name, 'PG'),
+                'statusPenghuni' => $user->tenantProfile?->status_penghuni ?? 'aktif',
+            ],
+        ]);
+    }
+
+    public function update(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:100'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:150',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^(\+?[0-9\s\-]{8,20})?$/'],
+            'address' => ['nullable', 'string', 'max:255'],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'name.min' => 'Nama lengkap minimal 3 karakter.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
+            'email.unique' => 'Alamat email sudah digunakan oleh akun lain.',
+            'phone.regex' => 'Format nomor telepon tidak valid.',
+        ]);
+
+        $user->update([
+            'name' => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => isset($validated['phone']) && trim((string) $validated['phone']) !== ''
+                ? trim((string) $validated['phone'])
+                : null,
+        ]);
+
+        if ($user->isPenghuni() && array_key_exists('address', $validated)) {
+            TenantProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                ['alamat_asal' => trim((string) ($validated['address'] ?? ''))]
+            );
+        }
+
+        $freshUser = $user->fresh('tenantProfile');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Profil berhasil diperbarui.',
+                'profile' => [
+                    'id' => $freshUser->id,
+                    'name' => $freshUser->name,
+                    'fullName' => $freshUser->name,
+                    'email' => $freshUser->email,
+                    'phone' => $freshUser->phone ?? '',
+                    'address' => $freshUser->tenantProfile?->alamat_asal ?? '',
+                    'initials' => $this->buildInitials($freshUser->name),
+                ],
+            ]);
+        }
+
+        return back()->with('success', 'Profil berhasil diperbarui.');
+    }
+
+    public function updatePassword(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'current_password.required' => 'Password lama wajib diisi.',
+            'password.required' => 'Password baru wajib diisi.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Password lama tidak sesuai.',
+                    'errors' => [
+                        'current_password' => ['Password lama tidak sesuai.'],
+                    ],
+                ], 422);
+            }
+
+            return back()->withErrors([
+                'current_password' => 'Password lama tidak sesuai.',
+            ]);
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Password berhasil diperbarui.',
+            ]);
+        }
+
+        return back()->with('success', 'Password berhasil diperbarui.');
+    }
+}
