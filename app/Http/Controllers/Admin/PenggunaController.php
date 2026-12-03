@@ -17,11 +17,20 @@ class PenggunaController extends Controller
     {
         return $user !== null
             && $user->role === 'owner'
-            && $user->is_master === true;
+            && (bool) $user->is_master;
     }
 
     /**
      * Menampilkan seluruh akun pengguna.
+     *
+     * Urutan akun dibuat tetap:
+     * 1. Owner Master
+     * 2. Owner tambahan
+     * 3. Petugas Master
+     * 4. Petugas tambahan
+     * 5. User / Penghuni
+     *
+     * Urutan ini tetap berlaku ketika pencarian dan filter role digunakan.
      */
     public function index(Request $request)
     {
@@ -55,7 +64,24 @@ class PenggunaController extends Controller
                 'pembayarans',
                 'pembayaranDiverifikasi',
             ])
-            ->orderBy('id')
+
+            // Pengurutan berdasarkan tingkatan role dan status Master.
+            ->orderByRaw("
+                CASE
+                    WHEN role = 'owner' AND is_master = 1 THEN 1
+                    WHEN role = 'owner' THEN 2
+                    WHEN role = 'petugas' AND is_master = 1 THEN 3
+                    WHEN role = 'petugas' THEN 4
+                    WHEN role = 'user' THEN 5
+                    ELSE 6
+                END ASC
+            ")
+
+            // Dalam kelompok yang sama, akun yang lebih dahulu dibuat
+            // ditampilkan lebih dahulu.
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
+
             ->paginate(10)
             ->withQueryString();
 
@@ -143,8 +169,8 @@ class PenggunaController extends Controller
             ? trim($validated['phone'])
             : null;
 
-        // Akun baru selalu bukan akun Master.
-        // is_master tidak berasal dari input pengguna.
+        // Akun baru selalu menjadi akun biasa.
+        // Status Master tidak boleh ditentukan melalui form.
         $validated['is_master'] = false;
 
         User::create($validated);
@@ -163,8 +189,7 @@ class PenggunaController extends Controller
 
         $isMaster = $this->isOwnerMaster($userLogin);
 
-        // Akun Master hanya boleh dikelola oleh dirinya sendiri
-        // atau tidak boleh diubah oleh Owner tambahan.
+        // Akun Master dilindungi dari pengelolaan Owner tambahan.
         if ($pengguna->is_master && !$isMaster) {
             return back()
                 ->withInput()
@@ -239,11 +264,11 @@ class PenggunaController extends Controller
                 ]);
         }
 
-        // Status Master tidak boleh diubah menjadi role selain role asalnya.
+        // Role akun Master tidak boleh diubah.
         if (
             $pengguna->is_master
             && (
-                ($pengguna->id === $userLogin->id)
+                $pengguna->id === $userLogin->id
                 || $pengguna->role !== $validated['role']
             )
         ) {
