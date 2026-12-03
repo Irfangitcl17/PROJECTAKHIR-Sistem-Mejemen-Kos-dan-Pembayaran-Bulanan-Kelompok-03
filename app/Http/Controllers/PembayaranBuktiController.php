@@ -53,29 +53,53 @@ class PembayaranBuktiController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 1. Periksa bukti Base64
+        | 1. Ambil bukti dari database (Base64)
         |--------------------------------------------------------------------------
         */
 
         $buktiData = $pembayaran->bukti_data;
 
-        if (is_string($buktiData) && $buktiData !== '') {
-            if (preg_match(
-                '/^data:(image\/(?:jpeg|png|webp|gif)|application\/pdf);base64,(.+)$/s',
-                $buktiData,
-                $matches
-            )) {
-                $decoded = base64_decode($matches[2], true);
+        if (is_string($buktiData) && trim($buktiData) !== '') {
+            $mimeType = $pembayaran->bukti_mime;
 
-                abort_unless($decoded !== false, 404);
+            // Batasi MIME ke format yang diperbolehkan.
+            $mimeDiizinkan = [
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+                'image/gif',
+                'application/pdf',
+            ];
 
-                return response($decoded, 200, [
-                    'Content-Type' => $matches[1],
-                    'Content-Disposition' => 'inline',
-                    'X-Content-Type-Options' => 'nosniff',
-                    'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
-                    'Pragma' => 'no-cache',
-                ]);
+            if (str_starts_with($buktiData, 'data:')) {
+                // Mendukung format Data URI lama.
+                if (preg_match(
+                    '/^data:(image\/(?:jpeg|png|webp|gif)|application\/pdf);base64,(.+)$/s',
+                    $buktiData,
+                    $matches
+                )) {
+                    $mimeType = $matches[1];
+                    $buktiData = $matches[2];
+                } else {
+                    $buktiData = null;
+                }
+            }
+
+            if (
+                is_string($buktiData)
+                && in_array($mimeType, $mimeDiizinkan, true)
+            ) {
+                $decoded = base64_decode($buktiData, true);
+
+                if ($decoded !== false) {
+                    return response($decoded, 200, [
+                        'Content-Type' => $mimeType,
+                        'Content-Disposition' => 'inline',
+                        'X-Content-Type-Options' => 'nosniff',
+                        'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+                        'Pragma' => 'no-cache',
+                    ]);
+                }
             }
         }
 
@@ -123,7 +147,7 @@ class PembayaranBuktiController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 3. Ambil file dari penyimpanan privat saja
+        | 3. Ambil file dari penyimpanan privat
         |--------------------------------------------------------------------------
         */
 
