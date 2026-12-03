@@ -553,23 +553,49 @@ class KamarController extends Controller
                 ->get();
 
             /*
-             * Menghitung DP yang sudah disetujui.
+             * Menentukan perlakuan DP berdasarkan status verifikasi Owner.
+             *
+             * DP yang sudah disetujui menjadi DP hangus 100%.
+             * Jika belum disetujui, DP harus dicatat sebagai refund 100%.
              */
             $dpHangus = (int) $pembayarans
                 ->where('status', 'disetujui')
                 ->sum('jumlah_bayar');
 
+            $pembayaranMenunggu = $pembayarans
+                ->where('status', 'menunggu_verifikasi');
+
+            $dpRefund = $dpHangus > 0
+                ? 0
+                : (int) $pembayaranMenunggu->sum('jumlah_bayar');
+
             /*
-             * Menolak pembayaran yang belum diverifikasi.
+             * Cegah refund ganda untuk booking yang sama.
              */
-            foreach (
-                $pembayarans->where('status', 'menunggu_verifikasi')
-                as $pembayaran
-            ) {
+            if ($dpRefund > 0) {
+                $refundSebelumnya = Pembayaran::query()
+                    ->where('booking_id', $dataBooking->id)
+                    ->where('jenis_pembayaran', 'refund')
+                    ->exists();
+
+                if ($refundSebelumnya) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Catatan refund untuk booking ini sudah pernah dibuat. Silakan hubungi Owner/Petugas.',
+                    ];
+                }
+            }
+
+            /*
+             * Menolak DP yang belum diverifikasi.
+             * Penanda REFUND_PRA_VERIFIKASI digunakan oleh proses
+             * konfirmasi refund untuk memvalidasi sumber dan nominal DP.
+             */
+            foreach ($pembayaranMenunggu as $pembayaran) {
                 $pembayaran->update([
                     'status' => 'ditolak',
                     'tanggal_verifikasi' => now(),
-                    'catatan' => 'Pembayaran otomatis ditolak karena penghuni membatalkan booking.',
+                    'catatan' => 'REFUND_PRA_VERIFIKASI: Pembayaran DP otomatis ditolak karena penghuni membatalkan booking sebelum DP diverifikasi. Nilai pembayaran ini menjadi dasar pencatatan refund.',
                 ]);
             }
 
@@ -581,6 +607,31 @@ class KamarController extends Controller
                 'dp_hangus' => $dpHangus,
                 'dibatalkan_at' => now(),
             ]);
+
+            /*
+             * Membuat transaksi refund jika DP belum diverifikasi.
+             * Uang belum dianggap keluar sampai Owner/Petugas
+             * benar-benar mengembalikan dan mengonfirmasi uangnya.
+             */
+            $refund = null;
+
+            if ($dpRefund > 0) {
+                $pembayaranDpPertama = $pembayaranMenunggu->sortBy('id')->first();
+
+                $refund = Pembayaran::create([
+                    'tagihan_id' => null,
+                    'booking_id' => $dataBooking->id,
+                    'jenis_pembayaran' => 'refund',
+                    'user_id' => $dataBooking->user_id,
+                    'metode_pembayaran' => $pembayaranDpPertama?->metode_pembayaran ?? 'transfer',
+                    'jumlah_bayar' => $dpRefund,
+                    'tanggal_pembayaran' => today()->toDateString(),
+                    'status' => 'menunggu_verifikasi',
+                    'diverifikasi_oleh' => null,
+                    'tanggal_verifikasi' => null,
+                    'catatan' => 'Refund DP 100% karena penghuni membatalkan booking sebelum DP diverifikasi. Menunggu pengembalian uang dan konfirmasi Owner/Petugas.',
+                ]);
+            }
 
             /*
              * Membatalkan tagihan booking yang belum lunas.
@@ -609,6 +660,8 @@ class KamarController extends Controller
             return [
                 'ok' => true,
                 'dp_hangus' => $dpHangus,
+                'dp_refund' => $dpRefund,
+                'refund_id' => $refund?->id,
             ];
         }, 3);
 
@@ -616,16 +669,17 @@ class KamarController extends Controller
             return back()->with('error', $hasil['message']);
         }
 
-        $pesan = $hasil['dp_hangus'] > 0
-            ? 'Booking dibatalkan. DP sebesar Rp '
-                . number_format(
-                    $hasil['dp_hangus'],
-                    0,
-                    ',',
-                    '.'
-                )
-                . ' tercatat hangus sesuai kebijakan.'
-            : 'Booking berhasil dibatalkan. Tidak ada DP yang hangus.';
+        if ($hasil['dp_hangus'] > 0) {
+            $pesan = 'Booking berhasil dibatalkan. DP sebesar Rp '
+                . number_format($hasil['dp_hangus'], 0, ',', '.')
+                . ' tercatat hangus karena sebelumnya sudah diverifikasi Owner.';
+        } elseif ($hasil['dp_refund'] > 0) {
+            $pesan = 'Booking berhasil dibatalkan. Refund DP sebesar Rp '
+                . number_format($hasil['dp_refund'], 0, ',', '.')
+                . ' sudah dicatat dan menunggu pengembalian uang serta konfirmasi Owner/Petugas. Notifikasi permanen akan dikirim setelah refund dikonfirmasi.';
+        } else {
+            $pesan = 'Booking berhasil dibatalkan. Tidak ada pembayaran DP yang perlu dikembalikan.';
+        }
 
         return redirect()
             ->route('penghuni.kamar.index')

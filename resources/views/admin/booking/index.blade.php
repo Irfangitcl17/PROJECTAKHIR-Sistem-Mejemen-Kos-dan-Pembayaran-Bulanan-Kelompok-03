@@ -1334,6 +1334,186 @@
             </div>
         </section>
     
+
+    {{-- MODAL TAMBAH BOOKING --}}
+    <div class="modal-overlay" id="addModal" aria-hidden="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Tambah Booking Baru</h3>
+                <button type="button" class="modal-close" onclick="closeModal('addModal')" aria-label="Tutup">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+
+            <form action="{{ route('admin.booking.store') }}" method="POST" id="bookingForm">
+                @csrf
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="bookingUser">Pilih Penghuni <span>*</span></label>
+                        <select name="user_id" id="bookingUser" class="form-control" required>
+                            <option value="">-- Pilih akun penghuni --</option>
+                            @foreach($penghunis as $penghuni)
+                                <option value="{{ $penghuni->id }}"
+                                    data-email="{{ $penghuni->email }}"
+                                    data-phone="{{ $penghuni->phone }}"
+                                    @selected(old('user_id') == $penghuni->id)>
+                                    {{ $penghuni->name }} - {{ $penghuni->email }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="form-hint">Pilih akun penghuni yang sudah terdaftar di KosHaven.</div>
+                        @error('user_id')
+                            <div class="form-error">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="bookingEmail">Email Penghuni</label>
+                            <input type="email" id="bookingEmail" class="form-control" readonly placeholder="Email penghuni">
+                        </div>
+                        <div class="form-group">
+                            <label for="bookingPhone">Nomor Telepon</label>
+                            <input type="text" id="bookingPhone" class="form-control" readonly placeholder="Nomor telepon">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bookingRoom">Pilih Kamar <span>*</span></label>
+                        <select name="kamar_id" id="bookingRoom" class="form-control" required>
+                            <option value="">-- Pilih kamar --</option>
+                            @foreach($kamars as $kamar)
+                                @php
+                                    $bookingPending = \App\Models\Booking::where('kamar_id', $kamar->id)
+                                        ->where('status', 'menunggu')
+                                        ->count();
+                                    $sisaKapasitas = $kamar->kapasitas - $kamar->jumlah_penghuni - $bookingPending;
+                                    $kamarTersedia = $kamar->status !== 'maintenance' && $sisaKapasitas > 0;
+                                @endphp
+                                <option value="{{ $kamar->id }}"
+                                    data-capacity="{{ $kamar->kapasitas }}"
+                                    data-occupied="{{ $kamar->jumlah_penghuni }}"
+                                    data-pending="{{ $bookingPending }}"
+                                    @disabled(!$kamarTersedia)
+                                    @selected(old('kamar_id') == $kamar->id)>
+                                    {{ $kamar->nomor_kamar }} - {{ ucfirst($kamar->tipe) }} - Rp{{ number_format($kamar->harga, 0, ',', '.') }}
+                                    @if(!$kamarTersedia)
+                                        (Tidak tersedia)
+                                    @else
+                                        (Sisa {{ $sisaKapasitas }} tempat)
+                                    @endif
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="form-hint">Kamar penuh dan kamar maintenance tidak dapat dipilih.</div>
+                        @error('kamar_id')
+                            <div class="form-error">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="bookingDate">Tanggal Booking <span>*</span></label>
+                            <input type="date" name="tanggal_booking" id="bookingDate" class="form-control"
+                                value="{{ old('tanggal_booking', now()->format('Y-m-d')) }}"
+                                max="{{ now()->format('Y-m-d') }}" required>
+                            @error('tanggal_booking')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="form-group">
+                            <label for="bookingMoveDate">Tanggal Masuk <span>*</span></label>
+                            <input type="date" name="tanggal_masuk" id="bookingMoveDate" class="form-control"
+                                value="{{ old('tanggal_masuk') }}"
+                                min="{{ old('tanggal_booking', now()->format('Y-m-d')) }}" required>
+                            @error('tanggal_masuk')
+                                <div class="form-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bookingNote">Catatan Tambahan</label>
+                        <textarea name="catatan" id="bookingNote" class="form-control" maxlength="500"
+                            placeholder="Masukkan catatan jika diperlukan...">{{ old('catatan') }}</textarea>
+                        <div class="form-hint">Maksimal 500 karakter.</div>
+                        @error('catatan')
+                            <div class="form-error">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('addModal')">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="saveBookingButton">
+                        <i class="bi bi-check-lg"></i> Simpan Booking
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- MODAL DETAIL BOOKING --}}
+    <div class="modal-overlay" id="detailModal" aria-hidden="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Detail Booking</h3>
+                <button type="button" class="modal-close" onclick="closeModal('detailModal')" aria-label="Tutup">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="bookingDetailContent">
+                <div class="empty-state">
+                    <i class="bi bi-hourglass-split"></i>
+                    <strong>Memuat data booking...</strong>
+                </div>
+            </div>
+            <div class="modal-footer" id="detailModalActions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('detailModal')">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- MODAL TOLAK BOOKING --}}
+    <div class="modal-overlay" id="rejectModal" aria-hidden="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Tolak Booking</h3>
+                <button type="button" class="modal-close" onclick="closeModal('rejectModal')" aria-label="Tutup">
+                    <i class="bi bi-x"></i>
+                </button>
+            </div>
+            <form method="POST" id="rejectForm">
+                @csrf
+                @method('PATCH')
+                <div class="modal-body">
+                    <p id="rejectDescription" style="font-size:12px;color:var(--booking-muted);margin-bottom:17px;">
+                        Masukkan alasan penolakan booking.
+                    </p>
+                    <div class="form-group">
+                        <label for="rejectReason">Alasan Penolakan <span>*</span></label>
+                        <textarea name="alasan_penolakan" id="rejectReason" class="form-control"
+                            minlength="5" maxlength="1000" required
+                            placeholder="Tuliskan alasan penolakan minimal 5 karakter..."></textarea>
+                        <div class="form-hint">Minimal 5 dan maksimal 1000 karakter.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('rejectModal')">Batal</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-x-circle"></i> Tolak Booking
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- TOAST NOTIFIKASI --}}
+    <div class="toast" id="toastMessage" role="status" aria-live="polite">
+        <i class="bi bi-check-circle-fill" id="toastIcon"></i>
+        <span id="toastText"></span>
+    </div>
+
 </div>
 @endsection
 
@@ -1560,7 +1740,7 @@
                 selected?.dataset.phone || '';
         }
 
-        bookingUser.addEventListener('change', updateTenantInformation);
+        bookingUser?.addEventListener('change', updateTenantInformation);
 
         function getLocalDateString() {
             const now = new Date();
@@ -1588,7 +1768,7 @@
             openModal('addModal');
         }
 
-        bookingDateInput.addEventListener('change', function() {
+        bookingDateInput?.addEventListener('change', function() {
             bookingMoveDate.min = this.value;
 
             if (bookingMoveDate.value && bookingMoveDate.value < this.value) {
@@ -1596,7 +1776,7 @@
             }
         });
 
-        bookingForm.addEventListener('submit', function(event) {
+        bookingForm?.addEventListener('submit', function(event) {
             const submitButton = document.getElementById('saveBookingButton');
 
             if (!bookingForm.checkValidity()) {
@@ -1867,7 +2047,7 @@
             openModal('rejectModal');
         }
 
-        document.getElementById('rejectForm').addEventListener('submit', function(event) {
+        document.getElementById('rejectForm')?.addEventListener('submit', function(event) {
             const reasonField = document.getElementById('rejectReason');
             const reason = reasonField.value.trim();
 

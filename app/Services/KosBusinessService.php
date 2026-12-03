@@ -37,28 +37,30 @@ class KosBusinessService
     ];
 
     /**
-     * Menghitung dan menyimpan nominal DP booking.
+     * Menghitung dan menyiapkan nominal DP booking.
      */
     public function hitungDanSiapkanDp(
         Booking $booking,
         Kamar $kamar
     ): Booking {
-        $tenggatJam = max(1, (int) Setting::getVal('tenggat_dp_jam', 24));
+        $tenggatJam = max(
+            1,
+            (int) Setting::getVal('tenggat_dp_jam', 24)
+        );
 
         $nominalDp = (int) ceil((int) $kamar->harga * 0.30);
-        $kebijakanDp = 'DP tepat 30% dari harga sewa kamar.';
 
         $booking->update([
             'nominal_dp' => $nominalDp,
             'tenggat_dp' => now()->addHours($tenggatJam),
-            'kebijakan_dp' => $kebijakanDp,
+            'kebijakan_dp' => 'DP tepat 30% dari harga sewa kamar.',
         ]);
 
         return $booking->fresh();
     }
 
     /**
-     * Check-in dan pembuatan kontrak.
+     * Memproses check-in dan membuat kontrak penghuni.
      */
     public function prosesCheckInDanKontrak(
         Booking $booking,
@@ -68,29 +70,12 @@ class KosBusinessService
         int $durasiSewaBulan = 1,
         string $skemaPembayaran = 'bulanan'
     ): Contract {
-        if (!in_array($siklusTagihan, self::SIKLUS_TAGIHAN_VALID, true)) {
-            throw new RuntimeException('Siklus tagihan tidak valid.');
-        }
-
-        if (!in_array($durasiSewaBulan, self::DURASI_SEWA_VALID, true)) {
-            throw new RuntimeException(
-                'Durasi sewa harus 1, 3, atau 6 bulan.'
-            );
-        }
-
-        if (!in_array($skemaPembayaran, ['bulanan', 'lunas', 'cicilan'], true)) {
-            throw new RuntimeException('Skema pembayaran harus bulanan, lunas, atau cicilan.');
-        }
-
-        if ($durasiSewaBulan === 1 && $skemaPembayaran !== 'bulanan') {
-            throw new RuntimeException('Kontrak 1 bulan hanya menggunakan skema pembayaran bulanan.');
-        }
-
-        if ($nominalDeposit !== null && $nominalDeposit < 0) {
-            throw new RuntimeException(
-                'Nominal security deposit tidak boleh negatif.'
-            );
-        }
+        $this->validasiKontrak(
+            $siklusTagihan,
+            $durasiSewaBulan,
+            $skemaPembayaran,
+            $nominalDeposit
+        );
 
         return DB::transaction(function () use (
             $booking,
@@ -231,8 +216,8 @@ class KosBusinessService
             }
 
             /*
-             * Skema lunas di muka menggunakan satu tagihan untuk
-             * seluruh nilai sewa kontrak.
+             * Skema lunas menggunakan satu tagihan
+             * untuk seluruh nilai sewa kontrak.
              */
             if ($skemaPembayaran === 'lunas') {
                 $totalSewaKontrak = (int) $contract->harga_sewa
@@ -253,7 +238,7 @@ class KosBusinessService
                         'nominal' => $totalSewaKontrak,
                     ]);
 
-                $tagihanPertama = $this->hitungUlangSaldoTagihan(
+                $this->hitungUlangSaldoTagihan(
                     $tagihanPertama->fresh()
                 );
             }
@@ -268,7 +253,60 @@ class KosBusinessService
     }
 
     /**
-     * Menghubungkan tagihan lama dengan kontrak.
+     * Memvalidasi pilihan kontrak sebelum proses check-in.
+     */
+    private function validasiKontrak(
+        string $siklusTagihan,
+        int $durasiSewaBulan,
+        string $skemaPembayaran,
+        ?int $nominalDeposit
+    ): void {
+        if (!in_array(
+            $siklusTagihan,
+            self::SIKLUS_TAGIHAN_VALID,
+            true
+        )) {
+            throw new RuntimeException('Siklus tagihan tidak valid.');
+        }
+
+        if (!in_array(
+            $durasiSewaBulan,
+            self::DURASI_SEWA_VALID,
+            true
+        )) {
+            throw new RuntimeException(
+                'Durasi sewa harus 1, 3, atau 6 bulan.'
+            );
+        }
+
+        if (!in_array(
+            $skemaPembayaran,
+            ['bulanan', 'lunas', 'cicilan'],
+            true
+        )) {
+            throw new RuntimeException(
+                'Skema pembayaran harus bulanan, lunas, atau cicilan.'
+            );
+        }
+
+        if (
+            $durasiSewaBulan === 1
+            && $skemaPembayaran !== 'bulanan'
+        ) {
+            throw new RuntimeException(
+                'Kontrak 1 bulan hanya menggunakan skema pembayaran bulanan.'
+            );
+        }
+
+        if ($nominalDeposit !== null && $nominalDeposit < 0) {
+            throw new RuntimeException(
+                'Nominal security deposit tidak boleh negatif.'
+            );
+        }
+    }
+
+    /**
+     * Menghubungkan tagihan booking lama dengan kontrak.
      */
     private function hubungkanTagihanKeKontrak(
         Tagihan $tagihan,
@@ -345,20 +383,17 @@ class KosBusinessService
                 );
             }
 
-            if (!$contract->kamar) {
+            if (!$contract->kamar || !$contract->booking) {
                 throw new RuntimeException(
-                    'Data kamar pada kontrak tidak ditemukan.'
-                );
-            }
-
-            if (!$contract->booking) {
-                throw new RuntimeException(
-                    'Data booking pada kontrak tidak ditemukan.'
+                    'Data kamar atau booking pada kontrak tidak ditemukan.'
                 );
             }
 
             try {
-                $tanggalPeriode = Carbon::createFromFormat('!Y-m', $periode);
+                $tanggalPeriode = Carbon::createFromFormat(
+                    '!Y-m',
+                    $periode
+                );
             } catch (\Throwable $e) {
                 throw new RuntimeException(
                     'Format periode tagihan harus YYYY-MM.'
@@ -415,12 +450,8 @@ class KosBusinessService
                 . '-'
                 . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
 
-            /*
-             * Jatuh tempo tanggal 29 setiap bulan.
-             * Februari menggunakan tanggal terakhir bulan tersebut.
-             */
-            $tanggalJatuhTempo = $tanggalPeriode->copy()->day(
-                min(29, $tanggalPeriode->daysInMonth)
+            $tanggalJatuhTempo = $this->tanggalJatuhTempo(
+                $tanggalPeriode
             );
 
             $tagihan = Tagihan::create([
@@ -439,7 +470,6 @@ class KosBusinessService
             ]);
 
             $totalTagihan = 0;
-
             $hargaSewa = (int) $contract->harga_sewa;
 
             InvoiceItem::create([
@@ -468,7 +498,11 @@ class KosBusinessService
 
                 $jenis = $item['jenis'] ?? 'lainnya';
 
-                if (!in_array($jenis, self::JENIS_ITEM_VALID, true)) {
+                if (!in_array(
+                    $jenis,
+                    self::JENIS_ITEM_VALID,
+                    true
+                )) {
                     throw new RuntimeException(
                         'Jenis biaya tambahan tidak valid.'
                     );
@@ -490,9 +524,9 @@ class KosBusinessService
             ]);
 
             /*
-             * DP tidak dipotong lagi di sini karena pembayaran DP
-             * yang terhubung dengan tagihan sudah dihitung melalui
-             * relasi pembayarans().
+             * DP tidak dipotong manual.
+             * Pembayaran yang terhubung dengan tagihan
+             * dihitung melalui relasi pembayaran.
              */
 
             return $this->hitungUlangSaldoTagihan(
@@ -505,15 +539,10 @@ class KosBusinessService
     }
 
     /**
-     * Menghitung denda keterlambatan.
+     * Menghitung dan menyimpan denda keterlambatan.
      *
-     * Denda dimulai sehari setelah tanggal jatuh tempo.
-     * Contoh jatuh tempo tanggal 29:
-     * tanggal 30 = Rp100.000
-     * tanggal 31 = Rp200.000
-     *
-     * Masa tenggang 5 hari tidak menunda denda.
-     * Masa tenggang hanya menjadi batas sebelum penindakan.
+     * Denda baru dimulai setelah masa tenggang berakhir.
+     * Denda dihitung ulang, bukan ditambahkan ke denda lama.
      */
     public function hitungDendaKeterlambatan(
         Tagihan $tagihan
@@ -524,7 +553,11 @@ class KosBusinessService
                 ->findOrFail($tagihan->id);
 
             if (
-                in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
+                in_array(
+                    $tagihan->status,
+                    ['lunas', 'dibatalkan'],
+                    true
+                )
                 || !$tagihan->tanggal_jatuh_tempo
             ) {
                 return $tagihan;
@@ -537,21 +570,21 @@ class KosBusinessService
 
             $hariIni = Carbon::today();
 
-            $tanggalJatuhTempo = Carbon::parse(
-                $tagihan->tanggal_jatuh_tempo
-            )->startOfDay();
+            $batasMasaTenggang = $this->tanggalAkhirMasaTenggang(
+                $tagihan
+            );
 
-            /*
-             * Hari pertama keterlambatan adalah sehari setelah
-             * tanggal jatuh tempo.
-             */
-            $jumlahHariTerlambat = $hariIni->gt($tanggalJatuhTempo)
-                ? (int) $tanggalJatuhTempo->diffInDays($hariIni)
-                : 0;
+            $jumlahHariDenda = 0;
 
-            $totalDenda = $jumlahHariTerlambat * $dendaHarian;
+            if (
+                $batasMasaTenggang !== null
+                && $hariIni->gt($batasMasaTenggang)
+            ) {
+                $jumlahHariDenda = (int) $batasMasaTenggang
+                    ->diffInDays($hariIni);
+            }
 
-            $tagihan->denda = $totalDenda;
+            $tagihan->denda = $jumlahHariDenda * $dendaHarian;
             $tagihan->save();
 
             return $this->hitungUlangSaldoTagihan($tagihan);
@@ -560,11 +593,6 @@ class KosBusinessService
 
     /**
      * Menghitung tanggal terakhir masa tenggang pembayaran.
-     *
-     * Contoh:
-     * Jatuh tempo tanggal 29.
-     * Masa tenggang 5 hari.
-     * Hari terakhir masa tenggang adalah tanggal 3 bulan berikutnya.
      */
     public function tanggalAkhirMasaTenggang(
         Tagihan $tagihan
@@ -585,33 +613,34 @@ class KosBusinessService
 
     /**
      * Memeriksa apakah tagihan sudah melewati masa tenggang.
-     *
-     * Penghuni baru dinyatakan melewati masa tenggang setelah
-     * hari terakhir masa tenggang berakhir.
-     *
-     * Method ini hanya memberikan status pemeriksaan.
-     * Tidak otomatis mengusir atau membatalkan kontrak penghuni.
      */
     public function sudahMelewatiMasaTenggang(
         Tagihan $tagihan
     ): bool {
         if (
-            in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
+            in_array(
+                $tagihan->status,
+                ['lunas', 'dibatalkan'],
+                true
+            )
             || !$tagihan->tanggal_jatuh_tempo
         ) {
             return false;
         }
 
-        $batasMasaTenggang = $this->tanggalAkhirMasaTenggang($tagihan);
+        $batasMasaTenggang = $this->tanggalAkhirMasaTenggang(
+            $tagihan
+        );
 
         return $batasMasaTenggang !== null
             && Carbon::today()->gt($batasMasaTenggang);
     }
 
     /**
-     * Menghitung ulang saldo tagihan.
+     * Menghitung ulang status dan saldo tagihan.
      *
-     * Hanya pembayaran berstatus disetujui yang dihitung.
+     * Hanya pembayaran DP dan cicilan yang sudah disetujui
+     * yang dihitung sebagai pembayaran tagihan.
      */
     public function hitungUlangSaldoTagihan(
         Tagihan $tagihan
@@ -628,15 +657,28 @@ class KosBusinessService
             return $tagihan;
         }
 
+        $jenisPembayaranTagihan = [
+            'dp_booking',
+            'cicilan_tagihan',
+        ];
+
         $totalKewajiban = (int) $tagihan->jumlah
             + (int) $tagihan->denda;
 
         $totalTerbayar = (int) $tagihan->pembayarans()
             ->where('status', 'disetujui')
+            ->whereIn(
+                'jenis_pembayaran',
+                $jenisPembayaranTagihan
+            )
             ->sum('jumlah_bayar');
 
         $adaMenungguVerifikasi = $tagihan->pembayarans()
             ->where('status', 'menunggu_verifikasi')
+            ->whereIn(
+                'jenis_pembayaran',
+                $jenisPembayaranTagihan
+            )
             ->exists();
 
         if (
@@ -648,17 +690,18 @@ class KosBusinessService
             $statusBaru = 'menunggu_verifikasi';
         } else {
             $tanggalJatuhTempo = $tagihan->tanggal_jatuh_tempo
-                ? Carbon::parse($tagihan->tanggal_jatuh_tempo)->startOfDay()
+                ? Carbon::parse(
+                    $tagihan->tanggal_jatuh_tempo
+                )->startOfDay()
                 : null;
 
             $sudahJatuhTempo = $tanggalJatuhTempo
                 && Carbon::today()->gt($tanggalJatuhTempo);
 
-            /*
-             * Status terlambat berlaku sejak tanggal 30,
-             * meskipun penghuni sudah membayar sebagian.
-             */
-            if ($sudahJatuhTempo && $totalTerbayar < $totalKewajiban) {
+            if (
+                $sudahJatuhTempo
+                && $totalTerbayar < $totalKewajiban
+            ) {
                 $statusBaru = 'terlambat';
             } elseif ($totalTerbayar > 0) {
                 $statusBaru = 'dibayar_sebagian';
@@ -675,10 +718,12 @@ class KosBusinessService
     }
 
     /**
-     * Check-out penghuni.
+     * Memproses check-out penghuni.
      *
-     * Check-out hanya diselesaikan jika semua tagihan kontrak
-     * sudah lunas atau dibatalkan.
+     * Check-out hanya selesai jika seluruh kewajiban tagihan
+     * kontrak sudah dibayar atau tagihannya dibatalkan.
+     *
+     * Deposit keamanan tidak digunakan untuk menutup tunggakan.
      */
     public function prosesCheckOut(
         Contract $contract,
@@ -727,35 +772,77 @@ class KosBusinessService
             }
 
             /*
-             * Periksa seluruh kewajiban kontrak.
-             * Deposit keamanan tidak digunakan untuk menutup tunggakan.
+             * Ambil seluruh tagihan milik kontrak atau booking
+             * yang belum dibatalkan.
              */
-            $totalSewaKontrak = (int) $contract->harga_sewa
-                * max(1, (int) ($contract->durasi_bulan ?? 1));
-
             $queryTagihanKontrak = function ($query) use ($contract) {
                 $query->where('contract_id', $contract->id);
 
                 if ($contract->booking_id) {
-                    $query->orWhere('booking_id', $contract->booking_id);
+                    $query->orWhere(
+                        'booking_id',
+                        $contract->booking_id
+                    );
                 }
             };
 
-            $totalDendaKontrak = (int) Tagihan::query()
+            $tagihanAktif = Tagihan::query()
                 ->where($queryTagihanKontrak)
+                ->where('status', '<>', 'dibatalkan');
+
+            $jumlahTagihan = (clone $tagihanAktif)->count();
+
+            if ($jumlahTagihan === 0) {
+                throw new RuntimeException(
+                    'Tagihan kontrak belum tersedia. '
+                    . 'Periksa tagihan sebelum menyelesaikan check-out.'
+                );
+            }
+
+            /*
+             * Kewajiban dihitung dari nilai tagihan sebenarnya,
+             * termasuk biaya tambahan dan denda.
+             */
+            $totalPokokTagihan = (int) (clone $tagihanAktif)
+                ->sum('jumlah');
+
+            $totalDendaTagihan = (int) (clone $tagihanAktif)
                 ->sum('denda');
 
+            $totalKewajiban = $totalPokokTagihan
+                + $totalDendaTagihan;
+
+            /*
+             * Hanya pembayaran DP dan cicilan tagihan
+             * yang sudah disetujui dan terhubung ke tagihan
+             * kontrak yang dihitung sebagai pembayaran sewa.
+             */
             $totalPembayaranDisetujui = (int) Pembayaran::query()
                 ->where('status', 'disetujui')
-                ->whereIn('jenis_pembayaran', ['dp_booking', 'cicilan_tagihan'])
-                ->whereHas('tagihan', $queryTagihanKontrak)
+                ->whereIn(
+                    'jenis_pembayaran',
+                    ['dp_booking', 'cicilan_tagihan']
+                )
+                ->whereHas('tagihan', function ($query) use ($contract) {
+                    $query->where(function ($subQuery) use ($contract) {
+                        $subQuery->where(
+                            'contract_id',
+                            $contract->id
+                        );
+
+                        if ($contract->booking_id) {
+                            $subQuery->orWhere(
+                                'booking_id',
+                                $contract->booking_id
+                            );
+                        }
+                    })->where('status', '<>', 'dibatalkan');
+                })
                 ->sum('jumlah_bayar');
 
             $sisaTunggakan = max(
                 0,
-                $totalSewaKontrak
-                    + $totalDendaKontrak
-                    - $totalPembayaranDisetujui
+                $totalKewajiban - $totalPembayaranDisetujui
             );
 
             if ($sisaTunggakan > 0) {
@@ -766,6 +853,10 @@ class KosBusinessService
                 );
             }
 
+            /*
+             * Proses pengembalian deposit.
+             * Deposit tidak digunakan untuk membayar tunggakan.
+             */
             $deposit = $contract->deposit;
             $ringkasanDeposit = null;
 
@@ -805,6 +896,9 @@ class KosBusinessService
                 $ringkasanDeposit = $deposit->fresh();
             }
 
+            /*
+             * Selesaikan kontrak dan booking.
+             */
             $contract->update([
                 'kondisi_akhir' => $kondisiAkhir,
                 'status' => 'selesai',
@@ -823,6 +917,9 @@ class KosBusinessService
                     'status_penghuni' => 'keluar',
                 ]);
 
+            /*
+             * Perbarui kondisi kamar.
+             */
             $kamar = $contract->kamar;
 
             if ($kamar) {

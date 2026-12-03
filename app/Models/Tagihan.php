@@ -62,6 +62,10 @@ class Tagihan extends Model
     {
         return (int) $this->pembayarans()
             ->where('status', 'disetujui')
+            ->whereIn('jenis_pembayaran', [
+                'dp_booking',
+                'cicilan_tagihan',
+            ])
             ->sum('jumlah_bayar');
     }
 

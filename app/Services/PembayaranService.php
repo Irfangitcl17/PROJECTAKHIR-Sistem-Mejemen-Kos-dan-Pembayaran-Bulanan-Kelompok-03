@@ -780,17 +780,35 @@ class PembayaranService
                 ->lockForUpdate()
                 ->sum('jumlah_bayar');
 
-            if ($totalDpDisetujui <= 0) {
+            /*
+             * Untuk pembatalan penghuni sebelum DP diverifikasi,
+             * pembayaran DP asli sudah ditolak dengan penanda khusus.
+             * Nilainya tetap menjadi dasar refund karena uangnya harus
+             * dikembalikan meskipun verifikasi Owner belum dilakukan.
+             */
+            $totalDpPraVerifikasi = (int) Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'ditolak')
+                ->where('catatan', 'like', '%REFUND_PRA_VERIFIKASI%')
+                ->lockForUpdate()
+                ->sum('jumlah_bayar');
+
+            $totalDpDapatDikembalikan = $totalDpDisetujui > 0
+                ? $totalDpDisetujui
+                : $totalDpPraVerifikasi;
+
+            if ($totalDpDapatDikembalikan <= 0) {
                 return [
                     'ok' => false,
                     'message' => 'Tidak ditemukan pembayaran DP yang dapat dikembalikan.',
                 ];
             }
 
-            if ((int) $dataRefund->jumlah_bayar !== $totalDpDisetujui) {
+            if ((int) $dataRefund->jumlah_bayar !== $totalDpDapatDikembalikan) {
                 return [
                     'ok' => false,
-                    'message' => 'Nominal refund tidak sesuai dengan total DP yang telah disetujui.',
+                    'message' => 'Nominal refund tidak sesuai dengan total DP yang tercatat untuk dikembalikan.',
                 ];
             }
 
@@ -815,7 +833,7 @@ class PembayaranService
                 'tanggal_verifikasi' => now(),
                 'tanggal_pembayaran' => now()->toDateString(),
                 'catatan' => 'Pengembalian DP sebesar Rp '
-                    . number_format($totalDpDisetujui, 0, ',', '.')
+                    . number_format($totalDpDapatDikembalikan, 0, ',', '.')
                     . ' berhasil dilakukan melalui '
                     . strtoupper($metodePengembalian)
                     . ' oleh '
@@ -829,9 +847,9 @@ class PembayaranService
                 new UserActivityNotification([
                     'key' => 'dp-refund-approved-' . $dataRefund->id,
                     'title' => 'Pengembalian DP Berhasil',
-                    'message' => 'Pengembalian DP sebesar Rp '
-                        . number_format($totalDpDisetujui, 0, ',', '.')
-                        . ' telah dilakukan melalui '
+                    'message' => 'Pengembalian uang DP Anda sebesar Rp '
+                        . number_format($totalDpDapatDikembalikan, 0, ',', '.')
+                        . ' telah berhasil dikembalikan melalui '
                         . strtoupper($metodePengembalian)
                         . '. Kuitansi pengembalian sudah tersedia.',
                     'type' => 'payment',

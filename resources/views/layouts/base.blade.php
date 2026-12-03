@@ -67,6 +67,7 @@
             width: 100%;
             min-height: 100%;
             scroll-behavior: smooth;
+            scroll-padding-top: 95px;
             scrollbar-color: #C9D3CA #F7F6F1;
             scrollbar-width: thin;
         }
@@ -443,6 +444,8 @@
 
             background: var(--kh-cream);
             overflow-x: clip;
+
+            animation: khPageEnter .5s ease both;
         }
 
         /* =====================================================
@@ -616,6 +619,95 @@
 
         .kh-content p {
             line-height: 1.65;
+        }
+
+        /* =====================================================
+           GLOBAL ANIMATION
+        ===================================================== */
+
+        @keyframes khPageEnter {
+            from {
+                opacity: 0;
+                transform: translateY(9px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Elemen yang akan muncul saat masuk layar */
+        .kh-reveal {
+            opacity: 0;
+            transform: translateY(22px);
+
+            transition:
+                opacity .65s ease,
+                transform .65s cubic-bezier(.22, 1, .36, 1);
+
+            transition-delay: var(--kh-delay, 0ms);
+        }
+
+        .kh-reveal.kh-revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Efek hover card */
+        .kh-content .card,
+        .kh-content .stat-card,
+        .kh-content .dashboard-card,
+        .kh-content .admin-card,
+        .kh-content .penghuni-card {
+            transition:
+                transform .3s ease,
+                box-shadow .3s ease;
+        }
+
+        .kh-content .card:hover,
+        .kh-content .stat-card:hover,
+        .kh-content .dashboard-card:hover,
+        .kh-content .admin-card:hover,
+        .kh-content .penghuni-card:hover {
+            transform: translateY(-3px);
+        }
+
+        /* Efek tombol */
+        .kh-content .btn,
+        .kh-content button {
+            transition:
+                transform .2s ease,
+                box-shadow .2s ease,
+                background-color .2s ease;
+        }
+
+        .kh-content .btn:active,
+        .kh-content button:active {
+            transform: scale(.98);
+        }
+
+        /* Animasi navigasi sidebar */
+        .kh-sidebar-nav a {
+            transition:
+                background .2s ease,
+                color .2s ease,
+                border-color .2s ease,
+                transform .2s ease;
+        }
+
+        /* Menjaga konten tidak melebar */
+        .kh-content,
+        .kh-content > *,
+        .kh-content .row,
+        .kh-content [class*="col-"] {
+            min-width: 0;
+        }
+
+        .kh-content .table-responsive {
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         /* =====================================================
@@ -808,6 +900,10 @@
         ===================================================== */
 
         @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
             *,
             *::before,
             *::after {
@@ -815,6 +911,11 @@
                 animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
                 transition-duration: .01ms !important;
+            }
+
+            .kh-reveal {
+                opacity: 1 !important;
+                transform: none !important;
             }
         }
     </style>
@@ -995,6 +1096,116 @@
         }
     });
 })();
+</script>
+
+{{-- GLOBAL REVEAL ANIMATION SCRIPT --}}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    if (reducedMotion) return;
+
+    const content = document.querySelector('.kh-content');
+
+    if (!content) return;
+
+    /*
+     * Elemen yang dianimasikan.
+     * Selektor ini mencakup card Bootstrap dan beberapa
+     * pola nama card yang umum dipakai di halaman KosHaven.
+     */
+    const selectors = [
+        '.card',
+        '.stat-card',
+        '.dashboard-card',
+        '.admin-card',
+        '.penghuni-card',
+        '.room-card',
+        '.booking-card',
+        '.invoice-card',
+        '.summary-card',
+        '.info-card',
+        '.notification-card',
+        '.table-responsive',
+        '.alert',
+        '.kh-content-section'
+    ];
+
+    const elements = Array.from(
+        content.querySelectorAll(selectors.join(','))
+    );
+
+    /*
+     * Hindari animasi bertumpuk pada elemen
+     * yang berada di dalam card lain.
+     */
+    const animatedElements = elements.filter(function (element) {
+        return !element.parentElement.closest('.kh-reveal');
+    });
+
+    /*
+     * Jika tidak ada elemen yang cocok,
+     * halaman tetap tampil normal.
+     */
+    if (animatedElements.length === 0) return;
+
+    /*
+     * Aktifkan animasi hanya setelah JavaScript siap.
+     * Dengan begitu, jika JavaScript tidak berjalan,
+     * konten tetap terlihat.
+     */
+    animatedElements.forEach(function (element, index) {
+        element.classList.add('kh-reveal');
+
+        /*
+         * Delay dibuat bertahap dan dibatasi
+         * agar card tidak menunggu terlalu lama.
+         */
+        const delay = Math.min(index * 85, 425);
+
+        element.style.setProperty(
+            '--kh-delay',
+            delay + 'ms'
+        );
+    });
+
+    /*
+     * Fallback untuk browser tanpa IntersectionObserver.
+     */
+    if (!('IntersectionObserver' in window)) {
+        animatedElements.forEach(function (element) {
+            element.classList.add('kh-revealed');
+        });
+
+        return;
+    }
+
+    /*
+     * Animasi dijalankan ketika elemen mulai
+     * terlihat pada layar pengguna.
+     */
+    const observer = new IntersectionObserver(
+        function (entries, observerInstance) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('kh-revealed');
+
+                    observerInstance.unobserve(entry.target);
+                }
+            });
+        },
+        {
+            threshold: 0.08,
+            rootMargin: '0px 0px -35px 0px'
+        }
+    );
+
+    animatedElements.forEach(function (element) {
+        observer.observe(element);
+    });
+});
 </script>
 
 @stack('scripts')

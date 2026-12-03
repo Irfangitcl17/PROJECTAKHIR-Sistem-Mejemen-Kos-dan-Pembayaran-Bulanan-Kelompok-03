@@ -6,15 +6,6 @@
 
 @section('sidebar')
 
-    {{-- 1. DASHBOARD --}}
-    <a href="{{ route('admin.dashboard') }}"
-       class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-        <i class="bi bi-grid-1x2-fill"></i>
-        <span>Dashboard</span>
-    </a>
-
-
-    {{-- 2. OPERASIONAL --}}
     @php
         $operasionalAktif = request()->routeIs(
             'admin.kamar.*',
@@ -22,8 +13,23 @@
             'admin.petugas.*',
             'admin.pengguna.*'
         );
+
+        $transaksiAktif = request()->routeIs(
+            'admin.booking.*',
+            'admin.tagihan.*',
+            'admin.pembayaran.*'
+        );
     @endphp
 
+    {{-- 1. DASHBOARD --}}
+    <a href="{{ route('admin.dashboard') }}"
+       class="admin-sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span>Dashboard</span>
+    </a>
+
+
+    {{-- 2. OPERASIONAL --}}
     <div class="admin-sidebar-group">
 
         <button type="button"
@@ -69,7 +75,7 @@
 
             @if(Route::has('admin.pengguna.index'))
                 <a href="{{ route('admin.pengguna.index') }}"
-                class="{{ request()->routeIs('admin.pengguna.*') ? 'active' : '' }}">
+                   class="{{ request()->routeIs('admin.pengguna.*') ? 'active' : '' }}">
                     <i class="bi bi-person-gear"></i>
                     <span>Manajemen Pengguna</span>
                 </a>
@@ -80,14 +86,6 @@
 
 
     {{-- 3. TRANSAKSI --}}
-    @php
-        $transaksiAktif = request()->routeIs(
-            'admin.booking.*',
-            'admin.tagihan.*',
-            'admin.pembayaran.*'
-        );
-    @endphp
-
     <div class="admin-sidebar-group">
 
         <button type="button"
@@ -135,30 +133,40 @@
     </div>
 
 
-    {{-- 4. LAPORAN --}}
+    {{-- 4. PENGAJUAN KONTRAK --}}
+    @if(Route::has('admin.pengajuan-kontrak.index'))
+        <a href="{{ route('admin.pengajuan-kontrak.index') }}"
+           class="admin-sidebar-link {{ request()->routeIs('admin.pengajuan-kontrak.*') ? 'active' : '' }}">
+            <i class="bi bi-file-earmark-check-fill"></i>
+            <span>Pengajuan Kontrak</span>
+        </a>
+    @endif
+
+
+    {{-- 5. LAPORAN --}}
     @if(Route::has('admin.laporan.index'))
         <a href="{{ route('admin.laporan.index') }}"
-           class="{{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
+           class="admin-sidebar-link {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
             <i class="bi bi-bar-chart-line-fill"></i>
             <span>Laporan</span>
         </a>
     @endif
 
 
-    {{-- 5. LAPORAN KERUSAKAN --}}
+    {{-- 6. LAPORAN KERUSAKAN --}}
     @if(Route::has('admin.laporan-kerusakan.index'))
         <a href="{{ route('admin.laporan-kerusakan.index') }}"
-           class="{{ request()->routeIs('admin.laporan-kerusakan.*') ? 'active' : '' }}">
+           class="admin-sidebar-link {{ request()->routeIs('admin.laporan-kerusakan.*') ? 'active' : '' }}">
             <i class="bi bi-tools"></i>
             <span>Laporan Kerusakan</span>
         </a>
     @endif
 
 
-    {{-- 6. PROFIL OWNER --}}
+    {{-- 7. PROFIL OWNER --}}
     @if(Route::has('admin.profil.index'))
         <a href="{{ route('admin.profil.index') }}"
-           class="{{ request()->routeIs('admin.profil.*') ? 'active' : '' }}">
+           class="admin-sidebar-link {{ request()->routeIs('admin.profil.*') ? 'active' : '' }}">
             <i class="bi bi-person-circle"></i>
             <span>Profil Owner</span>
         </a>
@@ -169,70 +177,107 @@
 
 @push('styles')
 <style>
-    /* =====================================
-       SIDEBAR DROPDOWN OWNER
-    ===================================== */
+    /* =========================================
+       SIDEBAR OWNER
+    ========================================= */
+
+    .admin-sidebar-link,
+    .admin-sidebar-toggle {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+
+        display: flex;
+        align-items: center;
+        gap: 13px;
+
+        padding: 11px 16px;
+        margin: 2px 0;
+
+        border: none;
+        border-radius: 10px;
+
+        color: inherit;
+        background: transparent;
+
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.45;
+        text-align: left;
+        text-decoration: none;
+
+        cursor: pointer;
+        transition:
+            background .2s ease,
+            color .2s ease;
+    }
+
+    .admin-sidebar-link > i,
+    .admin-sidebar-toggle-label > i {
+        width: 20px;
+        min-width: 20px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        font-size: 17px;
+    }
+
+    .admin-sidebar-link > span,
+    .admin-sidebar-toggle-label > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-sidebar-link:hover,
+    .admin-sidebar-toggle:hover {
+        background: rgba(255, 255, 255, .08);
+        color: inherit;
+    }
+
+    .admin-sidebar-link.active,
+    .admin-sidebar-toggle.active {
+        background: rgba(185, 154, 93, .17);
+        color: #D9BD86;
+        font-weight: 700;
+    }
+
+
+    /* =========================================
+       GROUP DROPDOWN
+    ========================================= */
 
     .admin-sidebar-group {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 3px;
+
         width: 100%;
-        margin-top: 5px;
-        margin-bottom: 5px;
+        min-width: 0;
+
+        margin: 5px 0;
     }
 
-    /* Tombol menu utama dropdown */
     .admin-sidebar-toggle {
-        width: 100%;
-        min-height: 44px;
-        display: flex;
-        align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        padding: 11px 13px;
-
-        border: none;
-        border-radius: 10px;
-        background: transparent;
-
-        color: inherit;
-        font-family: inherit;
-        font-size: inherit;
-        font-weight: 500;
-        text-align: left;
-
-        cursor: pointer;
-        transition: background .2s ease, color .2s ease;
     }
 
     .admin-sidebar-toggle-label {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 13px;
+
         min-width: 0;
+        flex: 1;
     }
 
-    .admin-sidebar-toggle-label > i {
-        width: 19px;
-        min-width: 19px;
-        font-size: 17px;
-        text-align: center;
-    }
-
-    /* Hover menu utama */
-    .admin-sidebar-toggle:hover {
-        background: rgba(255, 255, 255, .08);
-    }
-
-    /* Menu utama saat submenu aktif */
-    .admin-sidebar-toggle.active {
-        background: rgba(185, 154, 93, .15);
-        color: #D9BD86;
-    }
-
-    /* Ikon panah */
     .admin-sidebar-chevron {
+        flex-shrink: 0;
+        margin-left: 8px;
+
         font-size: 11px;
         transition: transform .25s ease;
     }
@@ -241,18 +286,24 @@
         transform: rotate(180deg);
     }
 
-    /* =====================================
+
+    /* =========================================
        SUBMENU
-    ===================================== */
+    ========================================= */
 
     .admin-sidebar-submenu {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 3px;
 
-        margin-left: 16px;
-        padding-left: 13px;
-        border-left: 1px solid rgba(255, 255, 255, .16);
+        width: calc(100% - 12px);
+        min-width: 0;
+
+        margin: 3px 0 5px 12px;
+        padding: 4px 0 4px 10px;
+
+        border-left: 1px solid rgba(255, 255, 255, .18);
+        box-sizing: border-box;
     }
 
     .admin-sidebar-submenu[hidden] {
@@ -260,58 +311,132 @@
     }
 
     .admin-sidebar-submenu a {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+
         display: flex;
         align-items: center;
-        gap: 11px;
+        gap: 10px;
 
-        min-height: 39px;
         padding: 9px 12px;
-
         border-radius: 8px;
+
         color: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.4;
         text-decoration: none;
 
-        font-size: 12px;
-        transition: background .2s ease, color .2s ease;
+        transition:
+            background .2s ease,
+            color .2s ease;
     }
 
     .admin-sidebar-submenu a i {
-        width: 16px;
-        min-width: 16px;
+        width: 17px;
+        min-width: 17px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
         font-size: 14px;
-        text-align: center;
     }
 
-    /* Hover submenu */
+    .admin-sidebar-submenu a span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
     .admin-sidebar-submenu a:hover {
         background: rgba(255, 255, 255, .08);
     }
 
-    /* Submenu aktif */
     .admin-sidebar-submenu a.active {
         background: rgba(185, 154, 93, .17);
         color: #D9BD86;
         font-weight: 700;
     }
 
-    /* Fokus keyboard */
+
+    /* =========================================
+       FOCUS
+    ========================================= */
+
+    .admin-sidebar-link:focus-visible,
     .admin-sidebar-toggle:focus-visible,
     .admin-sidebar-submenu a:focus-visible {
         outline: 2px solid #D9BD86;
-        outline-offset: 3px;
+        outline-offset: 2px;
     }
 
-    /* =====================================
-       RESPONSIVE
-    ===================================== */
 
-    @media (max-width: 768px) {
+    /* =========================================
+       RESPONSIVE TABLET
+    ========================================= */
+
+    @media (max-width: 992px) {
+        .admin-sidebar-link,
         .admin-sidebar-toggle {
-            min-height: 43px;
+            min-height: 45px;
+            padding: 10px 14px;
+            gap: 11px;
+        }
+
+        .admin-sidebar-submenu {
+            width: calc(100% - 10px);
+            margin-left: 10px;
+            padding-left: 9px;
         }
 
         .admin-sidebar-submenu a {
-            min-height: 40px;
+            padding: 9px 10px;
+        }
+    }
+
+
+    /* =========================================
+       RESPONSIVE MOBILE
+    ========================================= */
+
+    @media (max-width: 576px) {
+        .admin-sidebar-link,
+        .admin-sidebar-toggle {
+            min-height: 44px;
+            padding: 10px 13px;
+            font-size: 12.5px;
+            gap: 10px;
+        }
+
+        .admin-sidebar-link > i,
+        .admin-sidebar-toggle-label > i {
+            width: 19px;
+            min-width: 19px;
+            font-size: 16px;
+        }
+
+        .admin-sidebar-group {
+            margin: 4px 0;
+        }
+
+        .admin-sidebar-submenu {
+            width: calc(100% - 8px);
+            margin-left: 8px;
+            padding-left: 8px;
+        }
+
+        .admin-sidebar-submenu a {
+            min-height: 39px;
+            padding: 8px 10px;
+            font-size: 11.5px;
+            gap: 9px;
+        }
+
+        .admin-sidebar-submenu a i {
+            width: 16px;
+            min-width: 16px;
         }
     }
 </style>
@@ -335,7 +460,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const isExpanded = button.getAttribute('aria-expanded') === 'true';
 
-            // Tutup semua submenu lainnya
+            // Tutup submenu lainnya
             toggleButtons.forEach(function (otherButton) {
 
                 if (otherButton === button) return;

@@ -1834,7 +1834,7 @@
                         Pengajuan Sedang Diproses
                     </button>
 
-                @else
+                @elseif($bisaAjukanPemberhentian ?? false)
                     {{-- FORM PENGAJUAN PEMBERHENTIAN --}}
                     <form
                         action="{{ route('penghuni.pemberhentian.store') }}"
@@ -1940,6 +1940,21 @@
                             Kirim Pengajuan Pemberhentian
                         </button>
                     </form>
+
+                @else
+                    <div class="booking-notice">
+                        <i class="bi bi-info-circle"></i>
+                        <span>
+                            Saat ini kamu belum dapat mengajukan pemberhentian kontrak.
+                            Pastikan tidak ada pengajuan perpanjangan atau pemberhentian
+                            lain yang masih diproses.
+                        </span>
+                    </div>
+
+                    <button type="button" class="extension-button disabled" disabled>
+                        <i class="bi bi-lock"></i>
+                        Pengajuan Belum Dapat Dilakukan
+                    </button>
                 @endif
             </div>
         @else

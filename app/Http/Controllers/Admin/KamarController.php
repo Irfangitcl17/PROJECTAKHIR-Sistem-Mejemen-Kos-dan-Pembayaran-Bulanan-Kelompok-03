@@ -72,19 +72,19 @@ class KamarController extends Controller
 
         $fotoPath = null;
 
-        // Simpan foto terlebih dahulu.
-        if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('kamar', 'public');
-
-            if (!$fotoPath) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Foto kamar gagal disimpan.',
-                ], 500);
-            }
-        }
-
         try {
+            // Foto kamar baru disimpan ke Supabase Storage.
+            if ($request->hasFile('foto')) {
+                $fotoPath = $request->file('foto')->store('kamar', 's3');
+
+                if (!$fotoPath) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Foto kamar gagal disimpan ke Supabase.',
+                    ], 500);
+                }
+            }
+
             $kamar = DB::transaction(function () use (
                 $validated,
                 $kapasitas,
@@ -123,9 +123,9 @@ class KamarController extends Controller
             ], 201);
 
         } catch (Throwable $e) {
-            // Bersihkan foto jika penyimpanan database gagal.
+            // Bersihkan foto di Supabase jika penyimpanan database gagal.
             if ($fotoPath) {
-                Storage::disk('public')->delete($fotoPath);
+                $this->hapusFotoKamar($fotoPath);
             }
 
             report($e);
@@ -155,19 +155,19 @@ class KamarController extends Controller
         $fotoLama = $kamar->foto;
         $fotoBaru = null;
 
-        // Foto lama tidak dihapus sebelum foto baru berhasil disimpan.
-        if ($request->hasFile('foto')) {
-            $fotoBaru = $request->file('foto')->store('kamar', 'public');
-
-            if (!$fotoBaru) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Foto kamar baru gagal disimpan.',
-                ], 500);
-            }
-        }
-
         try {
+            // Upload foto baru ke Supabase jika pengguna memilih foto.
+            if ($request->hasFile('foto')) {
+                $fotoBaru = $request->file('foto')->store('kamar', 's3');
+
+                if (!$fotoBaru) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Foto kamar baru gagal disimpan ke Supabase.',
+                    ], 500);
+                }
+            }
+
             $kamar = DB::transaction(function () use (
                 $kamar,
                 $validated,
@@ -210,7 +210,7 @@ class KamarController extends Controller
                 && $fotoLama
                 && $fotoLama !== $fotoBaru
             ) {
-                Storage::disk('public')->delete($fotoLama);
+                $this->hapusFotoKamar($fotoLama);
             }
 
             return response()->json([
@@ -220,9 +220,9 @@ class KamarController extends Controller
             ]);
 
         } catch (Throwable $e) {
-            // Jika database gagal, bersihkan foto baru.
+            // Jika database gagal, bersihkan foto baru dari Supabase.
             if ($fotoBaru) {
-                Storage::disk('public')->delete($fotoBaru);
+                $this->hapusFotoKamar($fotoBaru);
             }
 
             report($e);
@@ -248,9 +248,9 @@ class KamarController extends Controller
                 $kamar->delete();
             });
 
-            // Hapus file hanya jika data kamar berhasil dihapus.
+            // Hapus foto dari Supabase hanya jika data kamar berhasil dihapus.
             if ($fotoLama) {
-                Storage::disk('public')->delete($fotoLama);
+                $this->hapusFotoKamar($fotoLama);
             }
 
             return response()->json([
@@ -272,6 +272,39 @@ class KamarController extends Controller
                 'message' => 'Kamar gagal dihapus. Silakan coba kembali.',
             ], 500);
         }
+    }
+
+    /**
+     * Membuat URL publik foto kamar dari Supabase.
+     */
+    private function fotoKamarUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        $baseUrl = rtrim(
+            (string) config('filesystems.disks.s3.url'),
+            '/'
+        );
+
+        if ($baseUrl !== '') {
+            return $baseUrl . '/' . ltrim($path, '/');
+        }
+
+        return Storage::disk('s3')->url($path);
+    }
+
+    /**
+     * Menghapus foto kamar dari Supabase.
+     */
+    private function hapusFotoKamar(?string $path): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        Storage::disk('s3')->delete($path);
     }
 
     /**
@@ -551,9 +584,8 @@ class KamarController extends Controller
             'facilities' => array_values($fasilitas),
             'description' => $kamar->deskripsi ?? '',
 
-            'photo_url' => $kamar->foto
-                ? '/storage/' . ltrim($kamar->foto, '/')
-                : null,
+            // URL foto menggunakan Supabase Storage.
+            'photo_url' => $this->fotoKamarUrl($kamar->foto),
         ];
     }
 
@@ -573,7 +605,7 @@ class KamarController extends Controller
             ->latest('id')
             ->first();
 
-        if (! $booking) {
+        if (!$booking) {
             return null;
         }
 
@@ -649,13 +681,13 @@ class KamarController extends Controller
             $request->user()
         );
 
-        if (! $hasil['ok']) {
+        if (!$hasil['ok']) {
             $payload = [
                 'success' => false,
                 'message' => $hasil['message'],
             ];
 
-            if (! empty($hasil['field'])) {
+            if (!empty($hasil['field'])) {
                 $payload['errors'] = [
                     $hasil['field'] => [$hasil['message']],
                 ];
@@ -690,7 +722,7 @@ class KamarController extends Controller
             $request->user()
         );
 
-        if (! $hasil['ok']) {
+        if (!$hasil['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $hasil['message'],
@@ -725,7 +757,7 @@ class KamarController extends Controller
             $request->user()
         );
 
-        if (! $hasil['ok']) {
+        if (!$hasil['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $hasil['message'],

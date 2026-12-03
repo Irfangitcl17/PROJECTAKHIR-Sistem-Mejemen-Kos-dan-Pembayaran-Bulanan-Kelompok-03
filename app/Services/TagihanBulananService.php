@@ -11,13 +11,10 @@ use Illuminate\Support\Facades\DB;
 class TagihanBulananService
 {
     /**
-     * Membuat tagihan untuk semua booking dan kontrak yang memenuhi syarat.
+     * Menerbitkan tagihan untuk seluruh booking dan kontrak aktif.
      *
-     * Kontrak aktif diproses terlebih dahulu.
-     * Booking yang sudah memiliki kontrak tidak diproses kembali.
-     *
-     * Tagihan kontrak dibuat setiap tanggal 25 untuk bulan berikutnya
-     * sesuai durasi kontrak.
+     * Kontrak diproses terlebih dahulu.
+     * Booking yang sudah memiliki kontrak tidak diproses ulang.
      */
     public function terbitkanSemua(): array
     {
@@ -27,9 +24,6 @@ class TagihanBulananService
             'terlambat' => 0,
         ];
 
-        /*
-         * Proses seluruh kontrak aktif.
-         */
         Contract::query()
             ->where('status', 'aktif')
             ->whereNotNull('booking_id')
@@ -45,10 +39,6 @@ class TagihanBulananService
                 }
             });
 
-        /*
-         * Proses booking lama yang belum memiliki kontrak.
-         * Booking dengan kontrak tidak diproses kembali.
-         */
         Booking::query()
             ->with('kamar')
             ->where('status', 'disetujui')
@@ -69,36 +59,24 @@ class TagihanBulananService
     }
 
     /**
-     * Membuat tagihan untuk satu booking yang belum memiliki kontrak.
-     *
-     * Method tetap dipertahankan untuk kompatibilitas booking lama.
+     * Menerbitkan tagihan bulanan untuk booking yang belum memiliki kontrak.
      */
     public function terbitkanUntukBooking(Booking $booking): array
     {
         return DB::transaction(function () use ($booking) {
             $booking = Booking::query()
                 ->with('kamar')
-                ->whereKey($booking->id)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->findOrFail($booking->id);
 
-            $hasil = [
-                'dibuat' => 0,
-                'terlambat' => 0,
-            ];
+            $hasil = $this->hasilKosong();
 
-            if ($booking->status !== 'disetujui') {
-                return $hasil;
-            }
-
-            /*
-             * Jangan memproses booking yang sudah memiliki kontrak.
-             */
-            if ($booking->contract()->exists()) {
-                return $hasil;
-            }
-
-            if (!$booking->kamar || !$booking->tanggal_masuk) {
+            if (
+                $booking->status !== 'disetujui'
+                || $booking->contract()->exists()
+                || !$booking->kamar
+                || !$booking->tanggal_masuk
+            ) {
                 return $hasil;
             }
 
@@ -112,13 +90,12 @@ class TagihanBulananService
 
             $hariIni = today();
 
-            if ($tanggalMulai->gt($hariIni)) {
-                return $hasil;
-            }
-
             if (
-                $tanggalKeluar
-                && $tanggalKeluar->lt($tanggalMulai)
+                $tanggalMulai->gt($hariIni)
+                || (
+                    $tanggalKeluar
+                    && $tanggalKeluar->lt($tanggalMulai)
+                )
             ) {
                 return $hasil;
             }
@@ -126,10 +103,6 @@ class TagihanBulananService
             $periodeAwal = $tanggalMulai->copy()->startOfMonth();
             $periodeAkhir = $hariIni->copy()->startOfMonth();
 
-            /*
-             * Jika tanggal keluar tersedia, batasi periode
-             * sampai bulan sebelum bulan tanggal keluar.
-             */
             if ($tanggalKeluar) {
                 $bulanKeluar = $tanggalKeluar->copy()->startOfMonth();
 
@@ -145,52 +118,39 @@ class TagihanBulananService
             ) {
                 $kodePeriode = $periode->format('Y-m');
 
-                /*
-                 * Tanggal penerbitan tetap tanggal 25.
-                 */
                 $tanggalTerbit = $this->tanggalTerbitBulanan($periode);
 
-                if ($tanggalTerbit->gt($hariIni)) {
-                    continue;
-                }
-
-                /*
-                 * Jangan menerbitkan tagihan jika tanggal terbit
-                 * sudah melewati tanggal keluar penghuni.
-                 */
                 if (
-                    $tanggalKeluar
-                    && $tanggalTerbit->gt($tanggalKeluar)
+                    $tanggalTerbit->gt($hariIni)
+                    || (
+                        $tanggalKeluar
+                        && $tanggalTerbit->gt($tanggalKeluar)
+                    )
                 ) {
                     continue;
                 }
 
-                /*
-                 * Jatuh tempo tanggal 29.
-                 * Februari menyesuaikan hari terakhir bulan tersebut.
-                 */
-                $tanggalJatuhTempo = $this->tanggalJatuhTempo($periode);
+                $tagihan = Tagihan::query()
+                    ->where('booking_id', $booking->id)
+                    ->where('periode', $kodePeriode)
+                    ->lockForUpdate()
+                    ->first();
 
-                /*
-                 * Cegah tagihan ganda berdasarkan booking dan periode.
-                 */
-                $tagihan = Tagihan::firstOrCreate(
-                    [
+                if (!$tagihan) {
+                    $tagihan = Tagihan::create([
                         'booking_id' => $booking->id,
                         'periode' => $kodePeriode,
-                    ],
-                    [
                         'jumlah' => (int) $booking->kamar->harga,
                         'denda' => 0,
                         'tanggal_terbit' => $tanggalTerbit->toDateString(),
-                        'tanggal_jatuh_tempo' => $tanggalJatuhTempo->toDateString(),
+                        'tanggal_jatuh_tempo' => $this
+                            ->tanggalJatuhTempo($periode)
+                            ->toDateString(),
                         'status' => 'belum_dibayar',
                         'keterangan' => 'Tagihan sewa kamar periode '
-                            . $kodePeriode,
-                    ]
-                );
+                            . $kodePeriode . '.',
+                    ]);
 
-                if ($tagihan->wasRecentlyCreated) {
                     $hasil['dibuat']++;
                 }
 
@@ -204,45 +164,30 @@ class TagihanBulananService
     }
 
     /**
-     * Membuat tagihan berdasarkan kontrak aktif.
+     * Menerbitkan tagihan untuk kontrak aktif.
      *
-     * Aturan:
-     * - Bulan pertama menggunakan tagihan booking yang sudah tersedia.
-     * - Bulan pertama tidak dibuat ulang.
-     * - Bulan kedua dan seterusnya ditagihkan penuh setiap bulan.
-     * - Tagihan diterbitkan tanggal 25.
-     * - Jatuh tempo tanggal 29.
-     * - Tagihan hanya dibuat selama durasi kontrak.
+     * Tagihan pertama tetap berasal dari booking.
+     * Tagihan berikutnya mengikuti siklus kontrak.
      *
-     * Nilai siklus_tagihan tidak mengubah frekuensi pembayaran bulanan.
+     * Jika ditemukan tagihan bulanan lama di dalam suatu siklus,
+     * tagihan lama dipertahankan dan periode yang kosong dibuat
+     * sebagai tagihan bulanan agar tidak terjadi tagihan ganda.
      */
     public function terbitkanUntukKontrak(Contract $contract): array
     {
         return DB::transaction(function () use ($contract) {
             $contract = Contract::query()
                 ->with(['booking', 'kamar'])
-                ->whereKey($contract->id)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->findOrFail($contract->id);
 
-            $hasil = [
-                'dibuat' => 0,
-                'terlambat' => 0,
-            ];
-
-            if ($contract->status !== 'aktif') {
-                return $hasil;
-            }
-
-            /*
-             * Tagihan membutuhkan booking_id.
-             */
-            if (!$contract->booking_id || !$contract->booking) {
-                return $hasil;
-            }
+            $hasil = $this->hasilKosong();
 
             if (
-                !$contract->tanggal_mulai
+                $contract->status !== 'aktif'
+                || !$contract->booking_id
+                || !$contract->booking
+                || !$contract->tanggal_mulai
                 || !$contract->tanggal_akhir
                 || (int) $contract->harga_sewa <= 0
             ) {
@@ -259,25 +204,13 @@ class TagihanBulananService
 
             $hariIni = today();
 
-            if ($tanggalAkhir->lt($tanggalMulai)) {
+            if (
+                $tanggalAkhir->lt($tanggalMulai)
+                || $tanggalMulai->gt($hariIni)
+            ) {
                 return $hasil;
             }
 
-            if ($tanggalMulai->gt($hariIni)) {
-                return $hasil;
-            }
-
-            /*
-             * Hitung durasi kontrak berdasarkan bulan.
-             *
-             * Contoh:
-             * 1 Desember sampai 1 Januari = 1 bulan.
-             * 1 Desember sampai 1 Maret = 3 bulan.
-             * 1 Desember sampai 1 Juni = 6 bulan.
-             *
-             * Bulan pertama sudah menggunakan tagihan booking.
-             * Generator hanya membuat tagihan bulan berikutnya.
-             */
             $jumlahBulanKontrak = (int) ($contract->durasi_bulan ?? 0);
 
             if ($jumlahBulanKontrak <= 0) {
@@ -286,139 +219,167 @@ class TagihanBulananService
                     + ($tanggalAkhir->month - $tanggalMulai->month);
             }
 
-            if ($jumlahBulanKontrak <= 1) {
-                return $hasil;
-            }
-
-            /*
-             * Skema lunas di muka sudah memiliki satu tagihan
-             * sebesar total kewajiban kontrak yang dibuat saat check-in.
-             * Jangan membuat tagihan bulanan tambahan untuk kontrak ini.
-             */
-            if (($contract->skema_pembayaran ?? 'bulanan') === 'lunas') {
-                return $hasil;
-            }
-
-            /*
-             * Periode pertama adalah bulan mulai kontrak.
-             * Tagihan pertama sudah dibuat ketika booking.
-             *
-             * Mulai dari indeks 1 agar bulan pertama tidak
-             * dibuat menjadi tagihan baru.
-             */
-            for (
-                $indeksBulan = 1;
-                $indeksBulan < $jumlahBulanKontrak;
-                $indeksBulan++
+            if (
+                $jumlahBulanKontrak <= 1
+                || ($contract->skema_pembayaran ?? 'bulanan') === 'lunas'
             ) {
-                $periode = $tanggalMulai
+                return $hasil;
+            }
+
+            $jumlahBulanSiklus = $this->jumlahBulanSiklus(
+                $contract->siklus_tagihan
+            );
+
+            $indeksAwalSiklus = 1;
+
+            while ($indeksAwalSiklus < $jumlahBulanKontrak) {
+                $sisaBulanKontrak = $jumlahBulanKontrak
+                    - $indeksAwalSiklus;
+
+                $bulanDitagihkan = min(
+                    $jumlahBulanSiklus,
+                    $sisaBulanKontrak
+                );
+
+                if ($bulanDitagihkan <= 0) {
+                    break;
+                }
+
+                $periodeAwalSiklus = $tanggalMulai
                     ->copy()
                     ->startOfMonth()
-                    ->addMonthsNoOverflow($indeksBulan);
+                    ->addMonthsNoOverflow($indeksAwalSiklus);
 
-                $kodePeriode = $periode->format('Y-m');
+                $tanggalTerbit = $this->tanggalTerbitBulanan(
+                    $periodeAwalSiklus
+                );
 
-                /*
-                 * Terbit setiap tanggal 25.
-                 */
-                $tanggalTerbit = $this->tanggalTerbitBulanan($periode);
-
-                /*
-                 * Belum waktunya menerbitkan tagihan periode ini.
-                 */
                 if ($tanggalTerbit->gt($hariIni)) {
+                    break;
+                }
+
+                $tanggalAkhirSiklus = $tanggalMulai
+                    ->copy()
+                    ->startOfMonth()
+                    ->addMonthsNoOverflow(
+                        $indeksAwalSiklus + $bulanDitagihkan
+                    )
+                    ->subDay()
+                    ->startOfDay();
+
+                if ($tanggalAkhirSiklus->gt($tanggalAkhir)) {
+                    $tanggalAkhirSiklus = $tanggalAkhir->copy();
+                }
+
+                $periodeAwal = $periodeAwalSiklus->copy();
+
+                /*
+                 * Periksa seluruh bulan dalam siklus.
+                 * Jangan hanya memeriksa bulan pertama.
+                 */
+                $tagihanLamaDitemukan = false;
+
+                for ($i = 0; $i < $bulanDitagihkan; $i++) {
+                    $periode = $periodeAwal
+                        ->copy()
+                        ->addMonthsNoOverflow($i);
+
+                    $tagihanLama = $this->cariTagihanPeriode(
+                        $contract,
+                        $periode->format('Y-m')
+                    );
+
+                    if ($tagihanLama) {
+                        $tagihanLamaDitemukan = true;
+                        break;
+                    }
+                }
+
+                if ($tagihanLamaDitemukan) {
+                    /*
+                     * Tagihan lama tidak digabung atau diubah.
+                     * Periode kosong dalam siklus dibuat bulanan.
+                     */
+                    for ($i = 0; $i < $bulanDitagihkan; $i++) {
+                        $periode = $periodeAwal
+                            ->copy()
+                            ->addMonthsNoOverflow($i);
+
+                        $kodePeriode = $periode->format('Y-m');
+
+                        $tanggalTerbitPeriode = $this
+                            ->tanggalTerbitBulanan($periode);
+
+                        if ($tanggalTerbitPeriode->gt($hariIni)) {
+                            continue;
+                        }
+
+                        $tagihan = $this->cariTagihanPeriode(
+                            $contract,
+                            $kodePeriode
+                        );
+
+                        if (!$tagihan) {
+                            $tagihan = $this->buatTagihanKontrak(
+                                $contract,
+                                $kodePeriode,
+                                (int) $contract->harga_sewa,
+                                $tanggalTerbitPeriode,
+                                $periode,
+                                'Tagihan sewa kamar periode '
+                                    . $kodePeriode . '.'
+                            );
+
+                            $hasil['dibuat']++;
+                        } else {
+                            $tagihan = $this->hubungkanTagihanLama(
+                                $tagihan,
+                                $contract
+                            );
+                        }
+
+                        if (
+                            $tagihan
+                            && $this->perbaruiStatusTerlambat($tagihan)
+                        ) {
+                            $hasil['terlambat']++;
+                        }
+                    }
+
+                    $indeksAwalSiklus += $jumlahBulanSiklus;
+
                     continue;
                 }
 
                 /*
-                 * Pastikan periode masih berada dalam durasi kontrak.
+                 * Tidak ditemukan tagihan lama dalam siklus.
+                 * Buat satu tagihan sesuai jumlah bulan siklus.
                  */
-                if ($tanggalTerbit->gt($tanggalAkhir)) {
-                    continue;
-                }
+                $kodePeriode = $periodeAwalSiklus->format('Y-m');
 
-                /*
-                 * Jatuh tempo tanggal 29.
-                 */
-                $tanggalJatuhTempo = $this->tanggalJatuhTempo($periode);
+                $nominalTagihan = (int) $contract->harga_sewa
+                    * $bulanDitagihkan;
 
-                /*
-                 * Periksa tagihan berdasarkan kontrak terlebih dahulu.
-                 */
-                $tagihan = Tagihan::query()
-                    ->where('contract_id', $contract->id)
-                    ->where('periode', $kodePeriode)
-                    ->lockForUpdate()
-                    ->first();
+                $tagihan = $this->buatTagihanKontrak(
+                    $contract,
+                    $kodePeriode,
+                    $nominalTagihan,
+                    $tanggalTerbit,
+                    $periodeAwalSiklus,
+                    $this->buatKeteranganSiklus(
+                        $periodeAwalSiklus,
+                        $tanggalAkhirSiklus,
+                        $bulanDitagihkan
+                    )
+                );
 
-                /*
-                 * Jika belum ditemukan, periksa tagihan booking.
-                 * Ini mencegah duplikasi invoice.
-                 */
-                if (!$tagihan) {
-                    $tagihan = Tagihan::query()
-                        ->where('booking_id', $contract->booking_id)
-                        ->where('periode', $kodePeriode)
-                        ->lockForUpdate()
-                        ->first();
-                }
+                $hasil['dibuat']++;
 
-                if ($tagihan) {
-                    /*
-                     * Jangan menghubungkan invoice yang sudah
-                     * menjadi milik kontrak lain.
-                     */
-                    if (
-                        $tagihan->contract_id !== null
-                        && (int) $tagihan->contract_id !== (int) $contract->id
-                    ) {
-                        continue;
-                    }
-
-                    /*
-                     * Hubungkan invoice lama jika belum terhubung.
-                     */
-                    if ($tagihan->contract_id === null) {
-                        $tagihan->update([
-                            'contract_id' => $contract->id,
-                        ]);
-                    }
-
-                    /*
-                     * Jangan mengubah nominal invoice yang sudah ada.
-                     * Pembayaran yang sudah tercatat harus tetap aman.
-                     */
-                } else {
-                    /*
-                     * Buat tagihan baru untuk bulan berikutnya.
-                     * Nominal selalu harga sewa satu bulan penuh.
-                     *
-                     * DP booking tidak dipotong lagi pada tagihan
-                     * bulan kedua dan seterusnya.
-                     */
-                    $tagihan = Tagihan::create([
-                        'booking_id' => $contract->booking_id,
-                        'contract_id' => $contract->id,
-                        'periode' => $kodePeriode,
-                        'jumlah' => (int) $contract->harga_sewa,
-                        'denda' => 0,
-                        'tanggal_terbit' => $tanggalTerbit->toDateString(),
-                        'tanggal_jatuh_tempo' => $tanggalJatuhTempo->toDateString(),
-                        'status' => 'belum_dibayar',
-                        'keterangan' => 'Tagihan sewa kamar periode '
-                            . $kodePeriode,
-                    ]);
-
-                    $hasil['dibuat']++;
-                }
-
-                /*
-                 * Perbarui status terlambat jika sudah melewati
-                 * tanggal jatuh tempo.
-                 */
                 if ($this->perbaruiStatusTerlambat($tagihan)) {
                     $hasil['terlambat']++;
                 }
+
+                $indeksAwalSiklus += $jumlahBulanSiklus;
             }
 
             return $hasil;
@@ -426,67 +387,155 @@ class TagihanBulananService
     }
 
     /**
-     * Menentukan tanggal penerbitan tagihan.
+     * Mencari tagihan berdasarkan kontrak atau booking dan periode.
+     */
+    private function cariTagihanPeriode(
+        Contract $contract,
+        string $periode
+    ): ?Tagihan {
+        $tagihan = Tagihan::query()
+            ->where('contract_id', $contract->id)
+            ->where('periode', $periode)
+            ->lockForUpdate()
+            ->first();
+
+        if ($tagihan) {
+            return $tagihan;
+        }
+
+        return Tagihan::query()
+            ->where('booking_id', $contract->booking_id)
+            ->where('periode', $periode)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    /**
+     * Menghubungkan tagihan booking lama ke kontrak.
      *
-     * Semua tagihan bulanan diterbitkan tanggal 25.
+     * Nominal dan riwayat pembayaran tidak diubah.
+     */
+    private function hubungkanTagihanLama(
+        Tagihan $tagihan,
+        Contract $contract
+    ): ?Tagihan {
+        if (
+            $tagihan->contract_id !== null
+            && (int) $tagihan->contract_id !== (int) $contract->id
+        ) {
+            return null;
+        }
+
+        if ((int) $tagihan->booking_id !== (int) $contract->booking_id) {
+            return null;
+        }
+
+        if ($tagihan->contract_id === null) {
+            $tagihan->contract_id = $contract->id;
+            $tagihan->save();
+        }
+
+        return $tagihan->fresh();
+    }
+
+    /**
+     * Membuat tagihan baru untuk kontrak.
+     */
+    private function buatTagihanKontrak(
+        Contract $contract,
+        string $periode,
+        int $nominal,
+        Carbon $tanggalTerbit,
+        Carbon $tanggalPeriode,
+        string $keterangan
+    ): Tagihan {
+        return Tagihan::create([
+            'booking_id' => $contract->booking_id,
+            'contract_id' => $contract->id,
+            'periode' => $periode,
+            'jumlah' => $nominal,
+            'denda' => 0,
+            'tanggal_terbit' => $tanggalTerbit->toDateString(),
+            'tanggal_jatuh_tempo' => $this
+                ->tanggalJatuhTempo($tanggalPeriode)
+                ->toDateString(),
+            'status' => 'belum_dibayar',
+            'keterangan' => $keterangan,
+        ]);
+    }
+
+    /**
+     * Mengubah siklus menjadi jumlah bulan.
+     */
+    private function jumlahBulanSiklus(?string $siklus): int
+    {
+        return match ($siklus) {
+            'per_3_bulan' => 3,
+            'per_6_bulan' => 6,
+            default => 1,
+        };
+    }
+
+    /**
+     * Membuat keterangan tagihan berdasarkan periode siklus.
+     */
+    private function buatKeteranganSiklus(
+        Carbon $tanggalMulai,
+        Carbon $tanggalAkhir,
+        int $jumlahBulan
+    ): string {
+        return 'Tagihan sewa kamar periode '
+            . $tanggalMulai->translatedFormat('F Y')
+            . ' sampai '
+            . $tanggalAkhir->translatedFormat('F Y')
+            . ' ('
+            . $jumlahBulan
+            . ' bulan).';
+    }
+
+    /**
+     * Menentukan tanggal penerbitan tagihan, yaitu tanggal 25.
      */
     private function tanggalTerbitBulanan(Carbon $periode): Carbon
     {
         $tanggal = $periode->copy()->startOfMonth();
 
-        $hari = min(25, $tanggal->daysInMonth);
-
-        return $tanggal->day($hari)->startOfDay();
+        return $tanggal
+            ->day(min(25, $tanggal->daysInMonth))
+            ->startOfDay();
     }
 
     /**
-     * Menentukan tanggal jatuh tempo.
-     *
-     * Jatuh tempo tanggal 29.
-     * Februari mengikuti jumlah hari pada bulan tersebut.
+     * Menentukan tanggal jatuh tempo, yaitu tanggal 29
+     * atau hari terakhir bulan jika kurang dari 29 hari.
      */
     private function tanggalJatuhTempo(Carbon $periode): Carbon
     {
         $tanggal = $periode->copy()->startOfMonth();
 
-        $hari = min(29, $tanggal->daysInMonth);
-
-        return $tanggal->day($hari)->startOfDay();
+        return $tanggal
+            ->day(min(29, $tanggal->daysInMonth))
+            ->startOfDay();
     }
 
     /**
-     * Memperbarui status tagihan menjadi terlambat.
-     *
-     * Tagihan mulai terlambat pada tanggal 30,
-     * yaitu satu hari setelah tanggal jatuh tempo 29.
-     *
-     * Tagihan lunas, dibatalkan, dan menunggu verifikasi
-     * tidak diubah statusnya.
+     * Memperbarui status tagihan yang sudah melewati jatuh tempo.
      */
     private function perbaruiStatusTerlambat(Tagihan $tagihan): bool
     {
         $tagihan->refresh();
 
-        if (in_array(
-            $tagihan->status,
-            [
-                'lunas',
-                'dibatalkan',
-                'menunggu_verifikasi',
-            ],
-            true
-        )) {
+        if (
+            in_array(
+                $tagihan->status,
+                ['lunas', 'dibatalkan', 'menunggu_verifikasi'],
+                true
+            )
+            || !$tagihan->tanggal_jatuh_tempo
+        ) {
             return false;
         }
 
-        if (!$tagihan->tanggal_jatuh_tempo) {
-            return false;
-        }
-
-        /*
-         * Jangan ubah status selama ada pembayaran
-         * yang sedang menunggu verifikasi.
-         */
         $adaPembayaranMenunggu = $tagihan->pembayarans()
             ->where('status', 'menunggu_verifikasi')
             ->exists();
@@ -499,24 +548,13 @@ class TagihanBulananService
             $tagihan->tanggal_jatuh_tempo
         )->startOfDay();
 
-        /*
-         * Tanggal 29 masih belum terlambat.
-         * Mulai tanggal 30, status menjadi terlambat.
-         */
         if (!$jatuhTempo->lt(today())) {
-            return false;
-        }
-
-        if ($tagihan->status === 'terlambat') {
             return false;
         }
 
         if (!in_array(
             $tagihan->status,
-            [
-                'belum_dibayar',
-                'dibayar_sebagian',
-            ],
+            ['belum_dibayar', 'dibayar_sebagian'],
             true
         )) {
             return false;
@@ -527,5 +565,16 @@ class TagihanBulananService
         ]);
 
         return true;
+    }
+
+    /**
+     * Format hasil penerbitan tagihan.
+     */
+    private function hasilKosong(): array
+    {
+        return [
+            'dibuat' => 0,
+            'terlambat' => 0,
+        ];
     }
 }

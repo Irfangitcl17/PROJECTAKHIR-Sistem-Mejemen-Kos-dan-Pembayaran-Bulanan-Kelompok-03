@@ -1,6 +1,7 @@
-@extends('layouts.admin')
+@extends('layouts.petugas')
 
-@section('title', 'Jadwal & Checklist Kebersihan')
+@section('page-title', 'Jadwal & Checklist Kebersihan')
+@section('page-subtitle', 'Kelola dan pantau tugas kebersihan yang diberikan kepada kamu.')
 
 @section('content')
 

@@ -1248,6 +1248,113 @@
         transition-duration: .01ms !important;
     }
 }
+
+
+/* ==========================================
+   PENYERAGAMAN KONTRAS WARNA — PETUGAS DATA KAMAR
+   Semua area terang menggunakan teks gelap.
+   Tombol/latar hijau menggunakan teks putih.
+========================================== */
+.kamar-page {
+    color: #24332D;
+}
+.kamar-page .kamar-stat-card,
+.kamar-page .kamar-content-card,
+.kamar-page .kamar-modal-box,
+.kamar-page .kamar-filter-area,
+.kamar-page .kamar-table-wrap {
+    background: #FFFFFF;
+    color: #24332D;
+}
+.kamar-page .kamar-stat-label,
+.kamar-page .kamar-stat-footer,
+.kamar-page .kamar-card-heading p,
+.kamar-page .kamar-table-footer,
+.kamar-page .kamar-form-group small {
+    color: #59675F;
+}
+.kamar-page .kamar-stat-number,
+.kamar-page .kamar-card-heading h3,
+.kamar-page .kamar-table th,
+.kamar-page .kamar-table td,
+.kamar-page .kamar-detail-row strong,
+.kamar-page .kamar-form-group label {
+    color: #24332D;
+}
+.kamar-page .kamar-filter-select,
+.kamar-page .kamar-search input,
+.kamar-page .kamar-form-group input,
+.kamar-page .kamar-form-group select,
+.kamar-page .kamar-form-group textarea {
+    background: #FFFFFF;
+    color: #24332D;
+    border: 1px solid #CBD6CD;
+}
+.kamar-page .kamar-filter-select option,
+.kamar-page .kamar-form-group select option {
+    background: #FFFFFF;
+    color: #24332D;
+}
+.kamar-page .kamar-search input::placeholder,
+.kamar-page .kamar-form-group input::placeholder,
+.kamar-page .kamar-form-group textarea::placeholder {
+    color: #75817A;
+    opacity: 1;
+}
+.kamar-page .kamar-primary-btn {
+    color: #FFFFFF;
+    background: #24483D;
+    border-color: #24483D;
+}
+.kamar-page .kamar-primary-btn:hover:not(:disabled) {
+    color: #FFFFFF;
+    background: #18372E;
+    border-color: #18372E;
+}
+.kamar-page .kamar-secondary-btn,
+.kamar-page .kamar-detail-btn {
+    color: #24332D;
+    background: #F5F3EB;
+    border-color: #DCE3DC;
+}
+.kamar-page .kamar-secondary-btn:hover,
+.kamar-page .kamar-detail-btn:hover {
+    color: #FFFFFF;
+    background: #24483D;
+    border-color: #24483D;
+}
+.kamar-page .kamar-modal-box {
+    max-height: min(90vh, 760px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #AAB8AD #F1F4F0;
+}
+.kamar-page .kamar-modal-header h3 { color: #24332D; }
+.kamar-page .kamar-modal-eyebrow { color: #805B2C; }
+.kamar-page .kamar-close-btn {
+    color: #24483D;
+    background: #EAF1EB;
+}
+.kamar-page .kamar-close-btn:hover {
+    color: #FFFFFF;
+    background: #24483D;
+}
+.kamar-page .kamar-detail-row span { color: #59675F; }
+.kamar-page .kamar-form-group label { color: #24332D; }
+.kamar-page .kamar-form-group small { color: #59675F; }
+.kamar-page .kamar-toast {
+    color: #FFFFFF;
+    background: #18372E;
+}
+@media (max-width: 480px) {
+    .kamar-page .kamar-modal-box {
+        max-height: calc(100dvh - 24px);
+        padding: 18px;
+    }
+}
+
 </style>
 @endpush
 

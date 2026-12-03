@@ -1167,6 +1167,132 @@
         .field-control { color: var(--text); }
         .overlay { z-index: 2000; }
 
+
+
+        /* ==========================================
+           KONSISTENSI KONTRAS WARNA — ADMIN DATA KAMAR
+           Latar terang memakai teks gelap; latar hijau memakai teks putih.
+        ========================================== */
+        .sidebar {
+            background: var(--teal-dark);
+            color: #FFFFFF;
+        }
+        .brand-caption,
+        .side-label,
+        .admin-mini small { color: #D7E5DC; }
+        .nav-link { color: #E4ECE6; }
+        .nav-link:hover,
+        .nav-link.active { background: rgba(255,255,255,.13); color: #FFFFFF; }
+
+        .topbar,
+        .panel,
+        .stat-card,
+        .modal { background: #FFFFFF; color: var(--text); }
+        .topbar h2,
+        .page-heading h1,
+        .panel-header h3,
+        .stat-info strong,
+        .modal-header h3,
+        .detail-item strong { color: #24332D; }
+        .page-heading p,
+        .panel-header p,
+        .stat-info small,
+        .pagination,
+        .detail-item small { color: #59675F; }
+
+        .stat-icon.total { background: #EEF1EF; color: #24332D; }
+        .stat-icon.available { background: #EAF1EB; color: #24483D; }
+        .stat-icon.occupied { background: #F8F1E6; color: #8A642F; }
+        .stat-icon.repair { background: #FBF2F0; color: #A94F48; }
+
+        .btn-primary { background: var(--gold); color: #24332D; }
+        .btn-primary:hover { background: #B8874B; color: #FFFFFF; }
+        .btn-light,
+        .page-btn,
+        .icon-btn,
+        .close-btn {
+            background: #F5F3EB;
+            color: #24332D;
+            border-color: #DCE3DC;
+        }
+        .btn-light:hover,
+        .icon-btn:hover,
+        .close-btn:hover { background: #EAF1EB; color: #18372E; }
+        .btn-danger { background: #FBF2F0; color: #A94F48; }
+
+        .field-control,
+        .form-group input,
+        .form-group select,
+        .form-group textarea,
+        .photo-upload-box input[type="file"] {
+            background: #FFFFFF;
+            color: #24332D;
+            border: 1px solid #CBD6CD;
+        }
+        .field-control::placeholder,
+        .form-group input::placeholder,
+        .form-group textarea::placeholder { color: #75817A; opacity: 1; }
+        .field-control option,
+        .form-group select option { background: #FFFFFF; color: #24332D; }
+        .form-group label,
+        .facility-option { color: #24332D; }
+        .hint,
+        .facility-counter { color: #59675F; }
+        .facility-toolbar,
+        .facility-option,
+        .photo-upload-box { background: #F8F9F6; }
+        .facility-select-all { color: #24483D; }
+        .photo-preview { background: #F5F3EB; }
+        .photo-placeholder { color: #59675F; }
+        .photo-upload-box input[type="file"] { color: #24332D; }
+        .form-group input[readonly] { background: #F1F4F0; color: #42564A; }
+
+        thead { background: #F5F3EB; }
+        th { color: #59675F; }
+        td { color: #24332D; border-top-color: #E5E9E3; }
+        tbody tr:hover { background: #F8FAF7; }
+        .room-number,
+        .price { color: #8A642F; }
+        .room-type { background: #F8F1E6; color: #805B2C; }
+        .status.kosong { background: #EAF1EB; color: #24483D; }
+        .status.booked { background: #F8F1E6; color: #805B2C; }
+        .status.terisi { background: #FFF4DF; color: #805B2C; }
+        .status.perbaikan { background: #FBF2F0; color: #A94F48; }
+        .dp-btn { background: #F8F1E6; color: #805B2C; border-color: #E7D4B7; }
+        .dp-btn.checkin { background: #EAF1EB; color: #24483D; border-color: #C9DCCB; }
+        .dp-btn.cancel { background: #FBF2F0; color: #A94F48; border-color: #E8C9C5; }
+
+        .dp-summary-box { background: #F8F9F6; border-color: #DCE3DC; }
+        .dp-summary-row { color: #59675F; }
+        .dp-summary-row strong { color: #24332D; }
+        .dp-summary-row.highlight strong { color: #805B2C; }
+        .dp-error { color: #A33F3F; }
+        .icon-btn { color: #24483D; }
+        .empty-state { color: #59675F; }
+        .empty-state i { color: #75817A; }
+        .empty-state strong { color: #805B2C; }
+        .page-btn.active { background: var(--green); color: #FFFFFF; border-color: var(--green); }
+        .page-btn:hover:not(:disabled) { color: #24483D; }
+
+        .detail-item { background: #F5F3EB; border-color: #E5E9E3; }
+        .detail-section h4 { color: #805B2C; }
+        .facility-tag { background: #F8F1E6; color: #805B2C; border-color: #E7D4B7; }
+        #detailDescription { color: #42564A !important; }
+
+        .toast { background: #EAF1EB; color: #18372E; border-color: #C9DCCB; }
+        .toast.error { background: #FBF2F0; color: #8F3939; border-color: #E8C9C5; }
+        .dp-summary-box,
+        .dp-summary-box * { text-shadow: none; }
+        .modal-body { background: #FFFFFF; }
+        .modal-footer { background: #FFFFFF; }
+        .modal-close,
+        .close-btn { color: #24332D; }
+        .mobile-backdrop { background: rgba(0,0,0,.55); }
+
+        @media (max-width: 760px) {
+            .sidebar { color: #FFFFFF; }
+        }
+
 </style>
 @endpush
 

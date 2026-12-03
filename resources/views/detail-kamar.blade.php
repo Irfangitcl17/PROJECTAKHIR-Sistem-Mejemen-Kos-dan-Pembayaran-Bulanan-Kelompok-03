@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -767,49 +768,6 @@
 </head>
 <body>
 
-@php
-    $rooms = [
-        1 => [
-            'name' => 'Kamar Minimalis Nyaman',
-            'type' => 'KAMAR SINGLE',
-            'status' => 'Tersedia',
-            'image' => 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85',
-            'description' => 'Kamar dengan konsep minimalis yang dirancang untuk memberikan suasana istirahat yang nyaman dan tenang. Cocok untuk kamu yang membutuhkan tempat tinggal praktis dengan fasilitas sehari-hari.',
-            'facilities' => ['WiFi', 'AC', 'Kamar Mandi']
-        ],
-
-        2 => [
-            'name' => 'Kamar Modern Deluxe',
-            'type' => 'KAMAR DELUXE',
-            'status' => 'Tersedia',
-            'image' => 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=85',
-            'description' => 'Kamar dengan desain modern dan suasana yang lebih luas. Dilengkapi fasilitas untuk mendukung kenyamanan aktivitas dan waktu istirahat sehari-hari.',
-            'facilities' => ['WiFi', 'AC', 'TV']
-        ],
-
-        3 => [
-            'name' => 'Kamar Premium Eksklusif',
-            'type' => 'KAMAR PREMIUM',
-            'status' => 'Tersedia',
-            'image' => 'https://images.unsplash.com/photo-1615874959474-d609969a20ed?auto=format&fit=crop&w=1200&q=85',
-            'description' => 'Pilihan kamar dengan suasana yang lebih eksklusif dan fasilitas tambahan. Dirancang untuk memberikan pengalaman tinggal yang nyaman.',
-            'facilities' => ['WiFi', 'AC', 'Pantry']
-        ],
-
-        4 => [
-            'name' => 'Kamar Elegan dan Luas',
-            'type' => 'KAMAR DELUXE',
-            'status' => 'Penuh',
-            'image' => 'https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=1200&q=85',
-            'description' => 'Kamar dengan desain elegan dan ruang yang lebih luas. Pilihan ini memiliki fasilitas yang mendukung kebutuhan penghuni sehari-hari.',
-            'facilities' => ['WiFi', 'AC', 'Lemari']
-        ],
-    ];
-
-    $room = $rooms[$id] ?? null;
-@endphp
-
-
 <!-- ==============================
      NAVBAR
 ============================== -->
@@ -833,7 +791,7 @@
 </header>
 
 
-@if ($room)
+@if (!empty($room))
 
     <!-- ==============================
          DETAIL KAMAR
@@ -925,35 +883,55 @@
 
                     <div class="facility-list">
 
-                        @foreach ($room['facilities'] as $facility)
+                        @forelse ($room['facilities'] as $facility)
+
+                            @php
+                                $facilityName = strtolower(trim($facility));
+                            @endphp
 
                             <div class="facility-item">
 
                                 <span class="facility-icon">
 
-                                    @if ($facility === 'WiFi')
+                                    @if (str_contains($facilityName, 'wi-fi') || str_contains($facilityName, 'wifi'))
 
                                         <i class="bi bi-wifi"></i>
 
-                                    @elseif ($facility === 'AC')
+                                    @elseif (str_contains($facilityName, 'ac') || str_contains($facilityName, 'pendingin'))
 
                                         <i class="bi bi-snow"></i>
 
-                                    @elseif ($facility === 'TV')
+                                    @elseif (str_contains($facilityName, 'tv') || str_contains($facilityName, 'televisi'))
 
                                         <i class="bi bi-tv"></i>
 
-                                    @elseif ($facility === 'Pantry')
+                                    @elseif (str_contains($facilityName, 'pantry') || str_contains($facilityName, 'dapur'))
 
                                         <i class="bi bi-cup-hot"></i>
 
-                                    @elseif ($facility === 'Lemari')
+                                    @elseif (str_contains($facilityName, 'lemari'))
 
                                         <i class="bi bi-door-closed"></i>
 
-                                    @else
+                                    @elseif (str_contains($facilityName, 'cctv') || str_contains($facilityName, 'keamanan'))
+
+                                        <i class="bi bi-camera-video"></i>
+
+                                    @elseif (str_contains($facilityName, 'laundry') || str_contains($facilityName, 'cuci'))
+
+                                        <i class="bi bi-basket"></i>
+
+                                    @elseif (str_contains($facilityName, 'meja'))
+
+                                        <i class="bi bi-table"></i>
+
+                                    @elseif (str_contains($facilityName, 'kamar mandi') || str_contains($facilityName, 'toilet'))
 
                                         <i class="bi bi-droplet"></i>
+
+                                    @else
+
+                                        <i class="bi bi-check-circle"></i>
 
                                     @endif
 
@@ -963,7 +941,13 @@
 
                             </div>
 
-                        @endforeach
+                        @empty
+
+                            <p class="description">
+                                Informasi fasilitas kamar belum tersedia.
+                            </p>
+
+                        @endforelse
 
                     </div>
 

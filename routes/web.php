@@ -1,6 +1,10 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use App\Models\Kamar;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PembayaranBuktiController;
@@ -18,6 +22,7 @@ use App\Http\Controllers\Admin\KamarController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\PembayaranController;
 use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Admin\ContractRequestController;
 use App\Http\Controllers\Admin\TagihanController as AdminTagihanController;
 use App\Http\Controllers\Admin\PetugasController;
 use App\Http\Controllers\Admin\LaporanController;
@@ -66,8 +71,50 @@ Route::get('/', [HomeController::class, 'index'])
 // ==========================================
 
 Route::get('/kamar/{id}', function ($id) {
-    return view('detail-kamar', compact('id'));
-})->name('kamar.detail');
+
+    // Ambil data kamar berdasarkan ID
+    $kamar = Kamar::find($id);
+
+    // Jika kamar tidak ditemukan
+    if (!$kamar) {
+        return view('detail-kamar', ['room' => null]);
+    }
+
+    // Menyesuaikan status kamar dari database
+    $status = match ($kamar->status) {
+        'tersedia' => $kamar->tersedia ? 'Tersedia' : 'Penuh',
+        'booked_dp' => 'Dipesan (DP)',
+        'terisi' => 'Terisi',
+        'maintenance' => 'Dalam perbaikan',
+        default => ucfirst(str_replace('_', ' ', $kamar->status)),
+    };
+
+    // Menyiapkan data kamar untuk halaman detail
+    $room = [
+        'name' => 'Kamar ' . $kamar->nomor_kamar,
+
+        'type' => 'KAMAR ' . strtoupper($kamar->tipe),
+
+        'status' => $status,
+
+        // Mengambil foto dari Supabase Storage
+        'image' => $kamar->foto
+            ? Storage::disk('s3')->url($kamar->foto)
+            : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85',
+
+        // Mengambil deskripsi kamar
+        'description' => $kamar->deskripsi
+            ?: 'Informasi deskripsi kamar belum tersedia.',
+
+        // Mengambil fasilitas kamar
+        'facilities' => is_array($kamar->fasilitas)
+            ? $kamar->fasilitas
+            : [],
+    ];
+
+    return view('detail-kamar', compact('room'));
+
+})->whereNumber('id')->name('kamar.detail');
 
 
 // ==========================================
@@ -203,6 +250,39 @@ Route::middleware(['auth', 'role:owner'])
 
         Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])
             ->name('booking.destroy');
+
+
+        // ==========================================
+        // PENGAJUAN PERPANJANGAN DAN PEMBERHENTIAN KONTRAK
+        // ==========================================
+
+        Route::prefix('pengajuan-kontrak')
+            ->name('pengajuan-kontrak.')
+            ->controller(ContractRequestController::class)
+            ->group(function () {
+
+                // Halaman daftar pengajuan kontrak
+                Route::get('/', 'index')
+                    ->name('index');
+
+                // Pengajuan perpanjangan
+                Route::patch('/perpanjangan/{extension}/setujui', 'approveExtension')
+                    ->name('perpanjangan.setujui');
+
+                Route::patch('/perpanjangan/{extension}/tolak', 'rejectExtension')
+                    ->name('perpanjangan.tolak');
+
+                // Pengajuan pemberhentian
+                Route::patch('/pemberhentian/{termination}/setujui', 'approveTermination')
+                    ->name('pemberhentian.setujui');
+
+                Route::patch('/pemberhentian/{termination}/tolak', 'rejectTermination')
+                    ->name('pemberhentian.tolak');
+
+                // Penyelesaian checkout setelah tanggal keluar dan kewajiban terpenuhi
+                Route::patch('/pemberhentian/{termination}/selesaikan', 'finishTermination')
+                    ->name('pemberhentian.selesaikan');
+            });
 
 
         // ==========================================
