@@ -49,10 +49,7 @@ use App\Http\Controllers\Petugas\TagihanController as PetugasTagihanController;
 use App\Http\Controllers\Petugas\KamarController as PetugasKamarController;
 use App\Http\Controllers\Petugas\PenghuniController as PetugasPenghuniController;
 use App\Http\Controllers\Petugas\BookingController as PetugasBookingController;
-
-// PERBAIKAN ALIAS CONTROLLER LAPORAN KERUSAKAN PETUGAS
 use App\Http\Controllers\Petugas\LaporanKerusakanController as PetugasLaporanKerusakanController;
-
 use App\Http\Controllers\Petugas\JadwalKebersihanController as PetugasJadwalKebersihanController;
 
 
@@ -186,7 +183,7 @@ Route::middleware(['auth', 'role:owner'])
 
 
         // ==========================================
-        // BOOKING KOS DAN CHECK-OUT OWNER
+        // BOOKING KOS OWNER
         // ==========================================
 
         Route::get('/booking', [BookingController::class, 'index'])
@@ -203,9 +200,6 @@ Route::middleware(['auth', 'role:owner'])
 
         Route::patch('/booking/{booking}/tolak', [BookingController::class, 'reject'])
             ->name('booking.reject');
-
-        Route::patch('/booking/{booking}/checkout', [BookingController::class, 'checkout'])
-            ->name('booking.checkout');
 
         Route::delete('/booking/{booking}', [BookingController::class, 'destroy'])
             ->name('booking.destroy');
@@ -298,6 +292,11 @@ Route::middleware(['auth', 'role:owner'])
             PembayaranController::class,
             'tolak',
         ])->name('pembayaran.tolak');
+
+        Route::patch('/pembayaran/{pembayaran}/refund/konfirmasi', [
+            PembayaranController::class,
+            'konfirmasiRefund',
+        ])->name('pembayaran.refund.konfirmasi');
 
 
         // ==========================================
@@ -490,6 +489,11 @@ Route::middleware(['auth', 'role:petugas'])
         Route::get('/pembayaran', [PetugasPembayaranController::class, 'index'])
             ->name('pembayaran.index');
 
+        Route::post('/pembayaran/tagihan/{tagihan}/tunai', [
+            PetugasPembayaranController::class,
+            'storeTunai',
+        ])->name('pembayaran.tunai');
+
         Route::patch('/pembayaran/{pembayaran}/verifikasi', [
             PetugasPembayaranController::class,
             'verifikasi',
@@ -499,6 +503,11 @@ Route::middleware(['auth', 'role:petugas'])
             PetugasPembayaranController::class,
             'tolak',
         ])->name('pembayaran.tolak');
+
+        Route::patch('/pembayaran/{pembayaran}/refund/konfirmasi', [
+            PetugasPembayaranController::class,
+            'konfirmasiRefund',
+        ])->name('pembayaran.refund.konfirmasi');
 
 
         // ==========================================
@@ -686,4 +695,3 @@ Route::middleware(['auth', 'role:user'])
             ->name('profil.password');
 
     });
-

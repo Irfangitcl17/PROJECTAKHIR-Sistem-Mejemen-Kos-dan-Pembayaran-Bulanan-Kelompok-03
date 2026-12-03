@@ -19,7 +19,8 @@
         $operasionalAktif = request()->routeIs(
             'admin.kamar.*',
             'admin.penghuni.*',
-            'admin.petugas.*'
+            'admin.petugas.*',
+            'admin.pengguna.*'
         );
     @endphp
 
@@ -63,6 +64,14 @@
                    class="{{ request()->routeIs('admin.petugas.*') ? 'active' : '' }}">
                     <i class="bi bi-person-badge-fill"></i>
                     <span>Data Petugas</span>
+                </a>
+            @endif
+
+            @if(Route::has('admin.pengguna.index'))
+                <a href="{{ route('admin.pengguna.index') }}"
+                class="{{ request()->routeIs('admin.pengguna.*') ? 'active' : '' }}">
+                    <i class="bi bi-person-gear"></i>
+                    <span>Manajemen Pengguna</span>
                 </a>
             @endif
 

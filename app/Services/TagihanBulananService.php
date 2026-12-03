@@ -278,11 +278,24 @@ class TagihanBulananService
              * Bulan pertama sudah menggunakan tagihan booking.
              * Generator hanya membuat tagihan bulan berikutnya.
              */
-            $jumlahBulanKontrak =
-                (($tanggalAkhir->year - $tanggalMulai->year) * 12)
-                + ($tanggalAkhir->month - $tanggalMulai->month);
+            $jumlahBulanKontrak = (int) ($contract->durasi_bulan ?? 0);
 
             if ($jumlahBulanKontrak <= 0) {
+                $jumlahBulanKontrak =
+                    (($tanggalAkhir->year - $tanggalMulai->year) * 12)
+                    + ($tanggalAkhir->month - $tanggalMulai->month);
+            }
+
+            if ($jumlahBulanKontrak <= 1) {
+                return $hasil;
+            }
+
+            /*
+             * Skema lunas di muka sudah memiliki satu tagihan
+             * sebesar total kewajiban kontrak yang dibuat saat check-in.
+             * Jangan membuat tagihan bulanan tambahan untuk kontrak ini.
+             */
+            if (($contract->skema_pembayaran ?? 'bulanan') === 'lunas') {
                 return $hasil;
             }
 

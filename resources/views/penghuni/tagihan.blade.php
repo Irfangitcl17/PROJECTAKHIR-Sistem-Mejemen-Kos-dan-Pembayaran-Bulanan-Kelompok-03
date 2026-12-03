@@ -2100,7 +2100,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
     document.getElementById('payMethod').addEventListener('change', syncProofRequirement);
 
-    const MIN_CICILAN = 100000;
     let currentSisaTagihan = 0;
 
     function setAmountError(message) {
@@ -2134,18 +2133,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             return false;
         }
 
-        if (currentSisaTagihan < MIN_CICILAN && nominal < currentSisaTagihan) {
-            setAmountError(`Sisa tagihan kurang dari ${formatRupiah(MIN_CICILAN)}, sehingga wajib dilunasi sekaligus sebesar ${formatRupiah(currentSisaTagihan)}.`);
-            return false;
-        }
-
         if (isLunas && nominal !== currentSisaTagihan) {
             setAmountError(`Mode Bayar Lunas harus sesuai sisa tagihan (${formatRupiah(currentSisaTagihan)}).`);
-            return false;
-        }
-
-        if (!isLunas && currentSisaTagihan >= MIN_CICILAN && nominal < MIN_CICILAN) {
-            setAmountError(`Nominal cicilan minimal ${formatRupiah(MIN_CICILAN)}.`);
             return false;
         }
 
@@ -2159,27 +2148,20 @@ body { background:#F5F3EB !important; color:#24332D !important; }
         const amountInput = document.getElementById('payAmount');
         const hintEl = document.getElementById('payAmountHint');
 
-        const wajibLunas = currentSisaTagihan < MIN_CICILAN;
-        cicilRadio.disabled = wajibLunas;
-
-        if (wajibLunas) {
-            lunasRadio.checked = true;
-        }
+        cicilRadio.disabled = false;
 
         if (lunasRadio.checked) {
             amountInput.value = currentSisaTagihan;
             amountInput.readOnly = true;
             amountInput.min = 1;
             amountInput.max = currentSisaTagihan;
-            hintEl.textContent = wajibLunas
-                ? `Sisa tagihan kurang dari ${formatRupiah(MIN_CICILAN)}, wajib dilunasi sekaligus (${formatRupiah(currentSisaTagihan)}).`
-                : `Pembayaran penuh sesuai sisa tagihan (${formatRupiah(currentSisaTagihan)}).`;
+            hintEl.textContent = `Pembayaran penuh sesuai sisa tagihan (${formatRupiah(currentSisaTagihan)}).`;
             setAmountError('');
         } else {
             amountInput.readOnly = false;
-            amountInput.min = MIN_CICILAN;
+            amountInput.min = 1;
             amountInput.max = currentSisaTagihan;
-            hintEl.textContent = `Minimal cicilan ${formatRupiah(MIN_CICILAN)}, maksimal ${formatRupiah(currentSisaTagihan)}.`;
+            hintEl.textContent = `Nominal cicilan bebas (lebih dari Rp 0), maksimal ${formatRupiah(currentSisaTagihan)}.`;
             amountInput.focus();
             amountInput.select();
             validatePayAmount();

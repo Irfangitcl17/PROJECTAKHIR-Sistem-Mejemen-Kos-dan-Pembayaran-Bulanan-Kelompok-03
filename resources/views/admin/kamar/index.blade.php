@@ -1493,6 +1493,20 @@
                 </div>
 
                 <div style="display:grid;gap:12px;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div>
+                            <label for="dpDurasi" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">Durasi Kontrak *</label>
+                            <select id="dpDurasi" name="durasi_sewa_bulan" class="field-control" style="width:100%;" required>
+                                <option value="1">1 Bulan</option><option value="3">3 Bulan</option><option value="6">6 Bulan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="dpSkema" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">Skema Pembayaran *</label>
+                            <select id="dpSkema" name="skema_pembayaran" class="field-control" style="width:100%;" required>
+                                <option value="bulanan">Bayar Bulanan</option><option value="lunas">Lunas di Muka</option><option value="cicilan">Cicilan (Minimal 3 Kali)</option>
+                            </select>
+                        </div>
+                    </div>
                     <div>
                         <label for="dpNamaLengkap" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
                             Nama Lengkap Calon Penghuni <span style="color:#D58F8F;">*</span>
@@ -1549,7 +1563,7 @@
                         <label for="dpNominal" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
                             Nominal DP (Rp) <span style="color:#D58F8F;">*</span>
                         </label>
-                        <input type="number" id="dpNominal" name="nominal_dp" class="field-control" style="width:100%;" min="300000" step="1" required>
+                        <input type="number" id="dpNominal" name="nominal_dp" class="field-control" style="width:100%;" min="1" step="1" required>
                         <small id="dpNominalHint" style="display:block;margin-top:4px;font-size:11px;color:#A9B0B8;">
                             Minimal 30% dari harga sewa.
                         </small>
@@ -1746,7 +1760,7 @@ function normalizeRoom(room) {
         capacity,
         bathroom: normalizeBathroom(room.jenis_kamar_mandi ?? room.bathroom),
         status: normalizeStatus(room.status),
-        minDp: Number(room.min_dp ?? Math.min(Number(room.harga ?? room.price ?? 0), Math.max(300000, Math.ceil(Number(room.harga ?? room.price ?? 0) * 0.3)))),
+        minDp: Number(room.min_dp ?? Math.min(Number(room.harga ?? room.price ?? 0), Math.ceil(Number(room.harga ?? room.price ?? 0) * 0.3))),
         activeDpBooking: room.active_dp_booking ?? null,
         facilities: normalizeFacilities(room.fasilitas ?? room.facilities),
         description: String(room.deskripsi ?? room.description ?? ''),
@@ -2798,7 +2812,7 @@ function setDpError(elId, message) {
 function updateDpSummary() {
     if (!activeDpRoom) return;
     const price = Number(activeDpRoom.price || 0);
-    const minDp = Number(activeDpRoom.minDp || Math.min(price, Math.max(300000, Math.ceil(price * 0.3))));
+    const minDp = Number(activeDpRoom.minDp || Math.min(price, Math.ceil(price * 0.3)));
     const raw = $('dpNominal').value.trim();
     const dp = Number(raw || 0);
     const sisa = Math.max(0, price - (Number.isFinite(dp) && dp > 0 ? dp : 0));
@@ -2812,7 +2826,7 @@ function updateDpSummary() {
         return false;
     }
     if (dp < minDp) {
-        setDpError('dpNominalError', `Nominal DP minimal ${formatRupiah(minDp)} (30% harga sewa atau minimal Rp 300.000).`);
+        setDpError('dpNominalError', `Nominal DP minimal ${formatRupiah(minDp)} (tepat 30% dari harga sewa).`);
         return false;
     }
     if (dp > price) {
@@ -2849,8 +2863,10 @@ function openBookingDpModal(id) {
     $('dpNominal').min = room.minDp;
     $('dpNominal').max = room.price;
     $('dpNominal').value = room.minDp;
-    $('dpNominalHint').textContent = `Minimal DP ${formatRupiah(room.minDp)} — Maksimal ${formatRupiah(room.price)}.`;
+    $('dpNominalHint').textContent = `DP tepat 30%: ${formatRupiah(room.minDp)} — Maksimal ${formatRupiah(room.price)}.`;
     $('dpRencanaCheckin').value = @json(now()->toDateString());
+    $('dpDurasi').value = '1';
+    $('dpSkema').value = 'bulanan';
     $('dpTanggalBayar').value = @json(now()->toDateString());
 
     ['dpNamaError', 'dpWhatsappError', 'dpCheckinError', 'dpNominalError'].forEach(errId => setDpError(errId, ''));
@@ -2891,6 +2907,8 @@ $('bookingDpForm').addEventListener('submit', async event => {
             nama_lengkap: $('dpNamaLengkap').value.trim(),
             no_whatsapp: $('dpWhatsapp').value.trim(),
             rencana_checkin: $('dpRencanaCheckin').value,
+            durasi_sewa_bulan: Number($('dpDurasi').value),
+            skema_pembayaran: $('dpSkema').value,
             metode_pembayaran: $('dpMetode').value,
             nominal_dp: Number($('dpNominal').value),
             tanggal_bayar_dp: $('dpTanggalBayar').value

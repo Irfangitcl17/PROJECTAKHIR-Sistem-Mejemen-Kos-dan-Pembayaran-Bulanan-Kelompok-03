@@ -19,6 +19,7 @@ class KamarController extends Controller
     public function __construct(
         protected BookingDpService $bookingDpService
     ) {}
+
     /**
      * Menampilkan halaman Data Kamar.
      */
@@ -568,7 +569,7 @@ class KamarController extends Controller
         $booking = Booking::query()
             ->with(['user', 'tagihans.pembayarans'])
             ->where('kamar_id', $kamar->id)
-            ->where('status', 'menunggu')
+            ->where('status', 'disetujui')
             ->latest('id')
             ->first();
 
@@ -577,9 +578,27 @@ class KamarController extends Controller
         }
 
         $tagihan = $booking->tagihans->sortByDesc('id')->first();
-        $totalTagihan = $tagihan ? ((int) $tagihan->jumlah + (int) $tagihan->denda) : (int) $kamar->harga;
+
+        $jumlahDasarTagihan = $tagihan
+            ? (int) $tagihan->jumlah
+            : (int) $kamar->harga;
+
+        /*
+         * Untuk skema lunas, ringkasan harus menampilkan seluruh
+         * nilai sewa kontrak 3 atau 6 bulan, bukan hanya satu bulan.
+         */
+        if (($booking->skema_pembayaran ?? 'bulanan') === 'lunas') {
+            $durasiKontrak = max(1, (int) ($booking->durasi_sewa_bulan ?? 1));
+            $jumlahDasarTagihan = (int) $kamar->harga * $durasiKontrak;
+        }
+
+        $totalTagihan = $jumlahDasarTagihan
+            + (int) ($tagihan?->denda ?? 0);
+
         $terbayar = $tagihan
-            ? (int) $tagihan->pembayarans->where('status', 'disetujui')->sum('jumlah_bayar')
+            ? (int) $tagihan->pembayarans
+                ->where('status', 'disetujui')
+                ->sum('jumlah_bayar')
             : (int) ($booking->nominal_dp ?? 0);
         $sisa = max(0, $totalTagihan - $terbayar);
 
@@ -606,6 +625,8 @@ class KamarController extends Controller
             'rencana_checkin' => ['required', 'date', 'after_or_equal:today'],
             'metode_pembayaran' => ['required', 'in:transfer,tunai,qris'],
             'nominal_dp' => ['required', 'integer', 'min:1'],
+            'durasi_sewa_bulan' => ['nullable', 'integer', 'in:1,3,6'],
+            'skema_pembayaran' => ['nullable', 'in:bulanan,lunas,cicilan'],
             'tanggal_bayar_dp' => ['required', 'date', 'before_or_equal:today'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap calon penghuni wajib diisi.',
@@ -622,7 +643,11 @@ class KamarController extends Controller
             'tanggal_bayar_dp.before_or_equal' => 'Tanggal bayar DP tidak boleh melebihi hari ini.',
         ]);
 
-        $hasil = $this->bookingDpService->buatBookingDenganDp($kamar, $validated, $request->user());
+        $hasil = $this->bookingDpService->buatBookingDenganDp(
+            $kamar,
+            $validated,
+            $request->user()
+        );
 
         if (! $hasil['ok']) {
             $payload = [
@@ -659,7 +684,11 @@ class KamarController extends Controller
             'metode_pembayaran.in' => 'Metode pelunasan harus Transfer Bank, QRIS, atau Tunai.',
         ]);
 
-        $hasil = $this->bookingDpService->pelunasanDanCheckIn($kamar, $validated, $request->user());
+        $hasil = $this->bookingDpService->pelunasanDanCheckIn(
+            $kamar,
+            $validated,
+            $request->user()
+        );
 
         if (! $hasil['ok']) {
             return response()->json([
@@ -677,6 +706,12 @@ class KamarController extends Controller
 
     /**
      * Membatalkan booking DP dan mengembalikan kamar ke status Tersedia.
+     *
+     * Jika pembatalan dilakukan Admin:
+     * - DP yang sudah disetujui wajib dikembalikan 100%.
+     * - DP hangus bernilai Rp0.
+     * - Pembayaran DP asli tetap disimpan.
+     * - Refund dicatat sebagai transaksi terpisah.
      */
     public function batalBookingDp(Request $request, Kamar $kamar)
     {
@@ -697,10 +732,25 @@ class KamarController extends Controller
             ], $hasil['status']);
         }
 
+        $refund = $hasil['refund'] ?? null;
+
         return response()->json([
             'success' => true,
             'message' => $hasil['message'],
+
             'data' => $this->formatKamar($hasil['kamar']),
+
+            'refund' => $refund ? [
+                'id' => $refund->id,
+                'booking_id' => $refund->booking_id,
+                'jenis_pembayaran' => $refund->jenis_pembayaran,
+                'jumlah_bayar' => (int) $refund->jumlah_bayar,
+                'metode_pembayaran' => $refund->metode_pembayaran,
+                'status' => $refund->status,
+                'tanggal_pembayaran' => $refund->tanggal_pembayaran?->toDateString(),
+            ] : null,
+
+            'dp_hangus' => (int) ($hasil['dp_hangus'] ?? 0),
         ]);
     }
 }

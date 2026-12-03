@@ -175,6 +175,8 @@ class KamarController extends Controller
                 'date',
                 'after_or_equal:today',
             ],
+            'durasi_sewa_bulan' => ['required', 'integer', 'in:1,3,6'],
+            'skema_pembayaran' => ['required', 'in:bulanan,lunas,cicilan'],
             'metode_pembayaran' => [
                 'required',
                 'in:transfer,tunai,qris',
@@ -213,6 +215,10 @@ class KamarController extends Controller
             'tanggal_masuk.required' => 'Rencana tanggal check-in wajib diisi.',
             'tanggal_masuk.date' => 'Format tanggal check-in tidak valid.',
             'tanggal_masuk.after_or_equal' => 'Rencana tanggal check-in tidak boleh tanggal yang sudah lewat.',
+            'durasi_sewa_bulan.required' => 'Durasi kontrak wajib dipilih.',
+            'durasi_sewa_bulan.in' => 'Durasi kontrak hanya tersedia 1, 3, atau 6 bulan.',
+            'skema_pembayaran.required' => 'Skema pembayaran wajib dipilih.',
+            'skema_pembayaran.in' => 'Skema pembayaran tidak valid.',
             'metode_pembayaran.required' => 'Metode pembayaran DP wajib dipilih.',
             'metode_pembayaran.in' => 'Metode pembayaran harus Transfer Bank, QRIS, atau Tunai.',
             'nominal_dp.required' => 'Nominal DP wajib diisi.',
@@ -223,6 +229,12 @@ class KamarController extends Controller
             'bukti_pembayaran.max' => 'Ukuran file bukti maksimal 2 MB.',
             'catatan.max' => 'Catatan maksimal 500 karakter.',
         ]);
+
+        if ((int) $validated['durasi_sewa_bulan'] === 1 && $validated['skema_pembayaran'] !== 'bulanan') {
+            throw ValidationException::withMessages([
+                'skema_pembayaran' => 'Kontrak 1 bulan menggunakan skema pembayaran bulanan. Skema lunas di muka dan cicilan tersedia untuk kontrak 3 atau 6 bulan.',
+            ]);
+        }
 
         $user = $request->user();
 
@@ -340,11 +352,11 @@ class KamarController extends Controller
                 $minimalDp = BookingDpService::hitungMinimalDp($hargaKamar);
                 $nominalDp = (int) $validated['nominal_dp'];
 
-                if ($nominalDp < $minimalDp) {
+                if ($nominalDp !== $minimalDp) {
                     throw ValidationException::withMessages([
-                        'nominal_dp' => 'Nominal DP minimal Rp '
+                        'nominal_dp' => 'Nominal DP harus tepat Rp '
                             . number_format($minimalDp, 0, ',', '.')
-                            . ' (30% dari harga kamar atau minimal Rp 300.000).',
+                            . ' (tepat 30% dari harga sewa kamar).',
                     ]);
                 }
 
@@ -391,19 +403,20 @@ class KamarController extends Controller
                     'kamar_id' => $kamar->id,
                     'tanggal_booking' => today()->toDateString(),
                     'tanggal_masuk' => $rencanaCheckIn->toDateString(),
+                    'durasi_sewa_bulan' => (int) $validated['durasi_sewa_bulan'],
+                    'skema_pembayaran' => $validated['skema_pembayaran'],
                     'nominal_dp' => $nominalDp,
                     'tenggat_dp' => null,
-                    'kebijakan_dp' => 'DP minimal 30% dari harga sewa kamar atau minimal Rp 300.000. Sisa pelunasan dibayarkan saat check-in.',
+                    'kebijakan_dp' => 'DP tepat 30% dari harga sewa kamar. Sisa tagihan bulan pertama dibayarkan sesuai skema pembayaran.',
                     'status' => 'menunggu',
                     'catatan' => $validated['catatan'] ?? null,
                 ]);
 
                 /*
-                 * Mengubah status kamar.
+                 * Status kamar tetap tersedia selama DP belum
+                 * diverifikasi Owner. Reservasi dilakukan pada
+                 * tahap persetujuan, bukan saat pengajuan.
                  */
-                $kamar->update([
-                    'status' => 'booked_dp',
-                ]);
 
                 /*
                  * Membuat tagihan pertama.

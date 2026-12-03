@@ -61,6 +61,283 @@
         </div>
     </section>
 
+    {{-- FORM PEMBAYARAN TUNAI --}}
+    <section class="payment-card cash-payment-card">
+        <div class="payment-card-heading">
+            <div>
+                <h3>Catat Pembayaran Tunai</h3>
+                <p>Catat pembayaran yang diterima langsung oleh Petugas.</p>
+            </div>
+            <span class="cash-form-badge">
+                <i class="bi bi-cash-stack"></i>
+                Pembayaran Tunai
+            </span>
+        </div>
+
+        @if ($tagihanTunai->isEmpty())
+            <div class="payment-proof-placeholder">
+                <i class="bi bi-receipt"></i>
+                <strong>Tidak ada tagihan yang perlu dibayar</strong>
+                <span>Tagihan penghuni yang masih memiliki sisa pembayaran akan muncul di sini.</span>
+            </div>
+        @else
+            <form
+                method="POST"
+                id="cashPaymentForm"
+                class="cash-payment-form"
+                action="{{ route('petugas.pembayaran.tunai', ['tagihan' => '__TAGIHAN_ID__']) }}"
+            >
+                @csrf
+
+                <div class="cash-form-grid">
+                    <div class="cash-form-field cash-form-field-full">
+                        <label for="cashTagihan">
+                            Pilih Tagihan
+                            <span class="cash-required">*</span>
+                        </label>
+
+                        <select
+                            name="tagihan_pilihan"
+                            id="cashTagihan"
+                            class="payment-form-control"
+                            required
+                        >
+                            <option value="">-- Pilih Tagihan Penghuni --</option>
+
+                            @foreach ($tagihanTunai as $tagihan)
+                                <option
+                                    value="{{ $tagihan['id'] }}"
+                                    data-sisa="{{ $tagihan['sisa'] }}"
+                                >
+                                    {{ $tagihan['penghuni'] }}
+                                    - Kamar {{ $tagihan['kamar'] }}
+                                    - {{ $tagihan['invoice'] }}
+                                    - Sisa Rp {{ number_format($tagihan['sisa'], 0, ',', '.') }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <small class="cash-field-hint">
+                            Pilih tagihan penghuni yang akan dibayarkan secara tunai.
+                        </small>
+                    </div>
+
+                    <div class="cash-form-field">
+                        <label for="cashAmount">
+                            Nominal Diterima
+                            <span class="cash-required">*</span>
+                        </label>
+
+                        <div class="cash-input-wrapper">
+                            <span>Rp</span>
+                            <input
+                                type="number"
+                                name="jumlah_bayar"
+                                id="cashAmount"
+                                class="payment-form-control"
+                                min="1"
+                                step="1"
+                                placeholder="Masukkan nominal"
+                                required
+                            >
+                        </div>
+
+                        <small class="cash-field-hint" id="cashRemainingInfo">
+                            Pilih tagihan untuk melihat sisa pembayaran.
+                        </small>
+                    </div>
+
+                    <div class="cash-form-field">
+                        <label for="cashDate">
+                            Tanggal Pembayaran
+                            <span class="cash-required">*</span>
+                        </label>
+
+                        <input
+                            type="date"
+                            name="tanggal_pembayaran"
+                            id="cashDate"
+                            class="payment-form-control"
+                            value="{{ today()->toDateString() }}"
+                            max="{{ today()->toDateString() }}"
+                            required
+                        >
+
+                        <small class="cash-field-hint">
+                            Tanggal penerimaan uang dari penghuni.
+                        </small>
+                    </div>
+
+                    <div class="cash-form-field cash-form-field-full">
+                        <label for="cashNote">
+                            Catatan
+                            <span class="cash-optional">(Opsional)</span>
+                        </label>
+
+                        <textarea
+                            name="catatan"
+                            id="cashNote"
+                            class="payment-form-control"
+                            rows="3"
+                            maxlength="1000"
+                            placeholder="Tambahkan catatan jika diperlukan..."
+                        ></textarea>
+
+                        <small class="cash-field-hint">
+                            Contoh: pembayaran diterima langsung di kantor kos.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="cash-form-footer">
+                    <div class="cash-form-notice">
+                        <i class="bi bi-info-circle"></i>
+                        <span>Pastikan nominal yang diterima sesuai dengan pembayaran penghuni.</span>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="payment-btn success cash-submit-button"
+                        id="cashSubmitBtn"
+                        disabled
+                    >
+                        <i class="bi bi-cash-stack"></i>
+                        Simpan Pembayaran Tunai
+                    </button>
+                </div>
+            </form>
+        @endif
+    </section>
+
+    {{-- TABEL PENGEMBALIAN DP --}}
+    <section class="payment-card refund-card">
+        <div class="payment-card-heading">
+            <div>
+                <h3>Pengembalian DP</h3>
+                <p>Kelola pengembalian uang DP kepada penghuni akibat pembatalan oleh pihak pengelola.</p>
+            </div>
+
+            <span class="payment-record-count">
+                {{ count($refunds ?? []) }} Pengembalian
+            </span>
+        </div>
+
+        <div class="refund-info">
+            <i class="bi bi-info-circle"></i>
+            <span>
+                Konfirmasi hanya dilakukan setelah uang benar-benar dikembalikan kepada penghuni,
+                baik secara tunai maupun transfer.
+            </span>
+        </div>
+
+        <div class="payment-table-wrap">
+            <table class="payment-table refund-table">
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Penghuni</th>
+                        <th>Kamar</th>
+                        <th>Tanggal</th>
+                        <th>Nominal Refund</th>
+                        <th>Status</th>
+                        <th>Metode</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse ($refunds ?? [] as $refund)
+                        <tr>
+                            <td>{{ $loop->iteration }}</td>
+
+                            <td>
+                                <span class="payment-tenant-name">
+                                    {{ $refund['name'] ?? '-' }}
+                                </span>
+                                <span class="payment-sub-text">REFUND DP</span>
+                            </td>
+
+                            <td>{{ $refund['room'] ?? '-' }}</td>
+
+                            <td>
+                                {{ !empty($refund['date']) ? \Carbon\Carbon::parse($refund['date'])->format('d/m/Y') : '-' }}
+                            </td>
+
+                            <td>
+                                <span class="payment-amount">
+                                    Rp {{ number_format((float) ($refund['amount'] ?? 0), 0, ',', '.') }}
+                                </span>
+                            </td>
+
+                            <td>
+                                @if (($refund['rawStatus'] ?? '') === 'disetujui')
+                                    <span class="payment-status approved">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        Disetujui
+                                    </span>
+                                @else
+                                    <span class="payment-status pending">
+                                        <i class="bi bi-hourglass-split"></i>
+                                        Menunggu
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td>
+                                @if (($refund['method'] ?? '') === 'tunai')
+                                    Tunai
+                                @elseif (($refund['method'] ?? '') === 'transfer')
+                                    Transfer
+                                @else
+                                    -
+                                @endif
+                            </td>
+
+                            <td>
+                                @if (($refund['rawStatus'] ?? '') === 'menunggu_verifikasi')
+                                    <button
+                                        type="button"
+                                        class="payment-action-btn refund-open-btn"
+                                        data-id="{{ $refund['id'] }}"
+                                    >
+                                        <i class="bi bi-cash-coin"></i>
+                                        Konfirmasi
+                                    </button>
+                                @elseif (!empty($refund['receiptUrl']))
+                                    <a
+                                        href="{{ $refund['receiptUrl'] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="payment-action-btn"
+                                    >
+                                        <i class="bi bi-receipt"></i>
+                                        Kuitansi
+                                    </a>
+                                @else
+                                    <span class="payment-sub-text">Sudah diproses</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8">
+                                <div class="payment-empty-state">
+                                    <i class="bi bi-wallet2"></i>
+                                    Belum ada data pengembalian DP.
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="payment-table-footer">
+            <span>Data pengembalian DP penghuni</span>
+            <span>Pengembalian KosHaven</span>
+        </div>
+    </section>
+
     {{-- TABEL PEMBAYARAN --}}
     <section class="payment-card">
         <div class="payment-card-heading">
@@ -125,6 +402,7 @@
                 <span class="payment-eyebrow">INFORMASI TRANSAKSI</span>
                 <h3 id="modalTitle">Detail Pembayaran</h3>
             </div>
+
             <button class="payment-close-modal" type="button" id="closeModal"
                     aria-label="Tutup modal">
                 <i class="bi bi-x-lg"></i>
@@ -220,6 +498,97 @@
     </div>
 </div>
 
+{{-- MODAL KONFIRMASI PENGEMBALIAN DP --}}
+<div class="payment-modal-overlay" id="refundModal" role="dialog"
+     aria-modal="true" aria-labelledby="refundModalTitle">
+
+    <div class="payment-modal refund-modal">
+        <div class="payment-modal-header">
+            <div>
+                <span class="payment-eyebrow">PENGEMBALIAN DANA</span>
+                <h3 id="refundModalTitle">Konfirmasi Refund DP</h3>
+            </div>
+
+            <button
+                class="payment-close-modal"
+                type="button"
+                id="closeRefundModal"
+                aria-label="Tutup modal"
+            >
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="payment-modal-body">
+            <div class="refund-confirm-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                <div>
+                    <strong>Pastikan uang sudah dikembalikan!</strong>
+                    <span>
+                        Konfirmasi ini menandakan bahwa Petugas telah benar-benar
+                        mengembalikan uang kepada penghuni.
+                    </span>
+                </div>
+            </div>
+
+            <div class="payment-detail-grid">
+                <div class="payment-detail-item">
+                    <small>Nama Penghuni</small>
+                    <strong id="refundName">-</strong>
+                </div>
+
+                <div class="payment-detail-item">
+                    <small>Nominal Pengembalian</small>
+                    <strong id="refundAmount">-</strong>
+                </div>
+            </div>
+
+            <div class="refund-method-field">
+                <label for="refundMethod">
+                    Metode Pengembalian <span class="payment-required">*</span>
+                </label>
+
+                <select
+                    id="refundMethod"
+                    class="payment-form-control"
+                    required
+                >
+                    <option value="">-- Pilih Metode --</option>
+                    <option value="tunai">Tunai</option>
+                    <option value="transfer">Transfer Bank</option>
+                </select>
+            </div>
+
+            <div class="refund-confirm-note">
+                <i class="bi bi-shield-check"></i>
+                <span>
+                    Setelah dikonfirmasi, sistem akan mencatat Petugas,
+                    tanggal pengembalian, metode, dan menerbitkan kuitansi.
+                </span>
+            </div>
+        </div>
+
+        <div class="payment-modal-actions">
+            <button
+                class="payment-btn secondary"
+                type="button"
+                id="cancelRefundModal"
+            >
+                Batal
+            </button>
+
+            <button
+                class="payment-btn success"
+                type="button"
+                id="confirmRefundBtn"
+            >
+                <i class="bi bi-check-circle"></i>
+                Konfirmasi Pengembalian
+            </button>
+        </div>
+    </div>
+</div>
+
 {{-- TOAST --}}
 <div class="payment-toast" id="toast" role="status" aria-live="polite">
     <i class="bi bi-check-circle-fill"></i>
@@ -267,12 +636,10 @@
         align-items: center;
         justify-content: space-between;
         gap: 24px;
-
         width: 100%;
         min-width: 0;
         padding: 28px 30px;
         margin: 0 0 28px;
-
         background: rgba(255,255,255,.55);
         border: 1px solid rgba(232,232,223,.9);
         border-radius: 13px;
@@ -407,6 +774,176 @@
         color: var(--payment-muted);
         font-size: 10px;
         margin-top: 6px;
+    }
+
+    /* FORM PEMBAYARAN TUNAI */
+
+    .cash-payment-card {
+        margin-bottom: 24px;
+    }
+
+    .cash-form-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex-shrink: 0;
+        padding: 8px 12px;
+        background: var(--payment-success-bg);
+        border: 1px solid #cce4d3;
+        border-radius: 20px;
+        color: var(--payment-success);
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .cash-payment-form {
+        width: 100%;
+        padding: 24px;
+        background: #fff;
+    }
+
+    .cash-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px 20px;
+        width: 100%;
+    }
+
+    .cash-form-field {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .cash-form-field-full {
+        grid-column: 1 / -1;
+    }
+
+    .cash-form-field label {
+        display: block;
+        margin: 0;
+        color: var(--payment-primary);
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.5;
+    }
+
+    .cash-required {
+        color: var(--payment-danger);
+        margin-left: 2px;
+    }
+
+    .cash-optional {
+        color: var(--payment-muted);
+        font-size: 10px;
+        font-weight: 400;
+        margin-left: 3px;
+    }
+
+    .cash-form-field .payment-form-control {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: 43px;
+        padding: 11px 13px;
+        border: 1px solid var(--payment-border);
+        border-radius: 8px;
+        background-color: #fff;
+        color: var(--payment-text);
+        font-family: inherit;
+        font-size: 11px;
+        line-height: 1.5;
+        outline: none;
+        box-shadow: none;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+    .cash-form-field select.payment-form-control {
+        cursor: pointer;
+    }
+
+    .cash-form-field textarea.payment-form-control {
+        min-height: 90px;
+        resize: vertical;
+    }
+
+    .cash-form-field .payment-form-control:focus {
+        border-color: var(--payment-gold);
+        box-shadow: 0 0 0 3px rgba(185,154,93,.12);
+    }
+
+    .cash-form-field .payment-form-control::placeholder {
+        color: #a0aaa3;
+    }
+
+    .cash-field-hint {
+        display: block;
+        min-height: 14px;
+        color: var(--payment-muted);
+        font-size: 9px;
+        line-height: 1.6;
+    }
+
+    .cash-input-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    .cash-input-wrapper > span {
+        position: absolute;
+        top: 50%;
+        left: 13px;
+        z-index: 1;
+        transform: translateY(-50%);
+        color: var(--payment-muted);
+        font-size: 11px;
+        font-weight: 700;
+        pointer-events: none;
+    }
+
+    .cash-input-wrapper input {
+        padding-left: 38px !important;
+    }
+
+    .cash-form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-top: 25px;
+        padding-top: 20px;
+        border-top: 1px solid var(--payment-border);
+    }
+
+    .cash-form-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        max-width: 450px;
+        color: var(--payment-muted);
+        font-size: 10px;
+        line-height: 1.7;
+    }
+
+    .cash-form-notice i {
+        flex-shrink: 0;
+        margin-top: 1px;
+        color: var(--payment-gold);
+        font-size: 13px;
+    }
+
+    .cash-submit-button {
+        min-height: 40px;
+        padding: 11px 17px;
+        white-space: nowrap;
+    }
+
+    .cash-submit-button:disabled {
+        opacity: .5;
+        cursor: not-allowed;
     }
 
     /* KARTU TABEL */
@@ -621,6 +1158,7 @@
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
+        text-decoration: none;
         transition: .2s;
     }
 
@@ -650,6 +1188,100 @@
         padding: 15px 24px;
         color: var(--payment-muted);
         font-size: 10px;
+    }
+
+    /* PENGEMBALIAN DP */
+
+    .refund-card {
+        margin-bottom: 24px;
+    }
+
+    .refund-table {
+        min-width: 900px;
+    }
+
+    .refund-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 14px 20px;
+        background: #fbf6e9;
+        border-bottom: 1px solid #eee4ca;
+        color: #8b713d;
+        font-size: 10px;
+        line-height: 1.7;
+    }
+
+    .refund-info i {
+        flex-shrink: 0;
+        margin-top: 1px;
+        font-size: 14px;
+    }
+
+    .refund-confirm-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 15px;
+        margin-bottom: 22px;
+        background: var(--payment-warning-bg);
+        border: 1px solid #eddfbd;
+        border-radius: 9px;
+        color: var(--payment-warning);
+    }
+
+    .refund-confirm-warning > i {
+        flex-shrink: 0;
+        font-size: 19px;
+    }
+
+    .refund-confirm-warning strong,
+    .refund-confirm-warning span {
+        display: block;
+    }
+
+    .refund-confirm-warning strong {
+        margin-bottom: 5px;
+        font-size: 11px;
+    }
+
+    .refund-confirm-warning span {
+        font-size: 10px;
+        line-height: 1.7;
+    }
+
+    .refund-method-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 22px;
+    }
+
+    .refund-method-field label {
+        color: var(--payment-primary);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .refund-method-field select {
+        min-height: 42px;
+        cursor: pointer;
+    }
+
+    .refund-confirm-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 15px;
+        color: var(--payment-muted);
+        font-size: 10px;
+        line-height: 1.7;
+    }
+
+    .refund-confirm-note i {
+        flex-shrink: 0;
+        color: var(--payment-success);
+        font-size: 14px;
     }
 
     /* MODAL */
@@ -933,7 +1565,7 @@
         font-size: 16px;
     }
 
-    /* RESPONSIVE TABLET */
+    /* RESPONSIVE */
 
     @media (max-width: 1100px) {
         .payment-stats {
@@ -964,9 +1596,24 @@
             padding-right: 18px;
             padding-left: 18px;
         }
-    }
 
-    /* RESPONSIVE MOBILE */
+        .cash-payment-form {
+            padding: 20px;
+        }
+
+        .cash-form-grid {
+            gap: 18px 15px;
+        }
+
+        .cash-form-footer {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .cash-submit-button {
+            width: 100%;
+        }
+    }
 
     @media (max-width: 520px) {
         .payment-page {
@@ -1094,6 +1741,38 @@
             right: 12px;
             bottom: 12px;
         }
+
+        .cash-payment-card .payment-card-heading,
+        .refund-card .payment-card-heading {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .cash-payment-form {
+            padding: 17px 16px;
+        }
+
+        .cash-form-grid {
+            grid-template-columns: 1fr;
+            gap: 17px;
+        }
+
+        .cash-form-field-full {
+            grid-column: auto;
+        }
+
+        .cash-form-footer {
+            margin-top: 20px;
+            padding-top: 17px;
+        }
+
+        .cash-form-notice {
+            font-size: 9px;
+        }
+
+        .refund-info {
+            padding: 12px 15px;
+        }
     }
 
     @media (max-width: 360px) {
@@ -1144,8 +1823,83 @@
     const tolakUrlTemplate =
         @json(route('petugas.pembayaran.tolak', ['pembayaran' => '__ID__']));
 
-    const ACTIVITY_KEY = 'koshaven_petugas_activities_v1';
+    const refundUrlTemplate =
+        @json(route('petugas.pembayaran.refund.konfirmasi', ['pembayaran' => '__ID__']));
+
     const $ = selector => document.querySelector(selector);
+
+    const ACTIVITY_KEY = 'koshaven_petugas_activities_v1';
+
+    // FORM PEMBAYARAN TUNAI
+    const cashForm = $('#cashPaymentForm');
+    const cashTagihan = $('#cashTagihan');
+    const cashAmount = $('#cashAmount');
+    const cashRemainingInfo = $('#cashRemainingInfo');
+    const cashSubmitBtn = $('#cashSubmitBtn');
+
+    if (cashForm && cashTagihan) {
+        const cashActionTemplate = cashForm.action;
+
+        cashTagihan.addEventListener('change', function () {
+            const selectedOption = this.options[this.selectedIndex];
+            const tagihanId = this.value;
+            const sisa = Number(selectedOption?.dataset?.sisa || 0);
+
+            cashAmount.value = '';
+            cashAmount.max = sisa > 0 ? sisa : '';
+
+            if (!tagihanId || sisa <= 0) {
+                cashForm.action = '#';
+                cashRemainingInfo.textContent =
+                    'Pilih tagihan yang masih memiliki sisa pembayaran.';
+                cashSubmitBtn.disabled = true;
+                return;
+            }
+
+            cashForm.action = cashActionTemplate.replace(
+                '__TAGIHAN_ID__',
+                encodeURIComponent(tagihanId)
+            );
+
+            cashRemainingInfo.textContent =
+                'Sisa tagihan: ' + formatRupiah(sisa);
+
+            cashSubmitBtn.disabled = false;
+        });
+
+        cashAmount.addEventListener('input', function () {
+            const selectedOption =
+                cashTagihan.options[cashTagihan.selectedIndex];
+
+            const sisa = Number(selectedOption?.dataset?.sisa || 0);
+            const nominal = Number(this.value || 0);
+
+            if (nominal > sisa) {
+                this.setCustomValidity(
+                    'Nominal tidak boleh melebihi sisa tagihan.'
+                );
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+
+        cashForm.addEventListener('submit', function (event) {
+            const selectedOption =
+                cashTagihan.options[cashTagihan.selectedIndex];
+
+            const sisa = Number(selectedOption?.dataset?.sisa || 0);
+            const nominal = Number(cashAmount.value || 0);
+
+            if (!cashTagihan.value || nominal <= 0 || nominal > sisa) {
+                event.preventDefault();
+
+                alert(
+                    'Periksa kembali tagihan dan nominal pembayaran. ' +
+                    'Nominal tidak boleh melebihi sisa tagihan.'
+                );
+            }
+        });
+    }
 
     const tableBody = $('#paymentTableBody');
     const detailModal = $('#detailModal');
@@ -1153,12 +1907,23 @@
     const reasonInput = $('#rejectionReason');
     const reasonError = $('#reasonError');
 
+    const refundModal = $('#refundModal');
+    const refundMethod = $('#refundMethod');
+    const confirmRefundBtn = $('#confirmRefundBtn');
+
     let payments = @json($payments ?? []);
+    let refunds = @json($refunds ?? []);
+
     let selectedPaymentId = null;
+    let selectedRefundId = null;
     let toastTimeout = null;
 
     if (!Array.isArray(payments)) {
         payments = [];
+    }
+
+    if (!Array.isArray(refunds)) {
+        refunds = [];
     }
 
     function escapeHTML(value) {
@@ -1688,7 +2453,146 @@
         }
     }
 
-    /* EVENT TABEL */
+    /* KONFIRMASI PENGEMBALIAN DP */
+
+    function openRefundModal(refundId) {
+        const refund = refunds.find(item =>
+            String(item.id) === String(refundId)
+        );
+
+        if (!refund) {
+            showToast('Data pengembalian DP tidak ditemukan.', false);
+            return;
+        }
+
+        if (refund.rawStatus !== 'menunggu_verifikasi') {
+            showToast('Pengembalian DP ini sudah diproses.', false);
+            return;
+        }
+
+        selectedRefundId = refund.id;
+
+        $('#refundName').textContent = refund.name || '-';
+        $('#refundAmount').textContent = formatRupiah(refund.amount);
+
+        refundMethod.value = '';
+        confirmRefundBtn.disabled = false;
+
+        refundModal.classList.add('show');
+        document.body.style.overflow = 'hidden';
+
+        $('#closeRefundModal').focus();
+    }
+
+    function closeRefundModal() {
+        refundModal.classList.remove('show');
+        selectedRefundId = null;
+        refundMethod.value = '';
+        confirmRefundBtn.disabled = false;
+
+        document.body.style.overflow = '';
+    }
+
+    async function confirmRefund() {
+        const refund = refunds.find(item =>
+            String(item.id) === String(selectedRefundId)
+        );
+
+        if (!refund || refund.rawStatus !== 'menunggu_verifikasi') {
+            showToast(
+                'Pengembalian DP sudah diproses atau tidak ditemukan.',
+                false
+            );
+            closeRefundModal();
+            return;
+        }
+
+        const method = refundMethod.value;
+
+        if (!['tunai', 'transfer'].includes(method)) {
+            showToast('Pilih metode pengembalian terlebih dahulu.', false);
+            refundMethod.focus();
+            return;
+        }
+
+        const methodLabel = method === 'tunai'
+            ? 'Tunai'
+            : 'Transfer Bank';
+
+        const confirmed = confirm(
+            `Pastikan uang sebesar ${formatRupiah(refund.amount)} ` +
+            `sudah benar-benar dikembalikan kepada ${refund.name} ` +
+            `melalui ${methodLabel}.\n\nLanjutkan konfirmasi?`
+        );
+
+        if (!confirmed) return;
+
+        confirmRefundBtn.disabled = true;
+
+        try {
+            const url = refundUrlTemplate.replace(
+                '__ID__',
+                encodeURIComponent(refund.id)
+            );
+
+            const response = await fetch(url, {
+                method: 'PATCH',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    metode_pengembalian: method
+                })
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                const firstError = result.errors
+                    ? Object.values(result.errors).flat()[0]
+                    : null;
+
+                showToast(
+                    firstError || result.message ||
+                    'Gagal mengonfirmasi pengembalian DP.',
+                    false
+                );
+                return;
+            }
+
+            refund.rawStatus = 'disetujui';
+            refund.status = 'Disetujui';
+            refund.method = method;
+
+            if (result.receipt_url) {
+                refund.receiptUrl = result.receipt_url;
+            }
+
+            // Aktivitas refund sudah dicatat oleh backend.
+            // Tidak perlu menambahkan aktivitas melalui localStorage.
+
+            closeRefundModal();
+
+            showToast(
+                result.message || 'Pengembalian DP berhasil dikonfirmasi.'
+            );
+
+            window.location.reload();
+
+        } catch (error) {
+            showToast(
+                'Terjadi gangguan jaringan saat mengonfirmasi pengembalian DP.',
+                false
+            );
+        } finally {
+            confirmRefundBtn.disabled = false;
+        }
+    }
+
+    /* EVENT TABEL PEMBAYARAN */
 
     tableBody.addEventListener('click', event => {
         const button = event.target.closest('[data-action="detail"]');
@@ -1701,7 +2605,7 @@
     $('#searchInput').addEventListener('input', renderTable);
     $('#statusFilter').addEventListener('change', renderTable);
 
-    /* EVENT MODAL */
+    /* EVENT MODAL PEMBAYARAN */
 
     $('#closeModal').addEventListener('click', closeDetail);
     $('#cancelModal').addEventListener('click', closeDetail);
@@ -1722,6 +2626,24 @@
         }
     });
 
+    /* EVENT MODAL REFUND */
+
+    document.querySelectorAll('.refund-open-btn').forEach(button => {
+        button.addEventListener('click', () => {
+            openRefundModal(button.dataset.id);
+        });
+    });
+
+    $('#closeRefundModal').addEventListener('click', closeRefundModal);
+    $('#cancelRefundModal').addEventListener('click', closeRefundModal);
+    confirmRefundBtn.addEventListener('click', confirmRefund);
+
+    refundModal.addEventListener('click', event => {
+        if (event.target === refundModal) {
+            closeRefundModal();
+        }
+    });
+
     /* TANGGAL */
 
     $('#currentDate').textContent =
@@ -1736,8 +2658,14 @@
     /* TUTUP MODAL DENGAN ESCAPE */
 
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && detailModal.classList.contains('show')) {
-            closeDetail();
+        if (event.key === 'Escape') {
+            if (detailModal.classList.contains('show')) {
+                closeDetail();
+            }
+
+            if (refundModal.classList.contains('show')) {
+                closeRefundModal();
+            }
         }
     });
 

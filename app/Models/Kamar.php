@@ -61,10 +61,10 @@ class Kamar extends Model
             return;
         }
 
-        // Booking menunggu atau disetujui tanpa kontrak
-        // tetap menahan kamar sampai dibatalkan atau check-in.
+        // Hanya booking yang sudah disetujui yang menahan kamar.
+        // Booking berstatus menunggu tidak mengurangi ketersediaan.
         $masihAdaBookingAktif = $this->bookings()
-            ->whereIn('status', ['menunggu', 'disetujui'])
+            ->where('status', 'disetujui')
             ->whereDoesntHave('contract')
             ->exists();
 

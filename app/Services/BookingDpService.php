@@ -16,7 +16,6 @@ use Illuminate\Support\Str;
 class BookingDpService
 {
     public const MIN_DP_PERCENT = 0.30;
-    public const MIN_DP_NOMINAL = 300000;
 
     /**
      * Pilihan siklus pembayaran tagihan.
@@ -37,7 +36,6 @@ class BookingDpService
         1,
         3,
         6,
-        12,
     ];
 
     public static function hitungMinimalDp(int $hargaKamar): int
@@ -50,12 +48,7 @@ class BookingDpService
             $hargaKamar * self::MIN_DP_PERCENT
         );
 
-        $minimal = max(
-            self::MIN_DP_NOMINAL,
-            $minPersen
-        );
-
-        return min($hargaKamar, $minimal);
+        return min($hargaKamar, $minPersen);
     }
 
     /**
@@ -92,6 +85,35 @@ class BookingDpService
 
             $hargaKamar = (int) $lockedKamar->harga;
             $nominalDp = (int) ($data['nominal_dp'] ?? 0);
+            $durasiSewa = (int) ($data['durasi_sewa_bulan'] ?? 1);
+            $skemaPembayaran = (string) ($data['skema_pembayaran'] ?? 'bulanan');
+
+            if (!in_array($durasiSewa, self::DURASI_SEWA, true)) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'field' => 'durasi_sewa_bulan',
+                    'message' => 'Durasi kontrak hanya tersedia 1, 3, atau 6 bulan.',
+                ];
+            }
+
+            if (!in_array($skemaPembayaran, ['bulanan', 'lunas', 'cicilan'], true)) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'field' => 'skema_pembayaran',
+                    'message' => 'Skema pembayaran tidak valid.',
+                ];
+            }
+
+            if ($durasiSewa === 1 && $skemaPembayaran !== 'bulanan') {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'field' => 'skema_pembayaran',
+                    'message' => 'Kontrak 1 bulan menggunakan skema bulanan. Skema lunas di muka dan cicilan tersedia untuk kontrak 3 atau 6 bulan.',
+                ];
+            }
 
             $minimalDp = self::hitungMinimalDp($hargaKamar);
 
@@ -104,12 +126,12 @@ class BookingDpService
                 ];
             }
 
-            if ($nominalDp < $minimalDp) {
+            if ($nominalDp !== $minimalDp) {
                 return [
                     'ok' => false,
                     'status' => 422,
                     'field' => 'nominal_dp',
-                    'message' => 'Nominal DP minimal Rp '
+                    'message' => 'Nominal DP harus tepat Rp '
                         . number_format($minimalDp, 0, ',', '.')
                         . ' (30% dari harga kamar).',
                 ];
@@ -156,7 +178,7 @@ class BookingDpService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $penghuni) {
+            if (!$penghuni) {
                 $slug = Str::slug($namaLengkap, '.')
                     ?: 'penghuni';
 
@@ -265,9 +287,11 @@ class BookingDpService
                 'kamar_id' => $lockedKamar->id,
                 'tanggal_booking' => today()->toDateString(),
                 'tanggal_masuk' => $rencanaCheckIn->toDateString(),
+                'durasi_sewa_bulan' => $durasiSewa,
+                'skema_pembayaran' => $skemaPembayaran,
                 'nominal_dp' => $nominalDp,
-                'kebijakan_dp' => 'DP minimal 30% dari harga kamar. '
-                    . 'Sisa pelunasan dibayarkan saat check-in.',
+                'kebijakan_dp' => 'DP tepat 30% dari harga sewa kamar. '
+                    . 'Sisa tagihan bulan pertama dibayarkan sesuai skema pembayaran.',
                 'status' => 'menunggu',
                 'catatan' => 'Booking dibuat oleh '
                     . $admin->name
@@ -279,11 +303,10 @@ class BookingDpService
             ]);
 
             /*
-             * Tahan kamar selama proses booking berlangsung.
+             * Booking yang masih menunggu verifikasi DP tidak
+             * mengubah status kamar. Kamar baru ditahan setelah
+             * DP disetujui dan booking dikonfirmasi.
              */
-            $lockedKamar->update([
-                'status' => 'booked_dp',
-            ]);
 
             /*
              * Buat tagihan bulan pertama.
@@ -359,7 +382,7 @@ class BookingDpService
      * Booking harus sudah disetujui dan DP harus sudah diverifikasi.
      *
      * Durasi sewa:
-     * 1, 3, 6, atau 12 bulan.
+     * 1, 3, atau 6 bulan.
      *
      * Siklus tagihan:
      * bulanan, per_3_bulan, per_6_bulan, atau tahunan.
@@ -384,7 +407,7 @@ class BookingDpService
             );
 
             if (
-                ! in_array(
+                !in_array(
                     $siklusTagihan,
                     self::SIKLUS_TAGIHAN,
                     true
@@ -409,7 +432,7 @@ class BookingDpService
             );
 
             if (
-                ! in_array(
+                !in_array(
                     $durasiSewaBulan,
                     self::DURASI_SEWA,
                     true
@@ -419,7 +442,7 @@ class BookingDpService
                     'ok' => false,
                     'status' => 422,
                     'field' => 'durasi_sewa_bulan',
-                    'message' => 'Durasi sewa tidak valid. Pilih 1, 3, 6, atau 12 bulan.',
+                    'message' => 'Durasi sewa tidak valid. Pilih 1, 3, atau 6 bulan.',
                 ];
             }
 
@@ -460,7 +483,7 @@ class BookingDpService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $booking) {
+            if (!$booking) {
                 return [
                     'ok' => false,
                     'status' => 422,
@@ -530,7 +553,7 @@ class BookingDpService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $tagihan) {
+            if (!$tagihan) {
                 return [
                     'ok' => false,
                     'status' => 422,
@@ -561,8 +584,59 @@ class BookingDpService
             }
 
             /*
+             * Validasi tanggal check-in sebelum ada pencatatan pembayaran.
+             * Jika validasi gagal, transaksi tidak boleh telanjur menyimpan
+             * pembayaran pelunasan.
+             */
+            $tanggalCheckIn = isset($data['tanggal_checkin'])
+                ? Carbon::parse($data['tanggal_checkin'])->toDateString()
+                : today()->toDateString();
+
+            if (Carbon::parse($tanggalCheckIn)->gt(today())) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'field' => 'tanggal_checkin',
+                    'message' => 'Tanggal check-in tidak boleh melebihi hari ini.',
+                ];
+            }
+
+            /*
+             * Pastikan data durasi dan skema pada booking masih valid.
+             */
+            $durasiKontrak = (int) ($booking->durasi_sewa_bulan ?? $durasiSewaBulan);
+            $skemaPembayaran = (string) ($booking->skema_pembayaran ?? 'bulanan');
+
+            if (!in_array($durasiKontrak, self::DURASI_SEWA, true)) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'field' => 'durasi_sewa_bulan',
+                    'message' => 'Durasi kontrak pada booking tidak valid.',
+                ];
+            }
+
+            if (!in_array($skemaPembayaran, ['bulanan', 'lunas', 'cicilan'], true)) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'field' => 'skema_pembayaran',
+                    'message' => 'Skema pembayaran pada booking tidak valid.',
+                ];
+            }
+
+            if ($durasiKontrak === 1 && $skemaPembayaran !== 'bulanan') {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'field' => 'skema_pembayaran',
+                    'message' => 'Kontrak 1 bulan hanya menggunakan skema pembayaran bulanan.',
+                ];
+            }
+
+            /*
              * Pastikan DP yang sudah disetujui tidak melebihi
-             * total tagihan pertama.
+             * total tagihan bulan pertama.
              */
             $tagihan->refresh();
 
@@ -578,11 +652,33 @@ class BookingDpService
             }
 
             /*
+             * Untuk skema lunas, ubah nilai tagihan menjadi total sewa
+             * seluruh durasi kontrak SEBELUM menghitung sisa pembayaran.
+             * Dengan begitu, DP menjadi pengurang dari total kontrak,
+             * bukan hanya dari harga sewa satu bulan.
+             *
+             * KosBusinessService akan menyelaraskan rincian item tagihan
+             * setelah kontrak berhasil dibuat.
+             */
+            if ($skemaPembayaran === 'lunas') {
+                $totalSewaKontrak = (int) $lockedKamar->harga
+                    * $durasiKontrak;
+
+                $tagihan->update([
+                    'jumlah' => $totalSewaKontrak,
+                    'keterangan' => 'Pelunasan sewa di muka untuk kontrak '
+                        . $durasiKontrak . ' bulan.',
+                ]);
+
+                $tagihan->refresh();
+            }
+
+            /*
              * Hitung sisa tagihan berdasarkan pembayaran
              * yang sudah disetujui.
              *
              * DP yang telah disetujui dan terhubung ke tagihan
-             * otomatis menjadi pengurang sisa tagihan.
+             * otomatis menjadi pengurang sisa kewajiban.
              */
             $sisaTagihan = max(
                 0,
@@ -635,27 +731,8 @@ class BookingDpService
             }
 
             /*
-             * Tentukan tanggal check-in aktual.
-             */
-            $tanggalCheckIn = isset($data['tanggal_checkin'])
-                ? Carbon::parse(
-                    $data['tanggal_checkin']
-                )->toDateString()
-                : today()->toDateString();
-
-            if (
-                Carbon::parse($tanggalCheckIn)->gt(today())
-            ) {
-                return [
-                    'ok' => false,
-                    'status' => 422,
-                    'field' => 'tanggal_checkin',
-                    'message' => 'Tanggal check-in tidak boleh melebihi hari ini.',
-                ];
-            }
-
-            /*
-             * Simpan tanggal masuk aktual.
+             * Simpan tanggal masuk aktual yang sudah divalidasi
+             * sebelum pencatatan pembayaran pelunasan.
              */
             $booking->update([
                 'tanggal_masuk' => $tanggalCheckIn,
@@ -679,10 +756,11 @@ class BookingDpService
                     isset($data['nominal_deposit'])
                         ? (int) $data['nominal_deposit']
                         : null,
-                    $durasiSewaBulan
+                    (int) ($booking->durasi_sewa_bulan ?? $durasiSewaBulan),
+                    (string) ($booking->skema_pembayaran ?? 'bulanan')
                 );
 
-            if (! $kontrak || ! $kontrak->exists) {
+            if (!$kontrak || !$kontrak->exists) {
                 throw new \RuntimeException(
                     'Kontrak sewa gagal dibuat. Proses check-in dibatalkan.'
                 );
@@ -723,9 +801,15 @@ class BookingDpService
     }
 
     /**
-     * Membatalkan booking DP yang belum check-in.
+     * Membatalkan booking DP yang belum check-in oleh Admin.
      *
-     * DP yang telah disetujui mengikuti kebijakan DP hangus.
+     * Kebijakan:
+     * - Booking dibatalkan oleh Admin: DP terverifikasi wajib refund 100%.
+     * - DP yang masih menunggu verifikasi otomatis ditolak.
+     * - dp_hangus selalu 0.
+     * - Refund dicatat sebagai transaksi baru.
+     * - Refund menunggu proses pengembalian uang dan konfirmasi.
+     * - Pembayaran DP asli tidak dihapus atau diubah.
      */
     public function batalkanBookingDp(
         Kamar $kamar,
@@ -761,7 +845,7 @@ class BookingDpService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $booking) {
+            if (!$booking) {
                 return [
                     'ok' => false,
                     'status' => 422,
@@ -794,7 +878,7 @@ class BookingDpService
             }
 
             /*
-             * Ambil seluruh pembayaran DP.
+             * Ambil seluruh pembayaran DP asli.
              */
             $pembayaranDp = Pembayaran::query()
                 ->where('booking_id', $booking->id)
@@ -803,16 +887,32 @@ class BookingDpService
                 ->get();
 
             /*
-             * DP hangus hanya menghitung pembayaran
-             * yang benar-benar sudah disetujui.
+             * Hitung hanya DP yang benar-benar sudah disetujui.
              */
-            $dpHangus = (int) $pembayaranDp
+            $totalDpTerverifikasi = (int) $pembayaranDp
                 ->where('status', 'disetujui')
                 ->sum('jumlah_bayar');
 
             /*
-             * Pembayaran DP yang belum diverifikasi
-             * ditolak otomatis saat booking dibatalkan.
+             * Cegah pembuatan refund lebih dari satu kali.
+             */
+            $refundSebelumnya = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'refund')
+                ->lockForUpdate()
+                ->exists();
+
+            if ($refundSebelumnya) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'message' => 'Catatan refund untuk booking ini sudah pernah dibuat. Pembatalan tidak dapat diproses ulang.',
+                ];
+            }
+
+            /*
+             * Pembayaran DP yang belum diverifikasi otomatis
+             * ditolak karena booking dibatalkan oleh Admin.
              */
             foreach (
                 $pembayaranDp->where(
@@ -824,22 +924,70 @@ class BookingDpService
                     'status' => 'ditolak',
                     'diverifikasi_oleh' => $admin->id,
                     'tanggal_verifikasi' => now(),
-                    'catatan' => 'Pengajuan DP ditolak otomatis karena booking dibatalkan.',
+                    'catatan' => 'Pengajuan DP ditolak otomatis karena booking dibatalkan oleh Admin.',
                 ]);
             }
 
             /*
              * Simpan pembatalan booking.
+             *
+             * Karena pembatalan dilakukan Admin,
+             * seluruh DP wajib dikembalikan.
              */
             $booking->update([
                 'status' => 'dibatalkan',
-                'dp_hangus' => $dpHangus,
+                'dp_hangus' => 0,
                 'dibatalkan_at' => now(),
                 'alasan_penolakan' => $alasan
                     ? trim($alasan)
-                    : 'Booking DP dibatalkan oleh '
+                    : 'Booking DP dibatalkan oleh Admin: '
                         . $admin->name,
             ]);
+
+            /*
+             * Buat transaksi refund baru.
+             *
+             * Refund belum dihitung sebagai uang keluar
+             * sampai Admin/Petugas benar-benar mengembalikan
+             * uang dan mengonfirmasi transaksi.
+             */
+            $refund = null;
+
+            if ($totalDpTerverifikasi > 0) {
+                $pembayaranDpPertama = $pembayaranDp
+                    ->where('status', 'disetujui')
+                    ->sortBy('id')
+                    ->first();
+
+                if (!$pembayaranDpPertama) {
+                    throw new \RuntimeException(
+                        'Pembayaran DP terverifikasi tidak ditemukan.'
+                    );
+                }
+
+                $refund = Pembayaran::create([
+                    'tagihan_id' => null,
+                    'booking_id' => $booking->id,
+                    'jenis_pembayaran' => 'refund',
+                    'user_id' => $booking->user_id,
+                    'metode_pembayaran' => $pembayaranDpPertama->metode_pembayaran,
+                    'jumlah_bayar' => $totalDpTerverifikasi,
+                    'tanggal_pembayaran' => today()->toDateString(),
+                    'status' => 'menunggu_verifikasi',
+                    'diverifikasi_oleh' => null,
+                    'tanggal_verifikasi' => null,
+                    'catatan' => 'Refund DP 100% karena booking dibatalkan oleh Admin '
+                        . $admin->name
+                        . '. Total refund: Rp '
+                        . number_format(
+                            $totalDpTerverifikasi,
+                            0,
+                            ',',
+                            '.'
+                        )
+                        . '. Menunggu pengembalian uang dan konfirmasi Admin/Petugas.',
+                ]);
+            }
 
             /*
              * Riwayat tagihan dan pembayaran tetap disimpan.
@@ -857,17 +1005,28 @@ class BookingDpService
              */
             $lockedKamar->perbaruiStatusOtomatis();
 
-            return [
-                'ok' => true,
-                'status' => 200,
-                'message' => 'Booking DP berhasil dibatalkan. DP terverifikasi yang hangus: Rp '
+            $pesan = 'Booking DP berhasil dibatalkan oleh Admin. DP hangus Rp 0.';
+
+            if ($totalDpTerverifikasi > 0) {
+                $pesan .= ' Refund 100% sebesar Rp '
                     . number_format(
-                        $dpHangus,
+                        $totalDpTerverifikasi,
                         0,
                         ',',
                         '.'
                     )
-                    . '. Status kamar telah diperbarui.',
+                    . ' berhasil dicatat dan menunggu pengembalian uang serta konfirmasi Admin/Petugas.';
+            } else {
+                $pesan .= ' Tidak ada pembayaran DP terverifikasi yang perlu dikembalikan.';
+            }
+
+            return [
+                'ok' => true,
+                'status' => 200,
+                'message' => $pesan,
+                'total_dp_terverifikasi' => $totalDpTerverifikasi,
+                'dp_hangus' => 0,
+                'refund' => $refund?->fresh(),
                 'kamar' => $lockedKamar->fresh('facilities'),
                 'booking' => $booking->fresh(),
             ];

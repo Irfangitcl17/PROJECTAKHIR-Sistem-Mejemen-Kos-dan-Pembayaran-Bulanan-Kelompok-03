@@ -150,7 +150,7 @@ class PenghuniController extends Controller
             'duration' => [
                 'required',
                 'integer',
-                Rule::in([1, 3, 6, 12]),
+                Rule::in([1, 3, 6]),
             ],
             'status' => [
                 'required',
@@ -171,7 +171,7 @@ class PenghuniController extends Controller
             'join_date.required' => 'Tanggal masuk wajib diisi.',
             'join_date.before_or_equal' => 'Tanggal masuk tidak boleh di masa depan.',
             'duration.required' => 'Durasi sewa wajib dipilih.',
-            'duration.in' => 'Durasi sewa harus 1, 3, 6, atau 12 bulan.',
+            'duration.in' => 'Durasi sewa harus 1, 3, atau 6 bulan.',
             'status.required' => 'Status penghuni wajib dipilih.',
         ]);
 
@@ -272,7 +272,7 @@ class PenghuniController extends Controller
             'duration' => [
                 'required',
                 'integer',
-                Rule::in([1, 3, 6, 12]),
+                Rule::in([1, 3, 6]),
             ],
             'status' => [
                 'required',
@@ -293,7 +293,7 @@ class PenghuniController extends Controller
             'join_date.required' => 'Tanggal masuk wajib diisi.',
             'join_date.before_or_equal' => 'Tanggal masuk tidak boleh di masa depan.',
             'duration.required' => 'Durasi sewa wajib dipilih.',
-            'duration.in' => 'Durasi sewa harus 1, 3, 6, atau 12 bulan.',
+            'duration.in' => 'Durasi sewa harus 1, 3, atau 6 bulan.',
             'status.required' => 'Status penghuni wajib dipilih.',
         ]);
 

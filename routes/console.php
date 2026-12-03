@@ -14,9 +14,9 @@ Artisan::command('inspire', function () {
 |--------------------------------------------------------------------------
 */
 
-// Menerbitkan tagihan bulanan setiap hari pukul 01.00.
+// Menerbitkan tagihan bulanan setiap tanggal 25 pukul 01.00.
 Schedule::command('tagihan:terbitkan')
-    ->dailyAt('01:00')
+    ->monthlyOn(25, '01:00')
     ->withoutOverlapping();
 
 // Memperbarui denda keterlambatan setiap hari pukul 01.10.

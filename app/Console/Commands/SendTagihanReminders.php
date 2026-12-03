@@ -17,19 +17,23 @@ class SendTagihanReminders extends Command
             ->with('booking.user')
             ->whereNotIn('status', ['lunas', 'dibatalkan'])
             ->whereNotNull('tanggal_jatuh_tempo')
-            ->whereDate('tanggal_jatuh_tempo', '<=', today()->addDays(3))
+            // Pengingat dimulai 4 hari sebelum jatuh tempo.
+            // Contoh: jatuh tempo tanggal 29, pengingat mulai tanggal 25.
+            ->whereDate('tanggal_jatuh_tempo', '<=', today()->addDays(4))
             ->get();
 
         $sent = 0;
 
         foreach ($tagihans as $tagihan) {
             $user = $tagihan->booking?->user;
+
             if (! $user || ! $user->isUser()) {
                 continue;
             }
 
             $jatuhTempo = $tagihan->tanggal_jatuh_tempo;
             $terlambat = $jatuhTempo->lt(today());
+
             $key = 'tagihan-reminder-' . $tagihan->id . '-' . today()->toDateString();
 
             if ($user->notifications()
@@ -40,6 +44,7 @@ class SendTagihanReminders extends Command
             }
 
             $periode = $tagihan->periode ?: $jatuhTempo->translatedFormat('F Y');
+
             $pesan = $terlambat
                 ? "Tagihan periode {$periode} sudah melewati tanggal jatuh tempo. Silakan periksa tagihan dan lakukan pembayaran."
                 : "Tagihan periode {$periode} akan jatuh tempo pada " . $jatuhTempo->translatedFormat('d F Y') . '. Silakan lakukan pembayaran tepat waktu.';
@@ -53,10 +58,12 @@ class SendTagihanReminders extends Command
                 'url' => route('penghuni.tagihan.index'),
                 'tagihan_id' => $tagihan->id,
             ]));
+
             $sent++;
         }
 
         $this->info("{$sent} pengingat tagihan berhasil dikirim.");
+
         return self::SUCCESS;
     }
 }

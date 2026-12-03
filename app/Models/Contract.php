@@ -17,6 +17,8 @@ class Contract extends Model
         'tanggal_mulai',
         'tanggal_akhir',
         'harga_sewa',
+        'durasi_bulan',
+        'skema_pembayaran',
         'siklus_tagihan',
         'kondisi_awal',
         'kondisi_akhir',
@@ -29,6 +31,7 @@ class Contract extends Model
             'tanggal_mulai' => 'date',
             'tanggal_akhir' => 'date',
             'harga_sewa' => 'integer',
+            'durasi_bulan' => 'integer',
         ];
     }
 

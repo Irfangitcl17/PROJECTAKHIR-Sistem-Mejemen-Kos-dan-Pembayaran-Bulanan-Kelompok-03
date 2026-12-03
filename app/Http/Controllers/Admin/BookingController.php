@@ -7,7 +7,6 @@ use App\Models\Booking;
 use App\Models\Kamar;
 use App\Models\Tagihan;
 use App\Models\Pembayaran;
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -270,10 +269,10 @@ class BookingController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($kamar->status === 'maintenance') {
+            if ($kamar->status !== 'tersedia') {
                 return [
                     'success' => false,
-                    'message' => 'Kamar sedang dalam perbaikan.',
+                    'message' => 'Kamar tidak tersedia untuk booking baru.',
                 ];
             }
 
@@ -284,36 +283,9 @@ class BookingController extends Controller
                 ];
             }
 
-            $bookingAktifKamar = Booking::where('kamar_id', $kamar->id)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->whereDoesntHave('contract')
-                ->count();
-
-            $sisaKapasitas = $kamar->kapasitas
-                - $kamar->jumlah_penghuni
-                - $bookingAktifKamar;
-
-            if ($sisaKapasitas <= 0) {
-                return [
-                    'success' => false,
-                    'message' => 'Sisa kapasitas kamar sudah dialokasikan.',
-                ];
-            }
-
-            /*
-             * Samakan perhitungan DP dengan
-             * KosBusinessService::hitungDanSiapkanDp().
-             *
-             * Service menggunakan round() untuk persentase.
-             * Jika dp_tipe bukan "persentase", dp_nilai dianggap
-             * nominal rupiah.
-             */
-            $dpTipe = Setting::getVal('dp_tipe', 'persentase');
-            $dpNilai = max(0, (int) Setting::getVal('dp_nilai', 30));
-
-            $dpWajib = $dpTipe === 'persentase'
-                ? (int) round(($dpNilai / 100) * (int) $kamar->harga)
-                : $dpNilai;
+            // Booking yang masih menunggu verifikasi DP tidak menahan kapasitas.
+            // Nominal DP mengikuti aturan tetap: tepat 30% dari harga sewa.
+            $dpWajib = (int) ceil((int) $kamar->harga * 0.30);
 
             if ($dpWajib <= 0) {
                 return [
@@ -332,9 +304,9 @@ class BookingController extends Controller
             if ((int) $validated['nominal_dp'] !== $dpWajib) {
                 return [
                     'success' => false,
-                    'message' => 'Nominal DP harus Rp'
+                    'message' => 'Nominal DP harus tepat Rp '
                         . number_format($dpWajib, 0, ',', '.')
-                        . ' sesuai pengaturan DP kos.',
+                        . ' (30% dari harga sewa kamar).',
                 ];
             }
 
@@ -382,12 +354,7 @@ class BookingController extends Controller
                 'catatan' => 'DP booking dibuat oleh Owner/Petugas. Menunggu verifikasi.',
             ]);
 
-            // Tandai kamar sebagai booking DP tanpa menambah penghuni.
-            if ((int) $kamar->jumlah_penghuni === 0) {
-                $kamar->update([
-                    'status' => 'booked_dp',
-                ]);
-            }
+            // Booking menunggu DP; kamar tetap tersedia sampai DP diverifikasi.
 
             return [
                 'success' => true,
@@ -453,23 +420,14 @@ class BookingController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($kamar->status === 'maintenance') {
+            if ($kamar->status !== 'tersedia') {
                 return [
                     'success' => false,
-                    'message' => 'Kamar sedang dalam perbaikan.',
+                    'message' => 'Kamar sudah dipesan oleh booking lain, tidak tersedia, atau sedang dalam perbaikan.',
                 ];
             }
 
-            $bookingLainKamar = Booking::where('kamar_id', $kamar->id)
-                ->where('id', '!=', $data->id)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->whereDoesntHave('contract')
-                ->count();
-
-            if (
-                $kamar->jumlah_penghuni + $bookingLainKamar
-                >= $kamar->kapasitas
-            ) {
+            if ((int) $kamar->jumlah_penghuni >= (int) $kamar->kapasitas) {
                 return [
                     'success' => false,
                     'message' => 'Kapasitas kamar tidak mencukupi untuk menyetujui booking ini.',
@@ -480,6 +438,12 @@ class BookingController extends Controller
                 'status' => 'disetujui',
                 'alasan_penolakan' => null,
             ]);
+
+            // Reservasi kamar dilakukan setelah booking disetujui.
+            // Jumlah penghuni tetap berubah hanya pada check-in aktual.
+            // Status booked_dp menandakan kamar sudah dipesan setelah DP/booking disetujui.
+            // Jumlah penghuni aktif tetap tidak bertambah sampai check-in dikonfirmasi.
+            $kamar->update(['status' => 'booked_dp']);
 
             // Tidak menambah jumlah penghuni di tahap persetujuan.
             // Check-in akan dilakukan melalui proses kontrak.

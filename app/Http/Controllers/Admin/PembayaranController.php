@@ -32,12 +32,16 @@ class PembayaranController extends Controller
             ],
         ]);
 
+        /*
+         * Daftar pembayaran masuk dan refund.
+         */
         $query = Pembayaran::query()
             ->select([
                 'id',
                 'user_id',
                 'tagihan_id',
                 'booking_id',
+                'jenis_pembayaran',
                 'metode_pembayaran',
                 'jumlah_bayar',
                 'tanggal_pembayaran',
@@ -57,6 +61,7 @@ class PembayaranController extends Controller
                         'email',
                     ]);
                 },
+
                 'tagihan' => function ($tagihanQuery) {
                     $tagihanQuery->select([
                         'id',
@@ -64,18 +69,35 @@ class PembayaranController extends Controller
                         'periode',
                     ]);
                 },
+
                 'tagihan.booking' => function ($bookingQuery) {
                     $bookingQuery->select([
                         'id',
                         'kamar_id',
                     ]);
                 },
+
                 'tagihan.booking.kamar' => function ($kamarQuery) {
                     $kamarQuery->select([
                         'id',
                         'nomor_kamar',
                     ]);
                 },
+
+                'booking' => function ($bookingQuery) {
+                    $bookingQuery->select([
+                        'id',
+                        'kamar_id',
+                    ]);
+                },
+
+                'booking.kamar' => function ($kamarQuery) {
+                    $kamarQuery->select([
+                        'id',
+                        'nomor_kamar',
+                    ]);
+                },
+
                 'verifikator' => function ($verifikatorQuery) {
                     $verifikatorQuery->select([
                         'id',
@@ -85,7 +107,9 @@ class PembayaranController extends Controller
             ])
             ->latest();
 
-        // Pencarian nama, email, dan nomor kamar.
+        /*
+         * Pencarian nama, email, dan nomor kamar.
+         */
         if (!empty($validated['search'])) {
             $keyword = trim($validated['search']);
 
@@ -93,7 +117,8 @@ class PembayaranController extends Controller
                 $q->whereHas('user', function ($userQuery) use ($keyword) {
                     $userQuery->where('name', 'like', "%{$keyword}%")
                         ->orWhere('email', 'like', "%{$keyword}%");
-                })->orWhereHas(
+                })
+                ->orWhereHas(
                     'tagihan.booking.kamar',
                     function ($kamarQuery) use ($keyword) {
                         $kamarQuery->where(
@@ -102,7 +127,8 @@ class PembayaranController extends Controller
                             "%{$keyword}%"
                         );
                     }
-                )->orWhereHas(
+                )
+                ->orWhereHas(
                     'booking.kamar',
                     function ($kamarQuery) use ($keyword) {
                         $kamarQuery->where(
@@ -120,20 +146,42 @@ class PembayaranController extends Controller
             $query->where('status', $validated['status']);
         }
 
-        // Filter periode pembayaran.
+        /*
+         * Filter bulan:
+         * Pembayaran biasa berdasarkan periode tagihan.
+         * Refund berdasarkan tanggal pengembalian.
+         */
         if (!empty($validated['bulan'])) {
-            $query->whereHas('tagihan', function ($tagihanQuery) use ($validated) {
-                $tagihanQuery->where('periode', $validated['bulan']);
+            $bulan = $validated['bulan'];
+
+            $query->where(function ($q) use ($bulan) {
+                $q->where(function ($paymentQuery) use ($bulan) {
+                    $paymentQuery
+                        ->where('jenis_pembayaran', '!=', 'refund')
+                        ->whereHas('tagihan', function ($tagihanQuery) use ($bulan) {
+                            $tagihanQuery->where('periode', $bulan);
+                        });
+                })
+                ->orWhere(function ($refundQuery) use ($bulan) {
+                    $refundQuery
+                        ->where('jenis_pembayaran', 'refund')
+                        ->whereRaw(
+                            "DATE_FORMAT(tanggal_pembayaran, '%Y-%m') = ?",
+                            [$bulan]
+                        );
+                });
             });
         }
 
         /*
-         * Statistik pembayaran digabung menjadi satu query.
-         * Sebelumnya masing-masing statistik menjalankan query terpisah.
+         * Statistik pembayaran masuk.
+         * Refund tidak dihitung sebagai pendapatan.
          */
-        $statistik = DB::table('pembayarans')
+        $statistikMasuk = DB::table('pembayarans')
+            ->where('jenis_pembayaran', '!=', 'refund')
             ->selectRaw("
                 COUNT(*) AS total_pembayaran,
+
                 COALESCE(
                     SUM(
                         CASE
@@ -144,6 +192,7 @@ class PembayaranController extends Controller
                     ),
                     0
                 ) AS total_diterima,
+
                 COALESCE(
                     SUM(
                         CASE
@@ -154,6 +203,7 @@ class PembayaranController extends Controller
                     ),
                     0
                 ) AS jumlah_terverifikasi,
+
                 COALESCE(
                     SUM(
                         CASE
@@ -164,6 +214,7 @@ class PembayaranController extends Controller
                     ),
                     0
                 ) AS jumlah_menunggu,
+
                 COALESCE(
                     SUM(
                         CASE
@@ -177,13 +228,66 @@ class PembayaranController extends Controller
             ")
             ->first();
 
-        $totalPembayaran = (int) $statistik->total_pembayaran;
-        $totalDiterima = (int) $statistik->total_diterima;
-        $jumlahTerverifikasi = (int) $statistik->jumlah_terverifikasi;
-        $jumlahMenunggu = (int) $statistik->jumlah_menunggu;
-        $jumlahDitolak = (int) $statistik->jumlah_ditolak;
+        /*
+         * Statistik pengembalian DP.
+         */
+        $statistikRefund = DB::table('pembayarans')
+            ->where('jenis_pembayaran', 'refund')
+            ->selectRaw("
+                COUNT(*) AS jumlah_refund,
 
-        $pembayarans = $query->paginate(10)->withQueryString();
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN status = 'disetujui'
+                            THEN jumlah_bayar
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS total_pengeluaran,
+
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN status = 'menunggu_verifikasi'
+                            THEN 1
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS jumlah_refund_menunggu,
+
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN status = 'disetujui'
+                            THEN 1
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS jumlah_refund_disetujui
+            ")
+            ->first();
+
+        // Statistik pembayaran masuk.
+        $totalPembayaran = (int) $statistikMasuk->total_pembayaran;
+        $totalDiterima = (int) $statistikMasuk->total_diterima;
+        $jumlahTerverifikasi = (int) $statistikMasuk->jumlah_terverifikasi;
+        $jumlahMenunggu = (int) $statistikMasuk->jumlah_menunggu;
+        $jumlahDitolak = (int) $statistikMasuk->jumlah_ditolak;
+
+        // Statistik refund.
+        $jumlahRefund = (int) $statistikRefund->jumlah_refund;
+        $totalPengeluaran = (int) $statistikRefund->total_pengeluaran;
+        $jumlahRefundMenunggu = (int) $statistikRefund->jumlah_refund_menunggu;
+        $jumlahRefundDisetujui = (int) $statistikRefund->jumlah_refund_disetujui;
+
+        // Daftar transaksi.
+        $pembayarans = $query
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.pembayaran.index', compact(
             'pembayarans',
@@ -191,13 +295,17 @@ class PembayaranController extends Controller
             'totalDiterima',
             'jumlahTerverifikasi',
             'jumlahMenunggu',
-            'jumlahDitolak'
+            'jumlahDitolak',
+            'jumlahRefund',
+            'totalPengeluaran',
+            'jumlahRefundMenunggu',
+            'jumlahRefundDisetujui'
         ));
     }
 
     /**
-     * Memverifikasi pembayaran penghuni
-     * (mendukung DP Booking maupun Cicilan Tagihan).
+     * Memverifikasi pembayaran penghuni.
+     * Mendukung DP Booking maupun Cicilan Tagihan.
      */
     public function verifikasi(Request $request, Pembayaran $pembayaran)
     {
@@ -224,6 +332,39 @@ class PembayaranController extends Controller
             $pembayaran,
             $request->user(),
             $request->validated('catatan')
+        );
+
+        if (!$hasil['ok']) {
+            return back()->with('error', $hasil['message']);
+        }
+
+        return back()->with('success', $hasil['message']);
+    }
+
+    /**
+     * Mengonfirmasi pengembalian DP booking yang dibatalkan Owner.
+     *
+     * Pengembalian harus benar-benar dilakukan terlebih dahulu,
+     * kemudian Admin memilih metode pengembalian dan mengonfirmasi.
+     */
+    public function konfirmasiRefund(
+        Request $request,
+        Pembayaran $pembayaran
+    ) {
+        $validated = $request->validate([
+            'metode_pengembalian' => [
+                'required',
+                'in:tunai,transfer',
+            ],
+        ], [
+            'metode_pengembalian.required' => 'Metode pengembalian wajib dipilih.',
+            'metode_pengembalian.in' => 'Metode pengembalian harus tunai atau transfer.',
+        ]);
+
+        $hasil = $this->pembayaranService->konfirmasiPengembalianDp(
+            $pembayaran,
+            $request->user(),
+            $validated['metode_pengembalian']
         );
 
         if (!$hasil['ok']) {

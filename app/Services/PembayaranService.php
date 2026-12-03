@@ -15,23 +15,12 @@ use Throwable;
 
 class PembayaranService
 {
-    public const MINIMAL_CICILAN = 100000;
-
     public function __construct(
         protected KosBusinessService $kosService
     ) {}
 
     /**
      * Mengajukan pembayaran tagihan (lunas atau cicilan) oleh penghuni.
-     *
-     * @return array{
-     *     ok: bool,
-     *     status: int,
-     *     message: string,
-     *     field?: string,
-     *     pembayaran?: Pembayaran,
-     *     tagihan?: Tagihan
-     * }
      */
     public function ajukanPembayaranTagihan(
         User $user,
@@ -44,9 +33,6 @@ class PembayaranService
         $buktiMime = null;
         $buktiNama = null;
 
-        /*
-         * Simpan bukti pembayaran pada disk privat.
-         */
         if ($buktiFile !== null) {
             $folder = 'bukti-pembayaran/' . now()->format('Y-m');
 
@@ -106,12 +92,6 @@ class PembayaranService
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                /*
-                 * Pastikan tagihan benar-benar milik penghuni login.
-                 *
-                 * Tagihan dapat dikenali melalui relasi booking
-                 * atau relasi contract.
-                 */
                 $pemilikBooking = $lockedTagihan->booking
                     && (int) $lockedTagihan->booking->user_id === (int) $user->id;
 
@@ -142,10 +122,6 @@ class PembayaranService
                     ];
                 }
 
-                /*
-                 * Booking ID tetap wajib tersedia sesuai struktur
-                 * tabel tagihans dan pembayarans.
-                 */
                 if (!$lockedTagihan->booking_id) {
                     return [
                         'ok' => false,
@@ -154,10 +130,6 @@ class PembayaranService
                     ];
                 }
 
-                /*
-                 * Satu tagihan hanya boleh memiliki satu pembayaran
-                 * yang sedang menunggu verifikasi.
-                 */
                 $adaMenunggu = Pembayaran::query()
                     ->where('tagihan_id', $lockedTagihan->id)
                     ->where('status', 'menunggu_verifikasi')
@@ -171,9 +143,6 @@ class PembayaranService
                     ];
                 }
 
-                /*
-                 * Perbarui denda sebelum menghitung sisa kewajiban.
-                 */
                 $lockedTagihan = $this->kosService
                     ->hitungDendaKeterlambatan($lockedTagihan);
 
@@ -193,7 +162,8 @@ class PembayaranService
                     ];
                 }
 
-                if (!in_array($opsiPembayaran, ['lunas', 'cicilan'], true)) {
+                // Nilai opsi mengikuti value pada form: lunas atau cicil.
+                if (!in_array($opsiPembayaran, ['lunas', 'cicil'], true)) {
                     return [
                         'ok' => false,
                         'status' => 422,
@@ -236,32 +206,61 @@ class PembayaranService
                     ];
                 }
 
-                if (
-                    $opsiPembayaran === 'cicilan'
-                    && $sisaTagihan < self::MINIMAL_CICILAN
-                ) {
+                // Nilai skema kontrak tetap menggunakan 'cicilan'.
+                $skemaKontrak = $lockedTagihan->contract?->skema_pembayaran;
+
+                if ($skemaKontrak === 'lunas' && $opsiPembayaran !== 'lunas') {
                     return [
                         'ok' => false,
                         'status' => 422,
-                        'field' => 'jumlah_bayar',
-                        'message' => 'Sisa tagihan kurang dari Rp '
-                            . number_format(self::MINIMAL_CICILAN, 0, ',', '.')
-                            . ', sehingga wajib dilunasi sekaligus.',
+                        'field' => 'opsi_pembayaran',
+                        'message' => 'Kontrak dengan skema lunas di muka harus dibayar sekaligus.',
                     ];
                 }
 
-                if (
-                    $opsiPembayaran === 'cicilan'
-                    && $jumlahBayar < self::MINIMAL_CICILAN
-                ) {
+                // Form mengirim 'cicil', sedangkan skema kontrak bernilai 'cicilan'.
+                if ($skemaKontrak === 'cicilan' && $opsiPembayaran !== 'cicil') {
                     return [
                         'ok' => false,
                         'status' => 422,
-                        'field' => 'jumlah_bayar',
-                        'message' => 'Nominal cicilan minimal Rp '
-                            . number_format(self::MINIMAL_CICILAN, 0, ',', '.')
-                            . '.',
+                        'field' => 'opsi_pembayaran',
+                        'message' => 'Kontrak dengan skema cicilan harus menggunakan opsi cicilan.',
                     ];
+                }
+
+                if ($skemaKontrak === 'cicilan') {
+                    $contract = $lockedTagihan->contract;
+
+                    $jumlahCicilanDisetujui = (int) Pembayaran::query()
+                        ->where('jenis_pembayaran', 'cicilan_tagihan')
+                        ->where('status', 'disetujui')
+                        ->whereHas('tagihan', function ($query) use ($contract) {
+                            $query->where('contract_id', $contract->id);
+                        })
+                        ->count();
+
+                    $totalKewajibanKontrak = (int) $contract->harga_sewa
+                        * (int) $contract->durasi_bulan;
+
+                    $totalSudahDibayar = (int) Pembayaran::query()
+                        ->where('status', 'disetujui')
+                        ->whereIn('jenis_pembayaran', ['dp_booking', 'cicilan_tagihan'])
+                        ->whereHas('tagihan', function ($query) use ($contract) {
+                            $query->where('contract_id', $contract->id);
+                        })
+                        ->sum('jumlah_bayar');
+
+                    if (
+                        ($totalSudahDibayar + $jumlahBayar) >= $totalKewajibanKontrak
+                        && ($jumlahCicilanDisetujui + 1) < 3
+                    ) {
+                        return [
+                            'ok' => false,
+                            'status' => 422,
+                            'field' => 'jumlah_bayar',
+                            'message' => 'Cicilan harus dilakukan minimal 3 kali. DP tidak dihitung sebagai cicilan. Silakan sesuaikan nominal pembayaran agar masih ada sisa untuk cicilan berikutnya.',
+                        ];
+                    }
                 }
 
                 $metodePembayaran = trim(
@@ -323,18 +322,12 @@ class PembayaranService
                 ];
             }, 3);
 
-            /*
-             * Hapus bukti jika pengajuan ditolak oleh validasi bisnis.
-             */
             if (!$hasil['ok'] && $buktiPath) {
                 Storage::disk('local')->delete($buktiPath);
             }
 
             return $hasil;
         } catch (Throwable $e) {
-            /*
-             * Hapus file jika transaksi database gagal.
-             */
             if ($buktiPath) {
                 Storage::disk('local')->delete($buktiPath);
             }
@@ -347,6 +340,7 @@ class PembayaranService
      * Memverifikasi pembayaran oleh Owner atau Petugas.
      *
      * DP booking hanya dapat diverifikasi Owner.
+     * Refund harus menggunakan proses konfirmasi khusus.
      */
     public function verifikasiPembayaran(
         Pembayaran $pembayaran,
@@ -373,12 +367,16 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * Pastikan jenis pembayaran dikenali.
-             */
+            if ($dataPembayaran->jenis_pembayaran === 'refund') {
+                return [
+                    'ok' => false,
+                    'message' => 'Refund harus diproses melalui konfirmasi pengembalian DP.',
+                ];
+            }
+
             if (!in_array(
                 $dataPembayaran->jenis_pembayaran,
-                ['dp_booking', 'cicilan_tagihan', 'deposit', 'refund'],
+                ['dp_booking', 'cicilan_tagihan', 'deposit'],
                 true
             )) {
                 return [
@@ -387,9 +385,6 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * DP booking hanya boleh diproses Owner.
-             */
             if (
                 $dataPembayaran->jenis_pembayaran === 'dp_booking'
                 && !$verifikator->isOwner()
@@ -400,9 +395,6 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * Verifikasi DP booking.
-             */
             if ($dataPembayaran->jenis_pembayaran === 'dp_booking') {
                 $booking = Booking::query()
                     ->whereKey($dataPembayaran->booking_id)
@@ -473,9 +465,6 @@ class PembayaranService
                     ];
                 }
 
-                /*
-                 * Cegah DP terverifikasi melebihi nominal DP booking.
-                 */
                 $dpSudahDisetujui = (int) Pembayaran::query()
                     ->where('booking_id', $booking->id)
                     ->where('jenis_pembayaran', 'dp_booking')
@@ -489,9 +478,6 @@ class PembayaranService
                     ];
                 }
 
-                /*
-                 * DP tidak boleh melebihi kewajiban tagihan.
-                 */
                 $totalKewajiban = (int) $tagihan->jumlah
                     + (int) $tagihan->denda;
 
@@ -540,9 +526,6 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * Verifikasi pembayaran tagihan biasa.
-             */
             if (!$dataPembayaran->tagihan_id) {
                 return [
                     'ok' => false,
@@ -577,9 +560,6 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * Pastikan pembayaran terhubung dengan booking tagihan.
-             */
             if (
                 $dataPembayaran->booking_id
                 && (int) $dataPembayaran->booking_id !== (int) $tagihan->booking_id
@@ -590,9 +570,6 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * Pastikan pembayaran dilakukan oleh pemilik tagihan.
-             */
             $pemilikBooking = $tagihan->booking
                 && (int) $tagihan->booking->user_id === (int) $dataPembayaran->user_id;
 
@@ -615,9 +592,6 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * Hitung denda terbaru sebelum menentukan sisa tagihan.
-             */
             $tagihan = $this->kosService
                 ->hitungDendaKeterlambatan($tagihan);
 
@@ -633,6 +607,47 @@ class PembayaranService
                         . number_format($sisaTagihan, 0, ',', '.')
                         . '.',
                 ];
+            }
+
+            $contract = $tagihan->contract;
+
+            if (
+                $contract
+                && ($contract->skema_pembayaran ?? null) === 'cicilan'
+            ) {
+                $jumlahCicilanDisetujui = (int) Pembayaran::query()
+                    ->where('jenis_pembayaran', 'cicilan_tagihan')
+                    ->where('status', 'disetujui')
+                    ->whereHas('tagihan', function ($query) use ($contract) {
+                        $query->where('contract_id', $contract->id);
+                    })
+                    ->count();
+
+                $totalKewajibanKontrak = (int) $contract->harga_sewa
+                    * (int) $contract->durasi_bulan;
+
+                $totalSudahDibayar = (int) Pembayaran::query()
+                    ->where('status', 'disetujui')
+                    ->whereIn('jenis_pembayaran', ['dp_booking', 'cicilan_tagihan'])
+                    ->whereHas('tagihan', function ($query) use ($contract) {
+                        $query->where('contract_id', $contract->id);
+                    })
+                    ->sum('jumlah_bayar');
+
+                $akanLunasSetelahPembayaranIni =
+                    ($totalSudahDibayar + $jumlahBayar) >= $totalKewajibanKontrak;
+
+                if (
+                    $akanLunasSetelahPembayaranIni
+                    && ($jumlahCicilanDisetujui + 1) < 3
+                ) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Kontrak cicilan harus memiliki minimal 3 pembayaran cicilan yang sudah disetujui. DP tidak dihitung sebagai cicilan. Saat ini baru ada '
+                            . $jumlahCicilanDisetujui
+                            . ' pembayaran cicilan yang disetujui.',
+                    ];
+                }
             }
 
             $dataPembayaran->update([
@@ -652,12 +667,7 @@ class PembayaranService
                     'key' => 'payment-approved-' . $dataPembayaran->id,
                     'title' => 'Pembayaran Berhasil Diverifikasi!',
                     'message' => 'Pembayaran sebesar Rp '
-                        . number_format(
-                            $jumlahBayar,
-                            0,
-                            ',',
-                            '.'
-                        )
+                        . number_format($jumlahBayar, 0, ',', '.')
                         . ' telah disetujui. Kuitansi resmi kamu sudah tersedia.',
                     'type' => 'payment',
                     'icon' => 'bi-receipt-cutoff',
@@ -675,6 +685,166 @@ class PembayaranService
                 'message' => $pesan,
                 'pembayaran' => $dataPembayaran->fresh(),
                 'tagihan' => $tagihanTerbaru,
+            ];
+        }, 3);
+    }
+
+    /**
+     * Mengonfirmasi pengembalian DP oleh Owner atau Petugas.
+     *
+     * Pengembalian hanya disetujui setelah uang benar-benar
+     * dikembalikan kepada penghuni.
+     */
+    public function konfirmasiPengembalianDp(
+        Pembayaran $refund,
+        User $petugas,
+        string $metodePengembalian
+    ): array {
+        $metodePengembalian = strtolower(trim($metodePengembalian));
+
+        if (!$petugas->isOwner() && !$petugas->isPetugas()) {
+            return [
+                'ok' => false,
+                'message' => 'Hanya Owner dan Petugas yang dapat mengonfirmasi pengembalian DP.',
+            ];
+        }
+
+        if (!in_array($metodePengembalian, ['tunai', 'transfer'], true)) {
+            return [
+                'ok' => false,
+                'message' => 'Metode pengembalian harus tunai atau transfer.',
+            ];
+        }
+
+        return DB::transaction(function () use (
+            $refund,
+            $petugas,
+            $metodePengembalian
+        ) {
+            $dataRefund = Pembayaran::query()
+                ->whereKey($refund->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($dataRefund->jenis_pembayaran !== 'refund') {
+                return [
+                    'ok' => false,
+                    'message' => 'Data pembayaran ini bukan transaksi pengembalian DP.',
+                ];
+            }
+
+            if ($dataRefund->status !== 'menunggu_verifikasi') {
+                return [
+                    'ok' => false,
+                    'message' => 'Pengembalian DP ini sudah pernah diproses.',
+                ];
+            }
+
+            if (!$dataRefund->booking_id) {
+                return [
+                    'ok' => false,
+                    'message' => 'Data refund belum terhubung dengan booking.',
+                ];
+            }
+
+            $booking = Booking::query()
+                ->whereKey($dataRefund->booking_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$booking) {
+                return [
+                    'ok' => false,
+                    'message' => 'Data booking tidak ditemukan.',
+                ];
+            }
+
+            if ($booking->status !== 'dibatalkan') {
+                return [
+                    'ok' => false,
+                    'message' => 'Refund hanya dapat dikonfirmasi untuk booking yang sudah dibatalkan.',
+                ];
+            }
+
+            if ((int) ($booking->dp_hangus ?? 0) > 0) {
+                return [
+                    'ok' => false,
+                    'message' => 'Booking memiliki DP hangus. Refund tidak dapat dikonfirmasi.',
+                ];
+            }
+
+            $totalDpDisetujui = (int) Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'disetujui')
+                ->lockForUpdate()
+                ->sum('jumlah_bayar');
+
+            if ($totalDpDisetujui <= 0) {
+                return [
+                    'ok' => false,
+                    'message' => 'Tidak ditemukan pembayaran DP yang dapat dikembalikan.',
+                ];
+            }
+
+            if ((int) $dataRefund->jumlah_bayar !== $totalDpDisetujui) {
+                return [
+                    'ok' => false,
+                    'message' => 'Nominal refund tidak sesuai dengan total DP yang telah disetujui.',
+                ];
+            }
+
+            $refundSudahDisetujui = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'refund')
+                ->where('status', 'disetujui')
+                ->whereKeyNot($dataRefund->id)
+                ->exists();
+
+            if ($refundSudahDisetujui) {
+                return [
+                    'ok' => false,
+                    'message' => 'Pengembalian DP untuk booking ini sudah pernah diselesaikan.',
+                ];
+            }
+
+            $dataRefund->update([
+                'metode_pembayaran' => $metodePengembalian,
+                'status' => 'disetujui',
+                'diverifikasi_oleh' => $petugas->id,
+                'tanggal_verifikasi' => now(),
+                'tanggal_pembayaran' => now()->toDateString(),
+                'catatan' => 'Pengembalian DP sebesar Rp '
+                    . number_format($totalDpDisetujui, 0, ',', '.')
+                    . ' berhasil dilakukan melalui '
+                    . strtoupper($metodePengembalian)
+                    . ' oleh '
+                    . ($petugas->name ?? 'Petugas')
+                    . '.',
+            ]);
+
+            $dataRefund->terbitkanKuitansi();
+
+            User::find($dataRefund->user_id)?->notify(
+                new UserActivityNotification([
+                    'key' => 'dp-refund-approved-' . $dataRefund->id,
+                    'title' => 'Pengembalian DP Berhasil',
+                    'message' => 'Pengembalian DP sebesar Rp '
+                        . number_format($totalDpDisetujui, 0, ',', '.')
+                        . ' telah dilakukan melalui '
+                        . strtoupper($metodePengembalian)
+                        . '. Kuitansi pengembalian sudah tersedia.',
+                    'type' => 'payment',
+                    'icon' => 'bi-receipt-cutoff',
+                    'url' => route('kuitansi.show', $dataRefund),
+                    'pembayaran_id' => $dataRefund->id,
+                ])
+            );
+
+            return [
+                'ok' => true,
+                'message' => 'Pengembalian DP berhasil dikonfirmasi. Riwayat pengeluaran dan kuitansi sudah tercatat.',
+                'pembayaran' => $dataRefund->fresh(),
             ];
         }, 3);
     }
@@ -729,9 +899,13 @@ class PembayaranService
                 ];
             }
 
-            /*
-             * DP booking hanya boleh ditolak Owner.
-             */
+            if ($dataPembayaran->jenis_pembayaran === 'refund') {
+                return [
+                    'ok' => false,
+                    'message' => 'Refund tidak dapat ditolak melalui proses penolakan pembayaran biasa.',
+                ];
+            }
+
             if (
                 $dataPembayaran->jenis_pembayaran === 'dp_booking'
                 && !$verifikator->isOwner()
@@ -786,19 +960,12 @@ class PembayaranService
                 }
             }
 
-            /*
-             * Penolakan DP membatalkan booking.
-             */
             if ($dataPembayaran->jenis_pembayaran === 'dp_booking') {
                 $booking->update([
                     'status' => 'ditolak',
                     'alasan_penolakan' => $alasanBersih,
                 ]);
 
-                /*
-                 * Tagihan booking DP dibatalkan karena booking ditolak.
-                 * Riwayat pembayaran tetap disimpan.
-                 */
                 if ($tagihanTerbaru) {
                     $tagihanTerbaru->update([
                         'status' => 'dibatalkan',

@@ -2210,7 +2210,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                             <p>
                                                 Kamar <strong>{{ $item->nomor_kamar }}</strong> · Harga Sewa Bulanan
                                                 <strong style="color:var(--primary-light);">{{ $formatRupiah($hargaSewa) }}/bulan</strong>.
-                                                Lengkapi data diri dan pembayaran DP minimal {{ $formatRupiah($minimalDpItem) }}.
+                                                Lengkapi data diri dan pembayaran DP sebesar 30% dari harga sewa.
                                             </p>
 
                                             @if(isset($bankAccounts) && $bankAccounts->isNotEmpty())
@@ -2307,6 +2307,31 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
                                                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                                                     <div class="form-group">
+                                                        <label for="durasiSewa{{ $item->id }}">Durasi Kontrak *</label>
+                                                        <select id="durasiSewa{{ $item->id }}" name="durasi_sewa_bulan" class="form-control" required>
+                                                            <option value="1" {{ ($isOldItem ? old('durasi_sewa_bulan') : '1') == '1' ? 'selected' : '' }}>1 Bulan</option>
+                                                            <option value="3" {{ ($isOldItem ? old('durasi_sewa_bulan') : '') == '3' ? 'selected' : '' }}>3 Bulan</option>
+                                                            <option value="6" {{ ($isOldItem ? old('durasi_sewa_bulan') : '') == '6' ? 'selected' : '' }}>6 Bulan</option>
+                                                        </select>
+                                                        @if($isOldItem)
+                                                            @error('durasi_sewa_bulan')<span class="field-error">{{ $message }}</span>@enderror
+                                                        @endif
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label for="skemaPembayaran{{ $item->id }}">Skema Pembayaran *</label>
+                                                        <select id="skemaPembayaran{{ $item->id }}" name="skema_pembayaran" class="form-control" required>
+                                                            <option value="bulanan" {{ ($isOldItem ? old('skema_pembayaran') : 'bulanan') === 'bulanan' ? 'selected' : '' }}>Bayar Bulanan</option>
+                                                            <option value="lunas" {{ ($isOldItem ? old('skema_pembayaran') : '') === 'lunas' ? 'selected' : '' }}>Lunas di Muka (Kontrak 3/6 Bulan)</option>
+                                                            <option value="cicilan" {{ ($isOldItem ? old('skema_pembayaran') : '') === 'cicilan' ? 'selected' : '' }}>Cicilan Minimal 3 Kali (Kontrak 3/6 Bulan)</option>
+                                                        </select>
+                                                        @if($isOldItem)
+                                                            @error('skema_pembayaran')<span class="field-error">{{ $message }}</span>@enderror
+                                                        @endif
+                                                    </div>
+                                                </div>
+
+                                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                                    <div class="form-group">
                                                         <label for="metodePembayaran{{ $item->id }}">
                                                             Metode Pembayaran DP *
                                                         </label>
@@ -2366,14 +2391,14 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                                         name="nominal_dp"
                                                         class="form-control"
                                                         min="{{ $minimalDpItem }}"
-                                                        max="{{ $hargaSewa }}"
+                                                        max="{{ $minimalDpItem }}"
                                                         step="1"
                                                         value="{{ $isOldItem ? old('nominal_dp') : $minimalDpItem }}"
                                                         data-dp-input
                                                         required
                                                     >
                                                     <small style="display:block;margin-top:5px;color:var(--muted);font-size:10.5px;">
-                                                        Minimal DP {{ $formatRupiah($minimalDpItem) }} (30% dari harga sewa), maksimal {{ $formatRupiah($hargaSewa) }}.
+                                                        DP tepat 30% dari harga sewa: {{ $formatRupiah($minimalDpItem) }}.
                                                     </small>
                                                     <span class="field-error" data-dp-inline-error style="display:none;"></span>
                                                     @if($isOldItem)
@@ -2602,7 +2627,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
             document.querySelectorAll('[data-dp-form-area]').forEach(area => {
                 const price = Number(area.dataset.price || 0);
-                const minDp = Number(area.dataset.minDp || 300000);
+                const minDp = Number(area.dataset.minDp || Math.ceil(price * 0.3));
                 const input = area.querySelector('[data-dp-input]');
                 const form = area.querySelector('[data-dp-booking-form]');
                 const dpEl = area.querySelector('[data-summary-dp]');

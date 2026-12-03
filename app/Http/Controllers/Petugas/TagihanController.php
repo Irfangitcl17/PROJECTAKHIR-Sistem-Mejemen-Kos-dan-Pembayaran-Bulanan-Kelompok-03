@@ -239,13 +239,21 @@ class TagihanController extends Controller
 
             /*
              * Periksa semua pengingat tagihan milik penghuni
-             * dalam 24 jam terakhir, bukan hanya tagihan ini.
+             * dalam 24 jam terakhir.
+             *
+             * Mencakup:
+             * - Pengingat manual dengan data->type reminder_tagihan.
+             * - Pengingat otomatis dengan data->key tagihan-reminder-.
              */
             $sudahDikirim = $penghuniTerkunci
                 ->notifications()
                 ->where('type', UserActivityNotification::class)
-                ->where('data->type', 'reminder_tagihan')
                 ->where('created_at', '>=', now()->subHours(24))
+                ->where(function ($query) {
+                    $query
+                        ->where('data->type', 'reminder_tagihan')
+                        ->orWhere('data->key', 'like', 'tagihan-reminder-%');
+                })
                 ->exists();
 
             if ($sudahDikirim) {

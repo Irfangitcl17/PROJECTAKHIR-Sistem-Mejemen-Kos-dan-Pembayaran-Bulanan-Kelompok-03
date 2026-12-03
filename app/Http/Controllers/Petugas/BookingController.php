@@ -200,24 +200,15 @@ class BookingController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($kamar->status === 'maintenance') {
+            if ($kamar->status !== 'tersedia') {
                 return [
                     'success' => false,
-                    'message' => 'Kamar sedang dalam perbaikan.',
+                    'message' => 'Kamar sudah dipesan oleh booking lain, tidak tersedia, atau sedang dalam perbaikan.',
                 ];
             }
 
-            // Menghitung booking aktif lain pada kamar yang sama.
-            $bookingLainKamar = Booking::where('kamar_id', $kamar->id)
-                ->where('id', '!=', $data->id)
-                ->whereIn('status', ['menunggu', 'disetujui'])
-                ->whereDoesntHave('contract')
-                ->count();
-
-            if (
-                $kamar->jumlah_penghuni + $bookingLainKamar
-                >= $kamar->kapasitas
-            ) {
+            // Booking berstatus menunggu tidak dihitung sebagai penghuni/capacity.
+            if ((int) $kamar->jumlah_penghuni >= (int) $kamar->kapasitas) {
                 return [
                     'success' => false,
                     'message' => 'Kapasitas kamar tidak mencukupi untuk menyetujui booking ini.',
@@ -228,6 +219,10 @@ class BookingController extends Controller
                 'status' => 'disetujui',
                 'alasan_penolakan' => null,
             ]);
+
+            // Kamar ditahan setelah booking disetujui, tetapi jumlah penghuni
+            // baru bertambah saat check-in benar-benar dikonfirmasi.
+            $kamar->update(['status' => 'booked_dp']);
 
             // Jumlah penghuni tidak bertambah saat booking disetujui.
             // Penambahan dilakukan saat proses check-in oleh pihak berwenang.
