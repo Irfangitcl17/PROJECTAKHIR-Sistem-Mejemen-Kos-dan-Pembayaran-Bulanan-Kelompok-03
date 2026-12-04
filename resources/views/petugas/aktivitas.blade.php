@@ -744,156 +744,166 @@
     }
 
     /* MODAL */
+.activity-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-y: auto;
+    background: rgba(24, 55, 46, .48);
+    backdrop-filter: blur(5px);
+}
 
-    .activity-modal-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 2000;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        overflow-y: auto;
-        background: rgba(16,32,27,.58);
-        backdrop-filter: blur(4px);
+.activity-modal-overlay.show {
+    display: flex;
+}
+
+.activity-modal {
+    width: 100%;
+    max-width: 720px;
+    max-height: 86vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 28px 30px;
+    background: rgba(242, 245, 243, .94);
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(15, 37, 27, .22);
+    animation: activityModalIn .2s ease;
+}
+
+@keyframes activityModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
     }
-
-    .activity-modal-overlay.show {
-        display: flex;
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
+}
 
-    .activity-modal {
-        width: 100%;
-        max-width: 510px;
-        max-height: calc(100vh - 40px);
-        overflow-y: auto;
-        background: #fff;
-        border: 1px solid #e9e5da;
-        border-radius: 14px;
-        box-shadow: 0 20px 60px rgba(0,0,0,.2);
-        animation: activityModalIn .2s ease;
-    }
+.activity-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 0;
+    margin-bottom: 22px;
+    border-bottom: 0;
+}
 
-    @keyframes activityModalIn {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
+.activity-modal-eyebrow {
+    display: none;
+}
 
-    .activity-modal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 15px;
-        padding: 21px 23px;
-        border-bottom: 1px solid var(--activity-border);
-    }
+.activity-modal-header h3 {
+    color: var(--activity-primary);
+    font-family: 'Manrope', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0;
+}
 
-    .activity-modal-eyebrow {
-        display: block;
-        color: var(--activity-gold);
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 1.4px;
-        margin-bottom: 5px;
-    }
+.activity-modal-close {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #66746B;
+    font-size: 16px;
+    cursor: pointer;
+    transition: .15s ease;
+}
 
-    .activity-modal-header h3 {
-        color: var(--activity-primary);
-        font-family: 'Playfair Display', serif;
-        font-size: 20px;
-        font-weight: 700;
-        margin: 0;
-    }
+.activity-modal-close:hover {
+    color: var(--activity-primary);
+    background: rgba(31, 45, 39, .08);
+}
 
-    .activity-modal-close {
-        width: 34px;
-        height: 34px;
-        flex-shrink: 0;
-        display: grid;
-        place-items: center;
-        border: 1px solid #e9e8e0;
-        border-radius: 8px;
-        background: #fafaf7;
-        color: #7f8981;
-        font-size: 14px;
-        cursor: pointer;
-        transition: .2s;
-    }
+/* GRID 2 KOLOM KARTU PUTIH SEPERTI DETAIL BOOKING */
+.activity-modal-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 0;
+}
 
-    .activity-modal-close:hover {
-        color: #b45d55;
-        background: #fff5f3;
-        border-color: #f0d8d4;
-    }
+.activity-detail-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px 18px;
+    background: #FFFFFF;
+    border: 1px solid rgba(229, 233, 227, .85);
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(24, 55, 46, .03);
+}
 
+.activity-detail-row:last-child {
+    grid-column: 1 / -1;
+}
+
+.activity-detail-row span {
+    color: #89958D;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.activity-detail-row strong {
+    max-width: 100%;
+    color: var(--activity-primary);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.activity-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 0 0;
+    margin-top: 22px;
+    border-top: 1px solid rgba(31, 45, 39, .08);
+    background: transparent;
+}
+
+.activity-modal-footer button {
+    padding: 10px 20px;
+    border: 1px solid var(--activity-primary);
+    border-radius: 10px;
+    background: var(--activity-primary);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.activity-modal-footer button:hover {
+    background: var(--activity-secondary);
+}
+
+@media (max-width: 640px) {
     .activity-modal-body {
-        padding: 20px 24px;
+        grid-template-columns: 1fr;
     }
-
-    .activity-detail-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 18px;
-        padding: 13px 0;
-        border-bottom: 1px solid #f0efe9;
-        font-size: 11px;
-    }
-
-    .activity-detail-row:first-child {
-        padding-top: 0;
-    }
-
     .activity-detail-row:last-child {
-        padding-bottom: 0;
-        border-bottom: none;
+        grid-column: auto;
     }
-
-    .activity-detail-row span {
-        flex-shrink: 0;
-        color: #8b958d;
-    }
-
-    .activity-detail-row strong {
-        max-width: 65%;
-        color: var(--activity-primary);
-        font-weight: 600;
-        line-height: 1.7;
-        text-align: right;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
-    }
-
-    .activity-modal-footer {
-        display: flex;
-        justify-content: flex-end;
-        padding: 15px 23px;
-        border-top: 1px solid var(--activity-border);
-        background: #fcfcf9;
-    }
-
-    .activity-modal-footer button {
-        padding: 10px 20px;
-        border: 1px solid var(--activity-primary);
-        border-radius: 8px;
-        background: var(--activity-primary);
-        color: #fff;
-        font-family: inherit;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: .2s;
-    }
-
-    .activity-modal-footer button:hover {
-        background: var(--activity-secondary);
-    }
+}
 
     /* TOAST */
 
@@ -1606,6 +1616,10 @@
             : 'Tanggal tidak tersedia';
 
         $('#detailId').textContent = activity.id || '-';
+
+        if (detailModal && detailModal.parentElement !== document.body) {
+            document.body.appendChild(detailModal);
+        }
 
         detailModal.classList.add('show');
         detailModal.setAttribute('aria-hidden', 'false');

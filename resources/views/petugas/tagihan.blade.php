@@ -438,40 +438,49 @@
 .tagihan-modal {
     position: fixed;
     inset: 0;
-    z-index: 1100;
+    z-index: 99999;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 18px;
-    background: rgba(23, 57, 47, .58);
-    backdrop-filter: blur(3px);
+    padding: 24px;
+    background: rgba(24, 55, 46, .48);
+    backdrop-filter: blur(5px);
 }
-.tagihan-modal.show { display: flex; }
+.tagihan-modal.show {
+    display: flex;
+}
 .tagihan-modal-box {
     width: 100%;
-    max-width: 490px;
-    max-height: 90vh;
+    max-width: 720px;
+    max-height: 86vh;
     overflow-y: auto;
-    padding: 24px;
-    background: var(--kh-white);
-    border: 1px solid var(--kh-border);
-    border-radius: 14px;
-    box-shadow: 0 20px 60px rgba(23, 57, 47, .18);
+    overscroll-behavior: contain;
+    padding: 28px 30px;
+    background: rgba(242, 245, 243, .94);
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(15, 37, 27, .22);
+    animation: tagihanModalIn .2s ease;
+}
+@keyframes tagihanModalIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 .tagihan-modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 19px;
-    padding-bottom: 15px;
-    border-bottom: 1px solid var(--kh-border);
+    margin-bottom: 22px;
+    padding-bottom: 0;
+    border-bottom: 0;
 }
 .tagihan-modal-header h3 {
     margin: 0;
     color: var(--kh-green-dark);
-    font-family: 'Playfair Display', serif;
-    font-size: 22px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
 }
 .tagihan-close-modal {
     width: 34px;
@@ -479,51 +488,78 @@
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    background: var(--kh-green-pale);
-    border: 1px solid var(--kh-border);
-    border-radius: 8px;
-    color: var(--kh-green);
-    font-size: 19px;
-    transition: .2s;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    color: var(--kh-muted);
+    font-size: 20px;
+    cursor: pointer;
+    transition: .15s ease;
 }
 .tagihan-close-modal:hover {
-    background: var(--kh-green);
-    color: var(--kh-white);
+    background: rgba(31, 45, 39, .08);
+    color: var(--kh-green-dark);
+}
+
+/* GRID 2 KOLOM KARTU PUTIH SEPERTI DETAIL BOOKING */
+#tagihanDetailContent,
+.tagihan-detail-list,
+.tagihan-modal-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
 }
 .tagihan-detail-row {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 15px;
-    padding: 13px 0;
-    border-bottom: 1px solid var(--kh-border);
-    font-size: 11px;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px 18px;
+    background: #FFFFFF;
+    border: 1px solid rgba(229, 233, 227, .85);
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(24, 55, 46, .03);
 }
-.tagihan-detail-row span { color: var(--kh-muted); }
+.tagihan-detail-row:last-child {
+    grid-column: 1 / -1;
+}
+.tagihan-detail-row span {
+    color: var(--kh-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
 .tagihan-detail-row strong {
     color: var(--kh-green-dark);
-    text-align: right;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: left;
     overflow-wrap: anywhere;
 }
 .tagihan-detail-row.total-row strong {
     color: var(--kh-green);
-    font-size: 13px;
+    font-size: 15px;
 }
-.tagihan-detail-row.remaining-row strong { color: var(--kh-red); }
+.tagihan-detail-row.remaining-row strong {
+    color: var(--kh-red);
+}
 .tagihan-modal-actions {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 20px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(31, 45, 39, .08);
 }
 .tagihan-secondary-btn {
-    padding: 10px 17px;
+    padding: 10px 18px;
     background: var(--kh-green);
     border: 1px solid var(--kh-green);
-    border-radius: 7px;
+    border-radius: 10px;
     color: var(--kh-white);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
     transition: .2s;
 }
 .tagihan-secondary-btn:hover {
@@ -531,206 +567,16 @@
     border-color: var(--kh-green-dark);
 }
 
-/* MODAL KONFIRMASI PENGINGAT KOSHAVEN */
-.reminder-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 1150;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    background: rgba(23, 57, 47, .62);
-    backdrop-filter: blur(5px);
-    opacity: 0;
-    transition: opacity .22s ease;
+@media (max-width: 640px) {
+    #tagihanDetailContent,
+    .tagihan-detail-list,
+    .tagihan-modal-body {
+        grid-template-columns: 1fr;
+    }
+    .tagihan-detail-row:last-child {
+        grid-column: auto;
+    }
 }
-.reminder-modal.show {
-    display: flex;
-    opacity: 1;
-}
-.reminder-modal-box {
-    position: relative;
-    width: 100%;
-    max-width: 455px;
-    max-height: 90vh;
-    overflow-y: auto;
-    padding: 27px;
-    background: var(--kh-white);
-    border: 1px solid rgba(200, 163, 107, .45);
-    border-radius: 18px;
-    box-shadow: 0 24px 70px rgba(15, 42, 32, .25);
-    transform: translateY(12px) scale(.98);
-    transition: transform .22s ease;
-}
-.reminder-modal.show .reminder-modal-box {
-    transform: translateY(0) scale(1);
-}
-.reminder-modal-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 22px;
-}
-.reminder-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--kh-green);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-}
-.reminder-brand i {
-    color: var(--kh-gold);
-    font-size: 15px;
-}
-.reminder-close {
-    width: 33px;
-    height: 33px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--kh-border);
-    border-radius: 9px;
-    background: var(--kh-cream);
-    color: var(--kh-green);
-    font-size: 18px;
-    transition: .2s ease;
-}
-.reminder-close:hover {
-    background: var(--kh-green);
-    border-color: var(--kh-green);
-    color: #fff;
-}
-.reminder-modal-icon {
-    width: 68px;
-    height: 68px;
-    display: grid;
-    place-items: center;
-    margin: 0 auto 16px;
-    border: 1px solid #DCE7DA;
-    border-radius: 50%;
-    background: var(--kh-green-pale);
-    color: var(--kh-green);
-    font-size: 27px;
-    box-shadow: 0 6px 18px rgba(33, 75, 62, .08);
-}
-.reminder-modal-title {
-    margin: 0;
-    color: var(--kh-green-dark);
-    text-align: center;
-    font-family: 'Playfair Display', serif;
-    font-size: 25px;
-    font-weight: 700;
-}
-.reminder-modal-description {
-    max-width: 340px;
-    margin: 9px auto 22px;
-    color: var(--kh-muted);
-    text-align: center;
-    font-size: 11px;
-    line-height: 1.75;
-}
-.reminder-detail-card {
-    padding: 16px 18px;
-    background: var(--kh-cream);
-    border: 1px solid #E9E5D8;
-    border-radius: 12px;
-}
-.reminder-detail-heading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-    color: var(--kh-green);
-    font-size: 10px;
-    font-weight: 700;
-}
-.reminder-detail-heading i { color: var(--kh-gold); }
-.reminder-info-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(38, 58, 49, .09);
-    font-size: 11px;
-}
-.reminder-info-row:last-child { border-bottom: 0; }
-.reminder-info-row span { color: var(--kh-muted); }
-.reminder-info-row strong {
-    max-width: 60%;
-    color: var(--kh-green-dark);
-    text-align: right;
-    overflow-wrap: anywhere;
-}
-.reminder-info-row.balance-row strong {
-    color: var(--kh-green);
-    font-size: 13px;
-    font-weight: 800;
-}
-.reminder-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 15px;
-    padding: 11px 12px;
-    border: 1px solid #EADFCB;
-    border-radius: 9px;
-    background: #FBF7EF;
-    color: #80683F;
-    font-size: 10px;
-    line-height: 1.6;
-}
-.reminder-note i {
-    flex-shrink: 0;
-    margin-top: 1px;
-    color: var(--kh-gold);
-}
-.reminder-modal-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 22px;
-}
-.reminder-cancel-btn,
-.reminder-confirm-btn {
-    min-height: 43px;
-    display: inline-flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 11px 13px;
-    border-radius: 9px;
-    font-size: 10px;
-    font-weight: 700;
-    transition: .2s ease;
-}
-.reminder-cancel-btn {
-    border: 1px solid var(--kh-border);
-    background: var(--kh-cream);
-    color: var(--kh-green);
-}
-.reminder-cancel-btn:hover {
-    border-color: #C9D5C9;
-    background: var(--kh-green-pale);
-}
-.reminder-confirm-btn {
-    border: 1px solid var(--kh-green);
-    background: var(--kh-green);
-    color: #fff;
-    box-shadow: 0 4px 10px rgba(33, 75, 62, .13);
-}
-.reminder-confirm-btn:hover:not(:disabled) {
-    border-color: var(--kh-green-dark);
-    background: var(--kh-green-dark);
-    transform: translateY(-1px);
-}
-.reminder-confirm-btn:disabled {
-    opacity: .65;
-    cursor: wait;
-}
-.reminder-confirm-btn i { color: var(--kh-gold-light); }
 
 /* TOAST */
 .tagihan-toast {
@@ -1638,8 +1484,13 @@ let previousFocusedElement = null;
 function openModal() {
     previousFocusedElement = document.activeElement;
 
-    elements.detailModal.classList.add('show');
-    elements.detailModal.setAttribute('aria-hidden', 'false');
+    if (elements.detailModal) {
+        if (elements.detailModal.parentElement !== document.body) {
+            document.body.appendChild(elements.detailModal);
+        }
+        elements.detailModal.classList.add('show');
+        elements.detailModal.setAttribute('aria-hidden', 'false');
+    }
 
     document.body.style.overflow = 'hidden';
 }
