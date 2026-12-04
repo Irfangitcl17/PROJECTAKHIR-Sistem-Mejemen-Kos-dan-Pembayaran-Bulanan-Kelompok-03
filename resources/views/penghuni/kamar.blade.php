@@ -1834,7 +1834,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             </div>
                         </div>
 
-                        <button type="submit" class="button button-primary">
+                        <button type="submit" class="button button-primary" style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;padding:11px 20px;box-shadow:0 6px 16px rgba(31,110,74,.22);">
                             <i class="bi bi-send"></i>
                             Simpan Laporan
                         </button>
@@ -2448,7 +2448,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                                     @enderror
                                                 @endif
 
-                                                <button type="submit" class="button button-primary button-full">
+                                                <button type="submit" class="button button-primary button-full" style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;">
                                                     <i class="bi bi-bookmark-check"></i>
                                                     Konfirmasi Booking dengan DP
                                                 </button>

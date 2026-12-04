@@ -454,7 +454,8 @@
                 </button>
 
                 <button type="submit"
-                        class="lk-btn-submit">
+                        class="lk-btn-submit"
+                        style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;padding:11px 20px;box-shadow:0 6px 16px rgba(31,110,74,.22);">
                     <i class="bi bi-check2-circle"></i>
                     Simpan Perubahan
                 </button>

@@ -406,6 +406,7 @@
                                             <div class="lk-form-actions">
                                                 <button type="submit"
                                                         class="lk-btn lk-btn-primary"
+                                                        style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;padding:11px 20px;box-shadow:0 6px 16px rgba(31,110,74,.22);"
                                                         onclick="return confirm('Simpan pembaruan penanganan laporan ini?')">
                                                     <i class="bi bi-check2-circle"></i>
                                                     Simpan Penanganan
