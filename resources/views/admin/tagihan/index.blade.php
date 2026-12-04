@@ -1384,6 +1384,10 @@
     }
 
     function showModal(modal) {
+        if (modal && modal.parentNode !== document.body) {
+            document.body.appendChild(modal);
+        }
+
         modal.classList.add('show');
         lockPageScroll();
     }
