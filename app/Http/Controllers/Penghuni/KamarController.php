@@ -155,6 +155,23 @@ class KamarController extends Controller
             ]);
         }
 
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = collect([
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BCA',
+                    'nomor_rekening' => '1234567890',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BRI',
+                    'nomor_rekening' => '0987654321',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+            ]);
+        }
+
         return view('penghuni.kamar', [
             'user' => $user,
             'bookingAktif' => $bookingAktif,
