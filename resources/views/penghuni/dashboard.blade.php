@@ -1433,10 +1433,22 @@
                         @endforeach
                     </div>
 
-                    <a href="{{ route('penghuni.kamar.index') }}" class="action-button secondary">
-                        Lihat Detail Kamar
-                        <i class="bi bi-arrow-right"></i>
-                    </a>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+                        <a href="{{ route('penghuni.kamar.index') }}" class="action-button secondary">
+                            Lihat Detail Kamar
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+
+                        <a href="#perpanjangan" class="action-button" style="background:var(--primary);color:#fff;">
+                            <i class="bi bi-calendar-plus"></i>
+                            Perpanjangan Masa Sewa
+                        </a>
+
+                        <a href="#pemberhentian" class="action-button" style="background:#C65B50;color:#fff;border-color:#C65B50;">
+                            <i class="bi bi-x-octagon"></i>
+                            Pembatalan Kontrak Sewa
+                        </a>
+                    </div>
                 </div>
             </div>
 

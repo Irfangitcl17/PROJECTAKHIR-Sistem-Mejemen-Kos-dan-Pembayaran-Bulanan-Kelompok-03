@@ -124,6 +124,35 @@ class DashboardController extends Controller
             ->orderByDesc('id')
             ->first();
 
+        // Sinkronisasi otomatis kontrak aktif bagi penghuni yang sudah memiliki booking disetujui
+        // agar fitur Perpanjangan Masa Sewa & Pembatalan Kontrak langsung siap digunakan.
+        if (!$kontrakPenghuni && $bookingAktif && $bookingAktif->kamar) {
+            $tanggalMulai = $bookingAktif->tanggal_masuk
+                ? Carbon::parse($bookingAktif->tanggal_masuk)
+                : today();
+            $durasiBulan = max(1, (int) ($bookingAktif->durasi_sewa_bulan ?? 1));
+            $tanggalAkhir = $bookingAktif->tanggal_keluar
+                ? Carbon::parse($bookingAktif->tanggal_keluar)
+                : $tanggalMulai->copy()->addMonths($durasiBulan);
+
+            $kontrakPenghuni = Contract::firstOrCreate(
+                ['booking_id' => $bookingAktif->id],
+                [
+                    'user_id' => $user->id,
+                    'kamar_id' => $bookingAktif->kamar_id,
+                    'tanggal_mulai' => $tanggalMulai->toDateString(),
+                    'tanggal_akhir' => $tanggalAkhir->toDateString(),
+                    'harga_sewa' => (int) $bookingAktif->kamar->harga,
+                    'durasi_bulan' => $durasiBulan,
+                    'skema_pembayaran' => $bookingAktif->skema_pembayaran ?? 'bulanan',
+                    'siklus_tagihan' => 'bulanan',
+                    'status' => 'aktif',
+                ]
+            );
+
+            $kontrakPenghuni->loadMissing(['kamar', 'booking']);
+        }
+
         /*
         |--------------------------------------------------------------------------
         | 5. RIWAYAT PERPANJANGAN KONTRAK
