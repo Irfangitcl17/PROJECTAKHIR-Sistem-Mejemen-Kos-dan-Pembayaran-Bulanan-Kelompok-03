@@ -73,14 +73,14 @@ class KamarController extends Controller
         $fotoPath = null;
 
         try {
-            // Foto kamar baru disimpan ke Supabase Storage.
+            // Foto kamar baru disimpan ke S3 jika tersedia, fallback ke disk public.
             if ($request->hasFile('foto')) {
-                $fotoPath = $request->file('foto')->store('kamar', 's3');
+                $fotoPath = $request->file('foto')->store('kamar', $this->fotoDisk());
 
                 if (!$fotoPath) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Foto kamar gagal disimpan ke Supabase.',
+                        'message' => 'Foto kamar gagal disimpan.',
                     ], 500);
                 }
             }
@@ -156,14 +156,14 @@ class KamarController extends Controller
         $fotoBaru = null;
 
         try {
-            // Upload foto baru ke Supabase jika pengguna memilih foto.
+            // Upload foto baru ke S3 jika tersedia, fallback ke disk public.
             if ($request->hasFile('foto')) {
-                $fotoBaru = $request->file('foto')->store('kamar', 's3');
+                $fotoBaru = $request->file('foto')->store('kamar', $this->fotoDisk());
 
                 if (!$fotoBaru) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Foto kamar baru gagal disimpan ke Supabase.',
+                        'message' => 'Foto kamar baru gagal disimpan.',
                     ], 500);
                 }
             }
@@ -277,10 +277,26 @@ class KamarController extends Controller
     /**
      * Membuat URL publik foto kamar dari Supabase.
      */
+    /**
+     * Menentukan disk penyimpanan foto kamar (s3 jika package & kredensial siap, fallback ke public).
+     */
+    private function fotoDisk(): string
+    {
+        $s3Ready = class_exists(\League\Flysystem\AwsS3V3\PortableVisibilityConverter::class)
+            && !empty(config('filesystems.disks.s3.bucket'))
+            && !empty(config('filesystems.disks.s3.key'));
+
+        return $s3Ready ? 's3' : 'public';
+    }
+
     private function fotoKamarUrl(?string $path): ?string
     {
         if (!$path) {
             return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
         }
 
         $baseUrl = rtrim(
@@ -292,11 +308,15 @@ class KamarController extends Controller
             return $baseUrl . '/' . ltrim($path, '/');
         }
 
-        return Storage::disk('s3')->url($path);
+        if ($this->fotoDisk() === 's3') {
+            return Storage::disk('s3')->url($path);
+        }
+
+        return asset('storage/' . ltrim($path, '/'));
     }
 
     /**
-     * Menghapus foto kamar dari Supabase.
+     * Menghapus foto kamar dari storage aktif.
      */
     private function hapusFotoKamar(?string $path): void
     {
@@ -304,7 +324,11 @@ class KamarController extends Controller
             return;
         }
 
-        Storage::disk('s3')->delete($path);
+        try {
+            Storage::disk($this->fotoDisk())->delete($path);
+        } catch (Throwable) {
+            // Abaikan error penghapusan file lama agar transaksi utama tetap aman.
+        }
     }
 
     /**
