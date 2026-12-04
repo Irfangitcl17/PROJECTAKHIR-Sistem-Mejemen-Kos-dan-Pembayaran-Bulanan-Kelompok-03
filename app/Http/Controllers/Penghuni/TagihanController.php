@@ -377,6 +377,23 @@ class TagihanController extends Controller
             ])
             ->values();
 
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = collect([
+                [
+                    'id' => null,
+                    'nama_bank' => 'BCA',
+                    'nomor_rekening' => '1234567890',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+                [
+                    'id' => null,
+                    'nama_bank' => 'BRI',
+                    'nomor_rekening' => '0987654321',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+            ]);
+        }
+
         // Informasi kos.
         $settingKos = Setting::query()
             ->whereIn('key', [
