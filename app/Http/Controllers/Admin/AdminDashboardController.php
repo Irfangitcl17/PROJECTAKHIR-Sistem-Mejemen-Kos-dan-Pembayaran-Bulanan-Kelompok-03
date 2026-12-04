@@ -195,13 +195,13 @@ class AdminDashboardController extends Controller
             });
 
         // ==========================================
-        // STATISTIK PEMBAYARAN
+        // STATISTIK PEMBAYARAN (1 QUERY GABUNGAN)
         // ==========================================
 
         $statistikPembayaran = DB::table('pembayarans')
-            ->where('status', 'disetujui')
-            ->selectRaw('COUNT(*) as total_pembayaran')
-            ->selectRaw('COALESCE(SUM(jumlah_bayar), 0) as total_pendapatan')
+            ->selectRaw("COUNT(CASE WHEN status = 'disetujui' THEN 1 END) as total_pembayaran")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'disetujui' THEN jumlah_bayar ELSE 0 END), 0) as total_pendapatan")
+            ->selectRaw("COUNT(CASE WHEN status = 'menunggu_verifikasi' THEN 1 END) as total_menunggu")
             ->first();
 
         $totalPembayaranDiterima = (int) (
@@ -212,9 +212,9 @@ class AdminDashboardController extends Controller
             $statistikPembayaran->total_pendapatan ?? 0
         );
 
-        $totalPembayaranMenunggu = DB::table('pembayarans')
-            ->where('status', 'menunggu_verifikasi')
-            ->count();
+        $totalPembayaranMenunggu = (int) (
+            $statistikPembayaran->total_menunggu ?? 0
+        );
 
         // ==========================================
         // PEMBAYARAN TERBARU
@@ -233,7 +233,8 @@ class AdminDashboardController extends Controller
                 'p.jenis_pembayaran',
                 'p.jumlah_bayar',
                 'p.tanggal_pembayaran',
-                'p.status'
+                'p.status',
+                'p.created_at'
             )
             ->orderByDesc('p.tanggal_pembayaran')
             ->orderByDesc('p.created_at')
@@ -241,60 +242,35 @@ class AdminDashboardController extends Controller
             ->get();
 
         // ==========================================
-        // AKTIVITAS TERBARU
+        // AKTIVITAS TERBARU (REUSE HASIL QUERY TANPA QUERY ULANG)
         // ==========================================
 
-        $aktivitasBooking = DB::table('bookings as b')
-            ->join('users as u', 'u.id', '=', 'b.user_id')
-            ->join('kamars as k', 'k.id', '=', 'b.kamar_id')
-            ->select(
-                'b.id',
-                'u.name as nama_pengguna',
-                'k.nomor_kamar',
-                'b.status',
-                'b.created_at'
-            )
-            ->orderByDesc('b.created_at')
-            ->limit(5)
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'jenis' => 'booking',
-                    'nama' => $item->nama_pengguna,
-                    'keterangan' => 'mengajukan booking kamar '
-                        . $item->nomor_kamar,
-                    'status' => $item->status,
-                    'created_at' => $item->created_at,
-                ];
-            });
+        $aktivitasBooking = $bookingTerbaru->map(function ($item) {
+            return [
+                'jenis' => 'booking',
+                'nama' => $item->nama_penghuni,
+                'keterangan' => 'mengajukan booking kamar '
+                    . $item->nomor_kamar,
+                'status' => $item->status,
+                'created_at' => $item->created_at,
+            ];
+        });
 
-        $aktivitasPembayaran = DB::table('pembayarans as p')
-            ->join('users as u', 'u.id', '=', 'p.user_id')
-            ->select(
-                'p.id',
-                'u.name as nama_pengguna',
-                'p.jumlah_bayar',
-                'p.status',
-                'p.created_at'
-            )
-            ->orderByDesc('p.created_at')
-            ->limit(5)
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'jenis' => 'pembayaran',
-                    'nama' => $item->nama_pengguna,
-                    'keterangan' => 'mengirim pembayaran sebesar Rp'
-                        . number_format(
-                            $item->jumlah_bayar,
-                            0,
-                            ',',
-                            '.'
-                        ),
-                    'status' => $item->status,
-                    'created_at' => $item->created_at,
-                ];
-            });
+        $aktivitasPembayaran = $pembayaranTerbaru->map(function ($item) {
+            return [
+                'jenis' => 'pembayaran',
+                'nama' => $item->nama_penghuni,
+                'keterangan' => 'mengirim pembayaran sebesar Rp'
+                    . number_format(
+                        $item->jumlah_bayar,
+                        0,
+                        ',',
+                        '.'
+                    ),
+                'status' => $item->status,
+                'created_at' => $item->created_at,
+            ];
+        });
 
         $aktivitasTerbaru = $aktivitasBooking
             ->concat($aktivitasPembayaran)
@@ -305,11 +281,23 @@ class AdminDashboardController extends Controller
             ->values();
 
         // ==========================================
-        // DATA GRAFIK
+        // DATA GRAFIK (1 QUERY 12 BULAN UNTUK GRAFIK 6 & 12 BULAN)
         // ==========================================
 
-        $chart6Bulan = $this->buatDataGrafik(6, $dataTagihan);
-        $chart12Bulan = $this->buatDataGrafik(12, $dataTagihan);
+        $tanggalAwal12 = Carbon::now()->startOfMonth()->subMonths(11);
+        $tanggalAkhir12 = Carbon::now()->endOfMonth();
+
+        $tanggalPembayaran12Bulan = DB::table('pembayarans')
+            ->where('status', 'disetujui')
+            ->whereNotNull('tanggal_pembayaran')
+            ->whereBetween('tanggal_pembayaran', [
+                $tanggalAwal12->toDateString(),
+                $tanggalAkhir12->toDateString(),
+            ])
+            ->pluck('tanggal_pembayaran');
+
+        $chart6Bulan = $this->buatDataGrafik(6, $dataTagihan, $tanggalPembayaran12Bulan);
+        $chart12Bulan = $this->buatDataGrafik(12, $dataTagihan, $tanggalPembayaran12Bulan);
 
         // ==========================================
         // TAMPILKAN DASHBOARD
@@ -449,7 +437,8 @@ class AdminDashboardController extends Controller
      */
     private function buatDataGrafik(
         int $jumlahBulan,
-        Collection $dataTagihan
+        Collection $dataTagihan,
+        Collection $tanggalPembayaranBulanan
     ): array {
         $labels = [];
         $pembayaranLunas = [];
@@ -458,8 +447,6 @@ class AdminDashboardController extends Controller
         $tanggalAwal = Carbon::now()
             ->startOfMonth()
             ->subMonths($jumlahBulan - 1);
-
-        $tanggalAkhir = Carbon::now()->endOfMonth();
 
         $bulanGrafik = [];
 
@@ -473,16 +460,6 @@ class AdminDashboardController extends Controller
 
             $bulanGrafik[$key] = $i;
         }
-
-        // Satu query lintas-driver (MySQL, PostgreSQL, SQLite) tanpa fungsi tanggal spesifik DB.
-        $tanggalPembayaranBulanan = DB::table('pembayarans')
-            ->where('status', 'disetujui')
-            ->whereNotNull('tanggal_pembayaran')
-            ->whereBetween('tanggal_pembayaran', [
-                $tanggalAwal->toDateString(),
-                $tanggalAkhir->toDateString(),
-            ])
-            ->pluck('tanggal_pembayaran');
 
         // Memasukkan hasil query pembayaran ke grafik.
         foreach ($tanggalPembayaranBulanan as $tanggalBayar) {
