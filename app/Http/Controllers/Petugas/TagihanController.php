@@ -194,10 +194,9 @@ class TagihanController extends Controller
         $penghuni = $tagihan->booking?->user;
 
         if (! $penghuni) {
-            return back()->with(
-                'error',
-                'Data penghuni untuk tagihan ini tidak ditemukan.'
-            );
+            return redirect()
+                ->route('petugas.tagihan.index')
+                ->with('error', 'Data penghuni untuk tagihan ini tidak ditemukan.');
         }
 
         $totalTerbayar = (int) $tagihan->pembayarans
@@ -212,10 +211,9 @@ class TagihanController extends Controller
             || $tagihan->status === 'dibatalkan'
             || $sisaTagihan <= 0
         ) {
-            return back()->with(
-                'error',
-                'Pengingat tidak dapat dikirim karena tagihan sudah lunas atau dibatalkan.'
-            );
+            return redirect()
+                ->route('petugas.tagihan.index')
+                ->with('error', 'Pengingat tidak dapat dikirim karena tagihan sudah lunas atau dibatalkan.');
         }
 
         $berhasil = DB::transaction(function () use (
@@ -238,23 +236,27 @@ class TagihanController extends Controller
             }
 
             /*
-             * Periksa semua pengingat tagihan milik penghuni
-             * dalam 24 jam terakhir.
-             *
-             * Mencakup:
-             * - Pengingat manual dengan data->type reminder_tagihan.
-             * - Pengingat otomatis dengan data->key tagihan-reminder-.
+             * Periksa semua pengingat tagihan milik penghuni dalam 24 jam terakhir.
+             * Pemeriksaan payload dilakukan di PHP agar aman di PostgreSQL (kolom data bertipe TEXT),
+             * MySQL, maupun SQLite.
              */
-            $sudahDikirim = $penghuniTerkunci
+            $recentNotifications = $penghuniTerkunci
                 ->notifications()
                 ->where('type', UserActivityNotification::class)
                 ->where('created_at', '>=', now()->subHours(24))
-                ->where(function ($query) {
-                    $query
-                        ->where('data->type', 'reminder_tagihan')
-                        ->orWhere('data->key', 'like', 'tagihan-reminder-%');
-                })
-                ->exists();
+                ->get(['data']);
+
+            $sudahDikirim = $recentNotifications->contains(function ($notification): bool {
+                $payload = is_array($notification->data)
+                    ? $notification->data
+                    : (json_decode((string) $notification->data, true) ?: []);
+
+                $type = (string) ($payload['type'] ?? '');
+                $key = (string) ($payload['key'] ?? '');
+
+                return $type === 'reminder_tagihan'
+                    || str_starts_with($key, 'tagihan-reminder-');
+            });
 
             if ($sudahDikirim) {
                 return false;
@@ -292,15 +294,16 @@ class TagihanController extends Controller
         });
 
         if (! $berhasil) {
-            return back()->with(
-                'error',
-                'Pengingat sudah dikirim kepada penghuni ini dalam 24 jam terakhir. Silakan coba kembali setelah batas waktu tersebut.'
-            );
+            return redirect()
+                ->route('petugas.tagihan.index')
+                ->with(
+                    'error',
+                    'Pengingat sudah dikirim kepada penghuni ini dalam 24 jam terakhir. Silakan coba kembali setelah batas waktu tersebut.'
+                );
         }
 
-        return back()->with(
-            'success',
-            'Pengingat berhasil dikirim kepada penghuni.'
-        );
+        return redirect()
+            ->route('petugas.tagihan.index')
+            ->with('success', 'Pengingat berhasil dikirim kepada penghuni.');
     }
 }

@@ -567,6 +567,193 @@
     border-color: var(--kh-green-dark);
 }
 
+/* MODAL KONFIRMASI PENGINGAT */
+.reminder-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 3200;
+    padding: 20px;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    background: rgba(15, 31, 24, .55);
+    backdrop-filter: blur(4px);
+}
+.reminder-modal.show {
+    display: flex;
+}
+.reminder-modal-box {
+    width: 100%;
+    max-width: 460px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 22px 24px;
+    background: #FFFFFF;
+    border: 1px solid rgba(229, 233, 227, .9);
+    border-radius: 18px;
+    box-shadow: 0 24px 64px rgba(15, 31, 24, .22);
+    text-align: center;
+}
+.reminder-modal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.reminder-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    color: var(--kh-green);
+}
+.reminder-close {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 1px solid rgba(31, 45, 39, .12);
+    border-radius: 9px;
+    color: var(--kh-muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: .15s ease;
+}
+.reminder-close:hover {
+    background: rgba(31, 45, 39, .08);
+    color: var(--kh-green-dark);
+}
+.reminder-modal-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 12px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: rgba(185, 150, 96, .16);
+    color: #9A7238;
+    font-size: 24px;
+}
+.reminder-modal-title {
+    margin: 0 0 6px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--kh-green-dark);
+}
+.reminder-modal-description {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    color: var(--kh-muted);
+    line-height: 1.55;
+}
+.reminder-detail-card {
+    text-align: left;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    background: #FAF9F5;
+    border: 1px solid rgba(229, 233, 227, .95);
+    border-radius: 12px;
+}
+.reminder-detail-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    color: var(--kh-green);
+}
+.reminder-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(31, 45, 39, .1);
+    font-size: 12.5px;
+}
+.reminder-info-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+.reminder-info-row span {
+    color: var(--kh-muted);
+}
+.reminder-info-row strong {
+    color: var(--kh-green-dark);
+    font-weight: 700;
+}
+.reminder-info-row.balance-row strong {
+    color: #B42318;
+    font-size: 13.5px;
+}
+.reminder-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+    padding: 10px 12px;
+    margin-bottom: 18px;
+    background: rgba(32, 61, 53, .06);
+    border: 1px solid rgba(32, 61, 53, .14);
+    border-radius: 10px;
+    font-size: 11.5px;
+    color: var(--kh-text);
+    line-height: 1.45;
+}
+.reminder-note i {
+    color: var(--kh-green);
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+.reminder-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+.reminder-cancel-btn,
+.reminder-confirm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .18s ease;
+}
+.reminder-cancel-btn {
+    background: #FFFFFF;
+    border: 1px solid rgba(31, 45, 39, .18);
+    color: var(--kh-text);
+}
+.reminder-cancel-btn:hover {
+    background: #F4F5F2;
+}
+.reminder-confirm-btn {
+    background: var(--kh-green);
+    border: 1px solid var(--kh-green);
+    color: #FFFFFF;
+}
+.reminder-confirm-btn:hover:not(:disabled) {
+    background: var(--kh-green-dark);
+    border-color: var(--kh-green-dark);
+}
+.reminder-confirm-btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
 @media (max-width: 640px) {
     #tagihanDetailContent,
     .tagihan-detail-list,
@@ -1553,6 +1740,11 @@ function openReminderModal(bill, form) {
     elements.confirmReminder.innerHTML =
         '<i class="bi bi-send-fill"></i> Ya, Kirim Pengingat';
 
+    // Pastikan popup berada langsung di document.body agar tidak terpotong layout.
+    if (elements.reminderModal.parentNode !== document.body) {
+        document.body.appendChild(elements.reminderModal);
+    }
+
     // Tampilkan popup.
     elements.reminderModal.classList.add('show');
     elements.reminderModal.setAttribute('aria-hidden', 'false');
@@ -1627,10 +1819,11 @@ elements.confirmReminder.addEventListener('click', () => {
 
     const formToSubmit = pendingReminderForm;
 
-    // Cegah klik berulang saat proses pengiriman.
+    // Cegah klik berulang saat proses pengiriman dan buka kembali scroll body.
     elements.confirmReminder.disabled = true;
     elements.confirmReminder.innerHTML =
         '<i class="bi bi-arrow-repeat"></i> Mengirim Pengingat...';
+    document.body.style.overflow = '';
 
     /*
      * Gunakan submit() asli agar event submit tidak
