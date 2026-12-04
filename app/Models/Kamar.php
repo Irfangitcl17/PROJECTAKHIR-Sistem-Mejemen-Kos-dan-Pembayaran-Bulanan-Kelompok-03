@@ -44,6 +44,60 @@ class Kamar extends Model
     }
 
     /**
+     * URL publik foto kamar (mendukung URL penuh, Supabase Storage via AWS_URL / AWS_ENDPOINT, dan fallback disk lokal).
+     */
+    public function getFotoUrlAttribute(): ?string
+    {
+        $path = trim((string) ($this->foto ?? ''));
+
+        if ($path === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
+        $cleanPath = preg_replace('#^(storage|public)/#', '', $cleanPath) ?: $cleanPath;
+
+        $bucket = trim((string) config('filesystems.disks.s3.bucket'), '/');
+
+        // 1. Jika AWS_URL disetel (mis. https://<ref>.supabase.co/storage/v1/object/public/<bucket>)
+        $awsUrl = rtrim((string) config('filesystems.disks.s3.url'), '/');
+        if ($awsUrl !== '') {
+            $pathForUrl = $cleanPath;
+            if ($bucket !== '' && str_starts_with($pathForUrl, $bucket . '/')) {
+                $pathForUrl = substr($pathForUrl, strlen($bucket) + 1);
+            }
+
+            return $awsUrl . '/' . $pathForUrl;
+        }
+
+        // 2. Derivasi otomatis URL publik Supabase dari AWS_ENDPOINT + AWS_BUCKET
+        $endpoint = rtrim((string) config('filesystems.disks.s3.endpoint'), '/');
+        if ($endpoint !== '' && $bucket !== '' && str_contains($endpoint, 'supabase.co')) {
+            $publicBase = preg_replace(
+                '#^https?://([^.]+)(?:\.storage)?\.supabase\.co.*$#',
+                'https://$1.supabase.co/storage/v1/object/public/' . $bucket,
+                $endpoint
+            );
+
+            if ($publicBase) {
+                $pathForUrl = $cleanPath;
+                if (str_starts_with($pathForUrl, $bucket . '/')) {
+                    $pathForUrl = substr($pathForUrl, strlen($bucket) + 1);
+                }
+
+                return rtrim($publicBase, '/') . '/' . $pathForUrl;
+            }
+        }
+
+        // 3. Fallback disk lokal
+        return asset('storage/' . $cleanPath);
+    }
+
+    /**
      * Periksa apakah kamar masih tersedia.
      */
     public function getTersediaAttribute(): bool

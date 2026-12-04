@@ -608,8 +608,8 @@ class KamarController extends Controller
             'facilities' => array_values($fasilitas),
             'description' => $kamar->deskripsi ?? '',
 
-            // URL foto menggunakan Supabase Storage.
-            'photo_url' => $this->fotoKamarUrl($kamar->foto),
+            // URL foto menggunakan Supabase Storage (fallback lokal otomatis via accessor model).
+            'photo_url' => $kamar->foto_url,
         ];
     }
 

@@ -1564,9 +1564,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
     $formatRupiah = fn ($nominal) => 'Rp ' . number_format((float) $nominal, 0, ',', '.');
 
-    $fotoKamar = $kamar?->foto
-        ? asset('storage/' . $kamar->foto)
-        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+    $fotoKamar = $kamar?->foto_url
+        ?: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
 
     $namaTipeKamar = fn ($tipe) => match ($tipe) {
         'single' => 'Single',
@@ -1860,9 +1859,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 @php
                     $kamarMenunggu = $bookingMenunggu->kamar;
 
-                    $fotoMenunggu = $kamarMenunggu?->foto
-                        ? asset('storage/' . $kamarMenunggu->foto)
-                        : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+                    $fotoMenunggu = $kamarMenunggu?->foto_url
+                        ?: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
                 @endphp
 
                 <div class="pending-card">
@@ -1980,9 +1978,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             ['nomor_kamar', 'asc'],
                         ]) as $item)
                             @php
-                                $fotoItem = $item->foto
-                                    ? asset('storage/' . $item->foto)
-                                    : 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
+                                $fotoItem = $item->foto_url
+                                    ?: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85';
 
                                 $fasilitasItem = is_array($item->fasilitas)
                                     ? $item->fasilitas

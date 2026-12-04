@@ -1366,9 +1366,9 @@
 
         @if($bookingAktif && $kamar)
             <div class="room-card">
-                @if($kamar->foto)
+                @if($kamar->foto_url)
                     <img
-                        src="{{ asset('storage/' . $kamar->foto) }}"
+                        src="{{ $kamar->foto_url }}"
                         alt="Foto Kamar {{ $kamar->nomor_kamar }}"
                         class="room-image"
                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80';"
@@ -2106,9 +2106,9 @@
             <div class="room-list">
                 @foreach($kamarsTersedia as $kamarTersedia)
                     <article class="available-room">
-                        @if($kamarTersedia->foto)
+                        @if($kamarTersedia->foto_url)
                             <img
-                                src="{{ asset('storage/' . $kamarTersedia->foto) }}"
+                                src="{{ $kamarTersedia->foto_url }}"
                                 alt="Foto Kamar {{ $kamarTersedia->nomor_kamar }}"
                                 class="available-room-image"
                                 loading="lazy"
