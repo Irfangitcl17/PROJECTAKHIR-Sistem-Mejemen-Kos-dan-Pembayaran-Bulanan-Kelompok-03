@@ -443,9 +443,8 @@
             margin-left: var(--kh-sidebar-width);
 
             background: var(--kh-cream);
-            overflow-x: clip;
 
-            animation: khPageEnter .5s ease both;
+            animation: khPageEnter .35s ease;
         }
 
         /* =====================================================
@@ -595,8 +594,6 @@
 
             margin: 0 auto;
             padding: 30px 38px 38px;
-
-            overflow-x: clip;
         }
 
         .kh-content > * {
@@ -628,12 +625,10 @@
         @keyframes khPageEnter {
             from {
                 opacity: 0;
-                transform: translateY(9px);
             }
 
             to {
                 opacity: 1;
-                transform: none;
             }
         }
 
@@ -1105,11 +1100,24 @@ document.addEventListener('DOMContentLoaded', function () {
         '(prefers-reduced-motion: reduce)'
     ).matches;
 
-    if (reducedMotion) return;
-
     const content = document.querySelector('.kh-content');
 
     if (!content) return;
+
+    /*
+     * Pindahkan seluruh modal overlay keluar dari .kh-content langsung ke
+     * document.body agar position: fixed selalu mengacu ke viewport dan
+     * modal edit (Penghuni, Kamar, Pengguna, Tagihan, dll.) tidak terpotong.
+     */
+    content.querySelectorAll(
+        '.modal-overlay, .resident-modal-overlay, .kh-bill-modal-overlay, .overlay[id]'
+    ).forEach(function (modalEl) {
+        if (modalEl.parentNode !== document.body) {
+            document.body.appendChild(modalEl);
+        }
+    });
+
+    if (reducedMotion) return;
 
     /*
      * Elemen yang dianimasikan.
@@ -1197,8 +1205,8 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         },
         {
-            threshold: 0.08,
-            rootMargin: '0px 0px -35px 0px'
+            threshold: 0.01,
+            rootMargin: '0px'
         }
     );
 
