@@ -304,16 +304,21 @@
                                 <div class="lk-detail-section">
                                     <h3>Foto Kerusakan</h3>
 
-                                    @if($laporan->foto)
-                                        <a href="{{ \Illuminate\Support\Facades\Storage::url($laporan->foto) }}"
+                                    @if($laporan->foto_url)
+                                        <a href="{{ $laporan->foto_url }}"
                                            target="_blank"
-                                           rel="noopener noreferrer">
+                                           rel="noopener noreferrer"
+                                           class="lk-photo-wrap">
                                             <img
                                                 class="lk-photo"
-                                                src="{{ \Illuminate\Support\Facades\Storage::url($laporan->foto) }}"
+                                                src="{{ $laporan->foto_url }}"
                                                 alt="Foto kerusakan laporan {{ $laporan->id }}"
                                                 loading="lazy"
                                             >
+                                            <span class="lk-photo-caption">
+                                                <i class="bi bi-arrows-fullscreen"></i>
+                                                Klik foto untuk melihat ukuran penuh
+                                            </span>
                                         </a>
                                     @else
                                         <div class="lk-no-photo">
@@ -358,48 +363,54 @@
                                             @csrf
                                             @method('PATCH')
 
-                                            <label for="status-{{ $laporan->id }}">
-                                                Status Penanganan
-                                            </label>
+                                            <div class="lk-field">
+                                                <label for="status-{{ $laporan->id }}">
+                                                    Status Penanganan
+                                                </label>
 
-                                            <select
-                                                name="status"
-                                                id="status-{{ $laporan->id }}"
-                                                required
-                                            >
-                                                <option value="diproses"
-                                                    @selected($laporan->status === 'diproses')>
-                                                    Diproses
-                                                </option>
-                                                <option value="selesai">
-                                                    Selesai
-                                                </option>
-                                            </select>
+                                                <select
+                                                    name="status"
+                                                    id="status-{{ $laporan->id }}"
+                                                    required
+                                                >
+                                                    <option value="diproses"
+                                                        @selected($laporan->status === 'diproses')>
+                                                        Diproses
+                                                    </option>
+                                                    <option value="selesai">
+                                                        Selesai
+                                                    </option>
+                                                </select>
+                                            </div>
 
-                                            <label for="catatan-{{ $laporan->id }}">
-                                                Catatan Admin/Owner
-                                            </label>
+                                            <div class="lk-field">
+                                                <label for="catatan-{{ $laporan->id }}">
+                                                    Catatan Admin/Owner
+                                                </label>
 
-                                            <textarea
-                                                name="catatan_petugas"
-                                                id="catatan-{{ $laporan->id }}"
-                                                rows="4"
-                                                minlength="3"
-                                                maxlength="1000"
-                                                required
-                                                placeholder="Tuliskan tindakan yang dilakukan atau perkembangan penanganan..."
-                                            ></textarea>
+                                                <textarea
+                                                    name="catatan_petugas"
+                                                    id="catatan-{{ $laporan->id }}"
+                                                    rows="4"
+                                                    minlength="3"
+                                                    maxlength="1000"
+                                                    required
+                                                    placeholder="Tuliskan tindakan yang dilakukan atau perkembangan penanganan..."
+                                                ></textarea>
+                                            </div>
 
                                             <div class="lk-form-help">
                                                 Catatan baru akan ditambahkan ke riwayat penanganan.
                                             </div>
 
-                                            <button type="submit"
-                                                    class="lk-btn lk-btn-primary"
-                                                    onclick="return confirm('Simpan pembaruan penanganan laporan ini?')">
-                                                <i class="bi bi-check2-circle"></i>
-                                                Simpan Penanganan
-                                            </button>
+                                            <div class="lk-form-actions">
+                                                <button type="submit"
+                                                        class="lk-btn lk-btn-primary"
+                                                        onclick="return confirm('Simpan pembaruan penanganan laporan ini?')">
+                                                    <i class="bi bi-check2-circle"></i>
+                                                    Simpan Penanganan
+                                                </button>
+                                            </div>
                                         </form>
                                     </div>
                                 @else
@@ -1178,6 +1189,76 @@
             grid-template-columns: 1fr;
         }
     }
+
+    /* RAPIKAN FOTO & FORM PENANGANAN ADMIN/OWNER */
+    .lk-photo-wrap {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 8px;
+        text-decoration: none;
+        max-width: 100%;
+    }
+    .lk-photo {
+        display: block;
+        width: 100%;
+        max-width: 360px;
+        max-height: 240px;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid #E5E8E2;
+        box-shadow: 0 6px 18px rgba(32, 61, 53, .08);
+    }
+    .lk-photo-caption {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #24483D;
+    }
+    .lk-handle-form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 14px;
+    }
+    .lk-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .lk-field label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #203D35;
+    }
+    .lk-field select,
+    .lk-field textarea {
+        width: 100%;
+        padding: 10px 13px;
+        border: 1px solid #D7DDD6;
+        border-radius: 10px;
+        background: #FFFFFF;
+        color: #24332D;
+        font-size: 13px;
+        line-height: 1.5;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .lk-field textarea {
+        min-height: 104px;
+        resize: vertical;
+    }
+    .lk-field select:focus,
+    .lk-field textarea:focus {
+        outline: none;
+        border-color: #203D35;
+        box-shadow: 0 0 0 3px rgba(32, 61, 53, .12);
+    }
+    .lk-form-actions {
+        display: flex;
+        justify-content: flex-start;
+        padding-top: 2px;
+    }
 </style>
 @endpush
 
@@ -1186,6 +1267,10 @@
     function lkOpenDetail(id) {
         const modal = document.getElementById(id);
         if (!modal) return;
+
+        if (modal.parentNode !== document.body) {
+            document.body.appendChild(modal);
+        }
 
         modal.classList.add('lk-modal-open');
         document.body.style.overflow = 'hidden';

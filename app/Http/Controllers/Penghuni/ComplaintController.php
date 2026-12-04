@@ -8,6 +8,7 @@ use App\Models\Complaint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class ComplaintController extends Controller
 {
@@ -37,6 +38,7 @@ class ComplaintController extends Controller
                     'kategori' => $item->kategori,
                     'judul' => $item->judul,
                     'deskripsi' => $item->deskripsi,
+                    'foto_url' => $item->foto_url,
                     'status' => $item->status,
                     'catatan_petugas' => $item->catatan_petugas,
                 ];
@@ -75,6 +77,12 @@ class ComplaintController extends Controller
                 'min:10',
                 'max:500',
             ],
+            'foto' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
         ], [
             'kamar_id.required' => 'Data kamar tidak ditemukan.',
             'kategori.required' => 'Kategori laporan wajib dipilih.',
@@ -83,11 +91,32 @@ class ComplaintController extends Controller
             'deskripsi.required' => 'Deskripsi laporan wajib diisi.',
             'deskripsi.min' => 'Deskripsi minimal 10 karakter.',
             'deskripsi.max' => 'Deskripsi maksimal 500 karakter.',
+            'foto.image' => 'File yang diunggah harus berupa gambar.',
+            'foto.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
 
         $this->pastikanKamarMilikPenghuni(
             (int) $validated['kamar_id']
         );
+
+        $fotoPath = null;
+        $fotoData = null;
+        $fotoMime = null;
+
+        if ($request->hasFile('foto')) {
+            $file = $request->file('foto');
+            $folder = 'laporan-kerusakan/' . now()->format('Y-m');
+            $rawBytes = $file->get();
+            $fotoData = $rawBytes !== false ? base64_encode($rawBytes) : null;
+            $fotoMime = $file->getMimeType() ?: 'image/jpeg';
+
+            try {
+                $fotoPath = $file->store($folder, 'public');
+            } catch (Throwable) {
+                $fotoPath = $folder . '/' . uniqid('foto-') . '.' . $file->extension();
+            }
+        }
 
         Complaint::create([
             'user_id' => Auth::id(),
@@ -95,6 +124,9 @@ class ComplaintController extends Controller
             'kategori' => $validated['kategori'],
             'judul' => 'Laporan ' . $validated['kategori'],
             'deskripsi' => $validated['deskripsi'],
+            'foto' => $fotoPath,
+            'foto_data' => $fotoData,
+            'foto_mime' => $fotoMime,
             'status' => 'baru',
             'tanggal_laporan' => $validated['tanggal_laporan'],
         ]);

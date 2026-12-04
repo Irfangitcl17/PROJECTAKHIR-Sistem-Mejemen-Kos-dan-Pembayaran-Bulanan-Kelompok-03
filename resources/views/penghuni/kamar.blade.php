@@ -1770,7 +1770,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </div>
 
                 <div class="report-box">
-                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}">
+                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}" enctype="multipart/form-data">
                         @csrf
                         <input type="hidden" name="kamar_id" value="{{ $kamar?->id }}">
 
@@ -1814,6 +1814,24 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             <small style="display:block; margin-top:5px; color:var(--muted); font-size:10px;">
                                 Maksimal 500 karakter.
                             </small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fotoLaporan">Foto Kerusakan (Opsional · JPG, PNG, WEBP maks 2MB)</label>
+                            <input
+                                type="file"
+                                id="fotoLaporan"
+                                name="foto"
+                                class="form-control"
+                                accept="image/jpeg,image/png,image/webp"
+                            >
+                            <div id="fotoLaporanPreviewWrap" style="display:none;margin-top:10px;">
+                                <img
+                                    id="fotoLaporanPreviewImg"
+                                    alt="Preview foto kerusakan"
+                                    style="max-width:220px;max-height:160px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block;"
+                                >
+                            </div>
                         </div>
 
                         <button type="submit" class="button button-primary">
@@ -2679,6 +2697,24 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             // LAPORAN KONDISI KAMAR - TERHUBUNG KE DATABASE
             const reportForm = document.getElementById('reportForm');
             const reportTableBody = document.getElementById('reportTableBody');
+            const fotoLaporanInput = document.getElementById('fotoLaporan');
+            const fotoLaporanPreviewWrap = document.getElementById('fotoLaporanPreviewWrap');
+            const fotoLaporanPreviewImg = document.getElementById('fotoLaporanPreviewImg');
+
+            fotoLaporanInput?.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file) {
+                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'none';
+                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.removeAttribute('src');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.src = ev.target?.result || '';
+                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            });
 
             const reportIndexUrl = @json(route('penghuni.kamar.laporan-kondisi.index'));
             const reportStoreUrl = @json(route('penghuni.kamar.laporan-kondisi.store'));
@@ -2958,6 +2994,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                     }
 
                     reportForm.reset();
+                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'none';
+                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.removeAttribute('src');
 
                     // Isi kembali tanggal dengan tanggal lokal hari ini.
                     if (tanggalInput) {

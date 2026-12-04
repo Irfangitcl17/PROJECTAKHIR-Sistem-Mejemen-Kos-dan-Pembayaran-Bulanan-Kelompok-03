@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\Kamar;
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ComplaintFotoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PembayaranBuktiController;
 use App\Http\Controllers\PaymentQrisController;
@@ -161,6 +162,10 @@ Route::get('/kuitansi/{pembayaran}', [
 Route::get('/api/payment/qris', PaymentQrisController::class)
     ->middleware('auth')
     ->name('api.payment.qris');
+
+Route::get('/laporan-kerusakan/{complaint}/foto', ComplaintFotoController::class)
+    ->middleware('auth')
+    ->name('laporan-kerusakan.foto');
 
 
 // ==========================================
