@@ -1732,11 +1732,21 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             Tersedia
                         </span>
 
-                        <button class="detail-btn"
-                                type="button"
-                                data-facility-index="4">
-                            Detail <i class="bi bi-arrow-right"></i>
-                        </button>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <a href="https://chat.whatsapp.com/HbMo5PCwBo2Cz0Q94LB1wP?s=cl&amp;p=a&amp;iam=2"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="detail-btn"
+                               style="text-decoration:none;">
+                                <i class="bi bi-whatsapp"></i> Grup WA
+                            </a>
+
+                            <button class="detail-btn"
+                                    type="button"
+                                    data-facility-index="4">
+                                Detail <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
 
                     </div>
                 </div>
