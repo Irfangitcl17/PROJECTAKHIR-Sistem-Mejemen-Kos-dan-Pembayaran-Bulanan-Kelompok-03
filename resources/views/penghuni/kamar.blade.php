@@ -1642,8 +1642,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </div>
             @endif
 
-            {{-- PRIORITAS: BOOKING MENUNGGU HARUS DITAMPILKAN AGAR BISA DIBATALKAN --}}
-            @if($bookingMenunggu)
+            {{-- KONDISI 1: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
+            @if($bookingAktif && $kamar)
 
                 <section class="active-hero">
                     <div class="active-hero-inner">
@@ -1854,8 +1854,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </table>
             </div>
 
-            {{-- KONDISI 2: PENGHUNI SUDAH MEMILIKI KAMAR AKTIF --}}
-            @elseif($bookingAktif && $kamar)
+            {{-- KONDISI 2: BOOKING MENUNGGU PERSETUJUAN --}}
+            @elseif($bookingMenunggu)
 
                 @php
                     $kamarMenunggu = $bookingMenunggu->kamar;
