@@ -33,14 +33,16 @@ class AdminDashboardController extends Controller
         // TOTAL PENGHUNI AKTIF
         // ==========================================
 
+        $hariIniStr = $hariIni->toDateString();
+
         $totalPenghuni = DB::table('bookings as b')
             ->join('kamars as k', 'k.id', '=', 'b.kamar_id')
             ->where('b.status', 'disetujui')
             ->where('k.status', 'terisi')
-            ->whereDate('b.tanggal_masuk', '<=', $hariIni)
-            ->where(function ($query) use ($hariIni) {
+            ->whereDate('b.tanggal_masuk', '<=', $hariIniStr)
+            ->where(function ($query) use ($hariIniStr) {
                 $query->whereNull('b.tanggal_keluar')
-                    ->orWhereDate('b.tanggal_keluar', '>=', $hariIni);
+                    ->orWhereDate('b.tanggal_keluar', '>=', $hariIniStr);
             })
             ->count('b.id');
 
@@ -472,43 +474,28 @@ class AdminDashboardController extends Controller
             $bulanGrafik[$key] = $i;
         }
 
-        // Satu query untuk seluruh pembayaran pada rentang grafik.
-        // Mendukung MySQL dan PostgreSQL.
-        $driver = DB::connection()->getDriverName();
-
-        $tahunExpression = $driver === 'pgsql'
-            ? 'EXTRACT(YEAR FROM tanggal_pembayaran)'
-            : 'YEAR(tanggal_pembayaran)';
-
-        $bulanExpression = $driver === 'pgsql'
-            ? 'EXTRACT(MONTH FROM tanggal_pembayaran)'
-            : 'MONTH(tanggal_pembayaran)';
-
-        $dataPembayaranBulanan = DB::table('pembayarans')
+        // Satu query lintas-driver (MySQL, PostgreSQL, SQLite) tanpa fungsi tanggal spesifik DB.
+        $tanggalPembayaranBulanan = DB::table('pembayarans')
             ->where('status', 'disetujui')
             ->whereNotNull('tanggal_pembayaran')
             ->whereBetween('tanggal_pembayaran', [
                 $tanggalAwal->toDateString(),
                 $tanggalAkhir->toDateString(),
             ])
-            ->selectRaw("$tahunExpression as tahun")
-            ->selectRaw("$bulanExpression as bulan")
-            ->selectRaw('COUNT(*) as total')
-            ->groupByRaw("$tahunExpression, $bulanExpression")
-            ->get();
+            ->pluck('tanggal_pembayaran');
 
         // Memasukkan hasil query pembayaran ke grafik.
-        foreach ($dataPembayaranBulanan as $item) {
-            $key = sprintf(
-                '%04d-%02d',
-                (int) $item->tahun,
-                (int) $item->bulan
-            );
+        foreach ($tanggalPembayaranBulanan as $tanggalBayar) {
+            if (empty($tanggalBayar)) {
+                continue;
+            }
+
+            $key = Carbon::parse($tanggalBayar)->format('Y-m');
 
             if (isset($bulanGrafik[$key])) {
                 $index = $bulanGrafik[$key];
 
-                $pembayaranLunas[$index] = (int) $item->total;
+                $pembayaranLunas[$index]++;
             }
         }
 
