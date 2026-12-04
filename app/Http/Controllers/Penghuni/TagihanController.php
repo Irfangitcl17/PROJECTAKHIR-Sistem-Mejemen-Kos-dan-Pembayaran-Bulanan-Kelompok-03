@@ -368,7 +368,9 @@ class TagihanController extends Controller
             ])
             ->where('is_aktif', true)
             ->orderBy('nama_bank')
+            ->orderBy('id')
             ->get()
+            ->unique(fn (BankAccount $bank) => strtoupper(trim((string) $bank->nama_bank)) . '|' . trim((string) $bank->nomor_rekening))
             ->map(fn (BankAccount $bank) => [
                 'id' => $bank->id,
                 'nama_bank' => $bank->nama_bank,
@@ -376,6 +378,23 @@ class TagihanController extends Controller
                 'atas_nama' => $bank->atas_nama,
             ])
             ->values();
+
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = collect([
+                [
+                    'id' => null,
+                    'nama_bank' => 'BCA',
+                    'nomor_rekening' => '1234567890',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+                [
+                    'id' => null,
+                    'nama_bank' => 'BRI',
+                    'nomor_rekening' => '0987654321',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+            ]);
+        }
 
         // Informasi kos.
         $settingKos = Setting::query()

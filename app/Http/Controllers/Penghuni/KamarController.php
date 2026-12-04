@@ -133,7 +133,27 @@ class KamarController extends Controller
             ])
             ->where('is_aktif', true)
             ->orderBy('nama_bank')
-            ->get();
+            ->orderBy('id')
+            ->get()
+            ->unique(fn (BankAccount $bank) => strtoupper(trim((string) $bank->nama_bank)) . '|' . trim((string) $bank->nomor_rekening))
+            ->values();
+
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = collect([
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BCA',
+                    'nomor_rekening' => '1234567890',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BRI',
+                    'nomor_rekening' => '0987654321',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+            ]);
+        }
 
         return view('penghuni.kamar', [
             'user' => $user,
