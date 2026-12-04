@@ -32,11 +32,17 @@ class HomeController extends Controller
             ->where('tipe', 'double')
             ->count();
 
+        // Harga resmi kamar Single dan Double sesuai daftar kamar di database.
+        $hargaSingle = (int) ($kamars->where('tipe', 'single')->min('harga') ?: 1500000);
+        $hargaDouble = (int) ($kamars->where('tipe', 'double')->min('harga') ?: 2000000);
+
         return view('home', [
             'kamars' => $kamars,
             'totalSingle' => $totalSingle,
             'totalDouble' => $totalDouble,
             'totalTersedia' => $kamarTersedia->count(),
+            'hargaSingle' => $hargaSingle,
+            'hargaDouble' => $hargaDouble,
         ]);
     }
 }
