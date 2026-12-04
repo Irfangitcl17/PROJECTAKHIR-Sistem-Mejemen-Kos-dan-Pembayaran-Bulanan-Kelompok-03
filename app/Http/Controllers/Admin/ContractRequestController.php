@@ -101,6 +101,12 @@ class ContractRequestController extends Controller
                         + (int) $pengajuan->durasi_bulan,
                 ]);
 
+                if ($contract->booking && $contract->booking->tanggal_keluar) {
+                    $contract->booking->update([
+                        'tanggal_keluar' => $tanggalAkhirBaru->toDateString(),
+                    ]);
+                }
+
                 $pengajuan->update([
                     'status' => 'disetujui',
                     'diproses_oleh' => auth()->id(),
@@ -185,49 +191,53 @@ class ContractRequestController extends Controller
             'catatan_admin' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $result = DB::transaction(function () use ($termination, $validated) {
-            $pengajuan = ContractTermination::whereKey($termination->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        try {
+            $result = DB::transaction(function () use ($termination, $validated) {
+                $pengajuan = ContractTermination::whereKey($termination->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            if ($pengajuan->status !== 'menunggu') {
-                return false;
-            }
+                if ($pengajuan->status !== 'menunggu') {
+                    return false;
+                }
 
-            $contract = Contract::whereKey($pengajuan->contract_id)
-                ->lockForUpdate()
-                ->firstOrFail();
+                $contract = Contract::whereKey($pengajuan->contract_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            if ($contract->status !== 'aktif') {
-                return false;
-            }
+                if ($contract->status !== 'aktif') {
+                    return false;
+                }
 
-            $adaPerpanjangan = ContractExtension::where('contract_id', $contract->id)
-                ->where('status', 'menunggu')
-                ->exists();
+                $adaPerpanjangan = ContractExtension::where('contract_id', $contract->id)
+                    ->where('status', 'menunggu')
+                    ->exists();
 
-            if ($adaPerpanjangan) {
-                throw new \RuntimeException(
-                    'Pemberhentian tidak dapat disetujui karena masih ada pengajuan perpanjangan yang menunggu.'
-                );
-            }
+                if ($adaPerpanjangan) {
+                    throw new \RuntimeException(
+                        'Pemberhentian tidak dapat disetujui karena masih ada pengajuan perpanjangan yang menunggu.'
+                    );
+                }
 
-            $pengajuan->update([
-                'status' => 'disetujui',
-                'diproses_oleh' => auth()->id(),
-                'diproses_at' => now(),
-                'catatan_admin' => $validated['catatan_admin'] ?? null,
-            ]);
+                $pengajuan->update([
+                    'status' => 'disetujui',
+                    'diproses_oleh' => auth()->id(),
+                    'diproses_at' => now(),
+                    'catatan_admin' => $validated['catatan_admin'] ?? null,
+                ]);
 
-            return true;
-        }, 3);
+                return true;
+            }, 3);
 
-        return back()->with(
-            $result ? 'success' : 'error',
-            $result
-                ? 'Pengajuan pemberhentian disetujui. Checkout dapat dilakukan setelah tanggal keluar dan kewajiban kontrak terpenuhi.'
-                : 'Pengajuan tidak dapat diproses. Periksa kembali status kontraknya.'
-        );
+            return back()->with(
+                $result ? 'success' : 'error',
+                $result
+                    ? 'Pengajuan pemberhentian disetujui. Checkout dapat dilakukan setelah tanggal keluar dan kewajiban kontrak terpenuhi.'
+                    : 'Pengajuan tidak dapat diproses. Periksa kembali status kontraknya.'
+            );
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function rejectTermination(Request $request, ContractTermination $termination)

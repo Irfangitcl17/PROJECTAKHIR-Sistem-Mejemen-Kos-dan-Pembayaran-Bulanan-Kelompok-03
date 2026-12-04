@@ -171,6 +171,7 @@ class DashboardController extends Controller
             ->get();
 
         $pengajuanPerpanjanganMenunggu = false;
+        $pengajuanPerpanjanganDisetujuiTerbaru = null;
 
         if ($kontrakPenghuni) {
             $pengajuanPerpanjanganMenunggu =
@@ -179,6 +180,15 @@ class DashboardController extends Controller
                     ->where('user_id', $user->id)
                     ->where('status', 'menunggu')
                     ->exists();
+
+            $pengajuanPerpanjanganDisetujuiTerbaru =
+                ContractExtension::query()
+                    ->where('contract_id', $kontrakPenghuni->id)
+                    ->where('user_id', $user->id)
+                    ->where('status', 'disetujui')
+                    ->latest('diproses_at')
+                    ->latest('id')
+                    ->first();
         }
 
         /*
@@ -199,17 +209,24 @@ class DashboardController extends Controller
             ->get();
 
         $pengajuanPemberhentianMenunggu = false;
+        $pengajuanPemberhentianDisetujui = null;
 
         if ($kontrakPenghuni) {
             $pengajuanPemberhentianMenunggu =
                 ContractTermination::query()
                     ->where('contract_id', $kontrakPenghuni->id)
                     ->where('user_id', $user->id)
-                    ->whereIn('status', [
-                        'menunggu',
-                        'disetujui',
-                    ])
+                    ->where('status', 'menunggu')
                     ->exists();
+
+            $pengajuanPemberhentianDisetujui =
+                ContractTermination::query()
+                    ->where('contract_id', $kontrakPenghuni->id)
+                    ->where('user_id', $user->id)
+                    ->where('status', 'disetujui')
+                    ->latest('diproses_at')
+                    ->latest('id')
+                    ->first();
         }
 
         /*
@@ -224,10 +241,12 @@ class DashboardController extends Controller
 
         $bisaAjukanPerpanjangan = $kontrakPenghuni !== null
             && !$pengajuanPerpanjanganMenunggu
-            && !$pengajuanPemberhentianMenunggu;
+            && !$pengajuanPemberhentianMenunggu
+            && $pengajuanPemberhentianDisetujui === null;
 
         $bisaAjukanPemberhentian = $kontrakPenghuni !== null
             && !$pengajuanPemberhentianMenunggu
+            && $pengajuanPemberhentianDisetujui === null
             && !$pengajuanPerpanjanganMenunggu;
 
         /*
@@ -372,6 +391,8 @@ class DashboardController extends Controller
             'riwayatPerpanjangan' => $riwayatPerpanjangan,
             'pengajuanPerpanjanganMenunggu' =>
                 $pengajuanPerpanjanganMenunggu,
+            'pengajuanPerpanjanganDisetujuiTerbaru' =>
+                $pengajuanPerpanjanganDisetujuiTerbaru,
             'bisaAjukanPerpanjangan' =>
                 $bisaAjukanPerpanjangan,
 
@@ -379,6 +400,8 @@ class DashboardController extends Controller
             'riwayatPemberhentian' => $riwayatPemberhentian,
             'pengajuanPemberhentianMenunggu' =>
                 $pengajuanPemberhentianMenunggu,
+            'pengajuanPemberhentianDisetujui' =>
+                $pengajuanPemberhentianDisetujui,
             'bisaAjukanPemberhentian' =>
                 $bisaAjukanPemberhentian,
 

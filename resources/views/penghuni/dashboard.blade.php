@@ -1516,7 +1516,9 @@
             <h3>Perpanjangan Masa Sewa</h3>
 
             @if($pengajuanPerpanjanganMenunggu ?? false)
-                <span class="status pending">Sedang Diproses</span>
+                <span class="status pending">Menunggu Persetujuan</span>
+            @elseif(isset($pengajuanPerpanjanganDisetujuiTerbaru) && $pengajuanPerpanjanganDisetujuiTerbaru)
+                <span class="status paid">Perpanjangan Disetujui</span>
             @elseif(isset($kontrakPenghuni) && $kontrakPenghuni)
                 <span class="status paid">Kontrak Aktif</span>
             @else
@@ -1562,6 +1564,20 @@
                     melakukan booking kamar kembali. Pengajuan akan diperiksa
                     dan disetujui terlebih dahulu oleh Admin.
                 </p>
+
+                @if(!($pengajuanPerpanjanganMenunggu ?? false) && isset($pengajuanPerpanjanganDisetujuiTerbaru) && $pengajuanPerpanjanganDisetujuiTerbaru)
+                    <div class="booking-notice" style="background:rgba(82,118,101,.12);border-color:rgba(82,118,101,.32);color:#203D35;margin-bottom:14px;">
+                        <i class="bi bi-check-circle-fill" style="color:#2E7D5B;"></i>
+                        <span>
+                            <strong>Perpanjangan Masa Sewa Disetujui!</strong>
+                            Masa sewa telah diperpanjang <strong>{{ $pengajuanPerpanjanganDisetujuiTerbaru->durasi_bulan }} bulan</strong>
+                            hingga <strong>{{ $formatTanggal($kontrakPenghuni->tanggal_akhir) }}</strong>.
+                            @if(!empty($pengajuanPerpanjanganDisetujuiTerbaru->catatan_admin))
+                                Catatan Admin: {{ $pengajuanPerpanjanganDisetujuiTerbaru->catatan_admin }}
+                            @endif
+                        </span>
+                    </div>
+                @endif
 
                 @if($pengajuanPerpanjanganMenunggu ?? false)
                     <div class="booking-notice">
@@ -1786,7 +1802,9 @@
             <h3>Pengajuan Pemberhentian Kontrak</h3>
 
             @if($pengajuanPemberhentianMenunggu ?? false)
-                <span class="status pending">Sedang Diproses</span>
+                <span class="status pending">Menunggu Persetujuan</span>
+            @elseif(isset($pengajuanPemberhentianDisetujui) && $pengajuanPemberhentianDisetujui)
+                <span class="status paid">Disetujui — Menunggu Check-out</span>
             @elseif(isset($kontrakPenghuni) && $kontrakPenghuni)
                 <span class="status paid">Kontrak Aktif</span>
             @else
@@ -1836,14 +1854,32 @@
                     <div class="booking-notice">
                         <i class="bi bi-hourglass-split"></i>
                         <span>
-                            Pengajuan pemberhentian kontrakmu sedang diproses.
+                            Pengajuan pemberhentian kontrakmu sedang menunggu persetujuan Admin.
                             Kamu belum dapat membuat pengajuan baru sampai proses sebelumnya selesai.
                         </span>
                     </div>
 
                     <button type="button" class="extension-button disabled" disabled>
                         <i class="bi bi-clock-history"></i>
-                        Pengajuan Sedang Diproses
+                        Menunggu Persetujuan Admin
+                    </button>
+
+                @elseif(isset($pengajuanPemberhentianDisetujui) && $pengajuanPemberhentianDisetujui)
+                    <div class="booking-notice" style="background:rgba(82,118,101,.12);border-color:rgba(82,118,101,.32);color:#203D35;">
+                        <i class="bi bi-check-circle-fill" style="color:#2E7D5B;"></i>
+                        <span>
+                            <strong>Pengajuan Pemberhentian Kontrak Disetujui!</strong>
+                            Rencana tanggal keluar: <strong>{{ $formatTanggal($pengajuanPemberhentianDisetujui->tanggal_pengajuan_keluar) }}</strong>.
+                            Silakan pastikan seluruh tagihan lunas agar Admin dapat menyelesaikan proses check-out.
+                            @if(!empty($pengajuanPemberhentianDisetujui->catatan_admin))
+                                Catatan Admin: {{ $pengajuanPemberhentianDisetujui->catatan_admin }}
+                            @endif
+                        </span>
+                    </div>
+
+                    <button type="button" class="extension-button disabled" disabled>
+                        <i class="bi bi-box-arrow-right"></i>
+                        Disetujui — Menunggu Proses Check-out
                     </button>
 
                 @elseif($bisaAjukanPemberhentian ?? false)
