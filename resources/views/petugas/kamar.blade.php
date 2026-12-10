@@ -921,12 +921,12 @@
 .kamar-modal {
     position: fixed;
     inset: 0;
-    z-index: 2000;
+    z-index: 99999;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 18px;
-    background: rgba(24, 55, 46, .55);
+    padding: 24px;
+    background: rgba(24, 55, 46, .48);
     backdrop-filter: blur(5px);
 }
 
@@ -936,14 +936,15 @@
 
 .kamar-modal-box {
     width: 100%;
-    max-width: 480px;
-    max-height: 90vh;
+    max-width: 720px;
+    max-height: 86vh;
     overflow-y: auto;
-    padding: 26px;
-    border: 1px solid var(--pt-line);
+    padding: 28px 30px;
+    border: 1px solid rgba(255, 255, 255, .65);
     border-radius: 22px;
-    background: var(--pt-white);
-    box-shadow: 0 20px 60px rgba(24, 55, 46, .2);
+    background: rgba(242, 245, 243, .92);
+    box-shadow: 0 24px 60px rgba(15, 37, 27, .22);
+    color: var(--pt-ink);
     animation: kamarModalIn .2s ease;
 }
 
@@ -962,67 +963,92 @@
 .kamar-modal-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: 15px;
-    margin-bottom: 20px;
-    padding-bottom: 17px;
-    border-bottom: 1px solid var(--pt-line);
+    margin-bottom: 22px;
+    padding-bottom: 0;
+    border-bottom: 0;
 }
 
 .kamar-modal-eyebrow {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--pt-gold);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 1.2px;
+    display: none;
 }
 
 .kamar-modal-header h3 {
     margin: 0;
-    color: var(--pt-green);
+    color: var(--pt-ink);
     font-family: 'Manrope', sans-serif;
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 800;
 }
 
 .kamar-close-btn {
-    width: 36px;
-    height: 36px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
-    border: 1px solid var(--pt-line);
-    border-radius: 11px;
-    background: var(--pt-green-pale);
-    color: var(--pt-green);
-    font-size: 21px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--pt-muted);
+    font-size: 22px;
     cursor: pointer;
     line-height: 1;
     transition: all .2s ease;
 }
 
 .kamar-close-btn:hover {
-    color: var(--pt-white);
-    background: var(--pt-green);
+    color: var(--pt-ink);
+    background: rgba(31, 45, 39, .08);
+}
+
+/* GRID 2 KOLOM KARTU PUTIH SEPERTI DETAIL BOOKING */
+#detailContent {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
 }
 
 .kamar-detail-row {
     display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    padding: 13px 0;
-    border-bottom: 1px solid #EEF0EC;
-    font-size: 11px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px 18px;
+    border: 1px solid rgba(229, 233, 227, .85);
+    border-radius: 14px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(24, 55, 46, .03);
+}
+
+.kamar-detail-row:last-child {
+    grid-column: 1 / -1;
 }
 
 .kamar-detail-row span {
     color: var(--pt-muted);
-    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
 }
 
 .kamar-detail-row strong {
     color: var(--pt-ink);
-    text-align: right;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: left;
     overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    #detailContent {
+        grid-template-columns: 1fr;
+    }
+
+    .kamar-detail-row:last-child {
+        grid-column: auto;
+    }
 }
 
 /* =========================
@@ -1248,6 +1274,115 @@
         transition-duration: .01ms !important;
     }
 }
+
+
+/* ==========================================
+   PENYERAGAMAN KONTRAS WARNA — PETUGAS DATA KAMAR
+   Semua area terang menggunakan teks gelap.
+   Tombol/latar hijau menggunakan teks putih.
+========================================== */
+.kamar-page {
+    color: #24332D;
+}
+.kamar-page .kamar-stat-card,
+.kamar-page .kamar-content-card,
+.kamar-page .kamar-modal-box,
+.kamar-page .kamar-filter-area,
+.kamar-page .kamar-table-wrap {
+    background: #FFFFFF;
+    color: #24332D;
+}
+.kamar-page .kamar-stat-label,
+.kamar-page .kamar-stat-footer,
+.kamar-page .kamar-card-heading p,
+.kamar-page .kamar-table-footer,
+.kamar-page .kamar-form-group small {
+    color: #59675F;
+}
+.kamar-page .kamar-stat-number,
+.kamar-page .kamar-card-heading h3,
+.kamar-page .kamar-table th,
+.kamar-page .kamar-table td,
+.kamar-page .kamar-detail-row strong,
+.kamar-page .kamar-form-group label {
+    color: #24332D;
+}
+.kamar-page .kamar-filter-select,
+.kamar-page .kamar-search input,
+.kamar-page .kamar-form-group input,
+.kamar-page .kamar-form-group select,
+.kamar-page .kamar-form-group textarea {
+    background: #FFFFFF;
+    color: #24332D;
+    border: 1px solid #CBD6CD;
+}
+.kamar-page .kamar-filter-select option,
+.kamar-page .kamar-form-group select option {
+    background: #FFFFFF;
+    color: #24332D;
+}
+.kamar-page .kamar-search input::placeholder,
+.kamar-page .kamar-form-group input::placeholder,
+.kamar-page .kamar-form-group textarea::placeholder {
+    color: #75817A;
+    opacity: 1;
+}
+.kamar-page .kamar-primary-btn {
+    color: #FFFFFF;
+    background: #24483D;
+    border-color: #24483D;
+}
+.kamar-page .kamar-primary-btn:hover:not(:disabled) {
+    color: #FFFFFF;
+    background: #18372E;
+    border-color: #18372E;
+}
+.kamar-page .kamar-secondary-btn,
+.kamar-page .kamar-detail-btn {
+    color: #24332D;
+    background: #F5F3EB;
+    border-color: #DCE3DC;
+}
+.kamar-page .kamar-secondary-btn:hover,
+.kamar-page .kamar-detail-btn:hover {
+    color: #FFFFFF;
+    background: #24483D;
+    border-color: #24483D;
+}
+.kamar-page .kamar-modal-box {
+    max-height: min(90vh, 760px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #AAB8AD #F1F4F0;
+}
+.kamar-page .kamar-modal-header h3 { color: #24332D; }
+.kamar-page .kamar-modal-eyebrow { color: #805B2C; }
+.kamar-page .kamar-close-btn {
+    color: #24483D;
+    background: #EAF1EB;
+}
+.kamar-page .kamar-close-btn:hover {
+    color: #FFFFFF;
+    background: #24483D;
+}
+.kamar-page .kamar-detail-row span { color: #59675F; }
+.kamar-page .kamar-form-group label { color: #24332D; }
+.kamar-page .kamar-form-group small { color: #59675F; }
+.kamar-page .kamar-toast {
+    color: #FFFFFF;
+    background: #18372E;
+}
+@media (max-width: 480px) {
+    .kamar-page .kamar-modal-box {
+        max-height: calc(100dvh - 24px);
+        padding: 18px;
+    }
+}
+
+
+
 </style>
 @endpush
 
@@ -1286,7 +1421,6 @@ function roomById(id) {
 /* =========================
    DETAIL KAMAR
 ========================= */
-
 function showDetail(id) {
     const room = roomById(id);
 
@@ -1296,60 +1430,65 @@ function showDetail(id) {
     }
 
     const content = document.getElementById('detailContent');
+    if (content) {
+        content.replaceChildren();
 
-    content.replaceChildren();
+        const details = [
+            ['Nomor Kamar', room.nomor],
+            ['Lantai', 'Lantai ' + room.lantai],
+            ['Tipe Kamar', room.tipe],
+            ['Nama Penghuni', room.penghuni],
+            ['Status', room.status_label],
+            [
+                'Harga Sewa',
+                'Rp ' + Number(room.harga).toLocaleString('id-ID')
+            ],
+            [
+                'Kapasitas',
+                room.jumlah_penghuni + ' / ' + room.kapasitas + ' penghuni'
+            ],
+            ['Kamar Mandi', room.kamar_mandi],
+            ['Fasilitas', room.fasilitas],
+            ['Deskripsi', room.deskripsi]
+        ];
 
-    const details = [
-        ['Nomor Kamar', room.nomor],
-        ['Lantai', 'Lantai ' + room.lantai],
-        ['Tipe Kamar', room.tipe],
-        ['Nama Penghuni', room.penghuni],
-        ['Status', room.status_label],
-        [
-            'Harga Sewa',
-            'Rp ' + Number(room.harga).toLocaleString('id-ID')
-        ],
-        [
-            'Kapasitas',
-            room.jumlah_penghuni + ' / ' + room.kapasitas + ' penghuni'
-        ],
-        ['Kamar Mandi', room.kamar_mandi],
-        ['Fasilitas', room.fasilitas],
-        ['Deskripsi', room.deskripsi]
-    ];
+        details.forEach(([label, value]) => {
+            const row = document.createElement('div');
+            row.className = 'kamar-detail-row';
 
-    details.forEach(([label, value]) => {
-        const row = document.createElement('div');
-        row.className = 'kamar-detail-row';
+            const left = document.createElement('span');
+            left.textContent = label;
 
-        const left = document.createElement('span');
-        left.textContent = label;
+            const right = document.createElement('strong');
+            right.textContent = value || '-';
 
-        const right = document.createElement('strong');
-        right.textContent = value || '-';
-
-        row.append(left, right);
-
-        content.appendChild(row);
-    });
+            row.append(left, right);
+            content.appendChild(row);
+        });
+    }
 
     const updateButton = document.getElementById('detailUpdateBtn');
+    if (updateButton) {
+        updateButton.disabled = !room.bisa_diubah;
 
-    updateButton.disabled = !room.bisa_diubah;
+        updateButton.innerHTML = room.bisa_diubah
+            ? '<i class="bi bi-pencil-square"></i> Perbarui Kondisi'
+            : 'Tidak Dapat Diubah';
 
-    updateButton.innerHTML = room.bisa_diubah
-        ? '<i class="bi bi-pencil-square"></i> Perbarui Kondisi'
-        : 'Tidak Dapat Diubah';
+        updateButton.onclick = () => {
+            closeModal('detailModal');
+            openUpdate(id);
+        };
+    }
 
-    updateButton.onclick = () => {
-        closeModal('detailModal');
-        openUpdate(id);
-    };
+    // Pindahkan modal ke <body> agar tidak terkurung z-index layout
+    const detailModal = document.getElementById('detailModal');
+    if (detailModal && detailModal.parentElement !== document.body) {
+        document.body.appendChild(detailModal);
+    }
 
     openModal('detailModal');
 }
-
-
 /* =========================
    FORM UPDATE KONDISI
 ========================= */

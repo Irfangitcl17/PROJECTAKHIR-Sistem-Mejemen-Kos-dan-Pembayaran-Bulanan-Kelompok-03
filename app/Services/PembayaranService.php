@@ -313,12 +313,192 @@ class PembayaranService
     }
 
     /**
-     * Menolak pembayaran oleh Admin atau Petugas dan menghitung ulang saldo tagihan.
+     * Mengonfirmasi pengembalian DP oleh Owner atau Petugas.
      *
-     * @return array{ok: bool, message: string, reason?: string, pembayaran?: Pembayaran}
+     * @return array{ok: bool, message: string, pembayaran?: Pembayaran}
      */
-    public function tolakPembayaran(Pembayaran $pembayaran, User $verifikator, string $alasan): array
-    {
+    public function konfirmasiPengembalianDp(
+        Pembayaran $refund,
+        User $petugas,
+        string $metodePengembalian
+    ): array {
+        $metodePengembalian = strtolower(trim($metodePengembalian));
+
+        if (!$petugas->isOwner() && !$petugas->isPetugas()) {
+            return [
+                'ok' => false,
+                'message' => 'Hanya Owner dan Petugas yang dapat mengonfirmasi pengembalian DP.',
+            ];
+        }
+
+        if (!in_array($metodePengembalian, ['tunai', 'transfer'], true)) {
+            return [
+                'ok' => false,
+                'message' => 'Metode pengembalian harus tunai atau transfer.',
+            ];
+        }
+
+        return DB::transaction(function () use (
+            $refund,
+            $petugas,
+            $metodePengembalian
+        ) {
+            $dataRefund = Pembayaran::query()
+                ->whereKey($refund->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($dataRefund->jenis_pembayaran !== 'refund') {
+                return [
+                    'ok' => false,
+                    'message' => 'Data pembayaran ini bukan transaksi pengembalian DP.',
+                ];
+            }
+
+            if ($dataRefund->status !== 'menunggu_verifikasi') {
+                return [
+                    'ok' => false,
+                    'message' => 'Pengembalian DP ini sudah pernah diproses.',
+                ];
+            }
+
+            if (!$dataRefund->booking_id) {
+                return [
+                    'ok' => false,
+                    'message' => 'Data refund belum terhubung dengan booking.',
+                ];
+            }
+
+            $booking = Booking::query()
+                ->whereKey($dataRefund->booking_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$booking) {
+                return [
+                    'ok' => false,
+                    'message' => 'Data booking tidak ditemukan.',
+                ];
+            }
+
+            if ($booking->status !== 'dibatalkan') {
+                return [
+                    'ok' => false,
+                    'message' => 'Refund hanya dapat dikonfirmasi untuk booking yang sudah dibatalkan.',
+                ];
+            }
+
+            if ((int) ($booking->dp_hangus ?? 0) > 0) {
+                return [
+                    'ok' => false,
+                    'message' => 'Booking memiliki DP hangus. Refund tidak dapat dikonfirmasi.',
+                ];
+            }
+
+            $totalDpDisetujui = (int) Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'disetujui')
+                ->lockForUpdate()
+                ->sum('jumlah_bayar');
+
+            /*
+             * Untuk pembatalan penghuni sebelum DP diverifikasi,
+             * pembayaran DP asli sudah ditolak dengan penanda khusus.
+             * Nilainya tetap menjadi dasar refund karena uangnya harus
+             * dikembalikan meskipun verifikasi Owner belum dilakukan.
+             */
+            $totalDpPraVerifikasi = (int) Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'ditolak')
+                ->where('catatan', 'like', '%REFUND_PRA_VERIFIKASI%')
+                ->lockForUpdate()
+                ->sum('jumlah_bayar');
+
+            $totalDpDapatDikembalikan = $totalDpDisetujui > 0
+                ? $totalDpDisetujui
+                : $totalDpPraVerifikasi;
+
+            if ($totalDpDapatDikembalikan <= 0) {
+                return [
+                    'ok' => false,
+                    'message' => 'Tidak ditemukan pembayaran DP yang dapat dikembalikan.',
+                ];
+            }
+
+            if ((int) $dataRefund->jumlah_bayar !== $totalDpDapatDikembalikan) {
+                return [
+                    'ok' => false,
+                    'message' => 'Nominal refund tidak sesuai dengan total DP yang tercatat untuk dikembalikan.',
+                ];
+            }
+
+            $refundSudahDisetujui = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'refund')
+                ->where('status', 'disetujui')
+                ->whereKeyNot($dataRefund->id)
+                ->exists();
+
+            if ($refundSudahDisetujui) {
+                return [
+                    'ok' => false,
+                    'message' => 'Pengembalian DP untuk booking ini sudah pernah diselesaikan.',
+                ];
+            }
+
+            $dataRefund->update([
+                'metode_pembayaran' => $metodePengembalian,
+                'status' => 'disetujui',
+                'diverifikasi_oleh' => $petugas->id,
+                'tanggal_verifikasi' => now(),
+                'tanggal_pembayaran' => now()->toDateString(),
+                'catatan' => 'Pengembalian DP sebesar Rp '
+                    . number_format($totalDpDapatDikembalikan, 0, ',', '.')
+                    . ' berhasil dilakukan melalui '
+                    . strtoupper($metodePengembalian)
+                    . ' oleh '
+                    . ($petugas->name ?? 'Petugas')
+                    . '.',
+            ]);
+
+            $dataRefund->terbitkanKuitansi();
+
+            User::find($dataRefund->user_id)?->notify(
+                new UserActivityNotification([
+                    'key' => 'dp-refund-approved-' . $dataRefund->id,
+                    'title' => 'Pengembalian DP Berhasil',
+                    'message' => 'Pengembalian uang DP Anda sebesar Rp '
+                        . number_format($totalDpDapatDikembalikan, 0, ',', '.')
+                        . ' telah berhasil dikembalikan melalui '
+                        . strtoupper($metodePengembalian)
+                        . '. Kuitansi pengembalian sudah tersedia.',
+                    'type' => 'payment',
+                    'icon' => 'bi-receipt-cutoff',
+                    'url' => route('kuitansi.show', $dataRefund),
+                    'pembayaran_id' => $dataRefund->id,
+                ])
+            );
+
+            return [
+                'ok' => true,
+                'message' => 'Pengembalian DP berhasil dikonfirmasi. Riwayat pengeluaran dan kuitansi sudah tercatat.',
+                'pembayaran' => $dataRefund->fresh(),
+            ];
+        }, 3);
+    }
+
+    /**
+     * Menolak pembayaran oleh Owner atau Petugas.
+     *
+     * DP booking yang ditolak akan membatalkan booking terkait.
+     */
+    public function tolakPembayaran(
+        Pembayaran $pembayaran,
+        User $verifikator,
+        string $alasan
+    ): array {
         $alasanBersih = trim($alasan);
 
         return DB::transaction(function () use ($pembayaran, $verifikator, $alasanBersih) {

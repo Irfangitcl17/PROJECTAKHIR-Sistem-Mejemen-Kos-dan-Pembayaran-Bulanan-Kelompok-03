@@ -205,14 +205,27 @@
                                     {{ \Illuminate\Support\Str::limit($laporan->deskripsi, 100) }}
                                 </p>
 
-                                @if($laporan->foto)
-                                    <a href="{{ asset('storage/' . $laporan->foto) }}"
-                                       target="_blank"
-                                       rel="noopener noreferrer"
-                                       class="lk-photo-link">
-                                        <i class="bi bi-image"></i>
-                                        Lihat Foto
-                                    </a>
+                                @if($laporan->foto_url)
+                                    <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+                                        <a href="{{ $laporan->foto_url }}"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           style="display:inline-block;flex-shrink:0;">
+                                            <img
+                                                src="{{ $laporan->foto_url }}"
+                                                alt="Foto kerusakan {{ $laporan->id }}"
+                                                loading="lazy"
+                                                style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #DDE3DC;display:block;"
+                                            >
+                                        </a>
+                                        <a href="{{ $laporan->foto_url }}"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="lk-photo-link">
+                                            <i class="bi bi-image"></i>
+                                            Lihat Foto
+                                        </a>
+                                    </div>
                                 @endif
 
                             </td>
@@ -441,7 +454,8 @@
                 </button>
 
                 <button type="submit"
-                        class="lk-btn-submit">
+                        class="lk-btn-submit"
+                        style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;padding:11px 20px;box-shadow:0 6px 16px rgba(31,110,74,.22);">
                     <i class="bi bi-check2-circle"></i>
                     Simpan Perubahan
                 </button>

@@ -64,13 +64,19 @@ class LaporanController extends Controller
 
         $hariIni = Carbon::today();
 
+        $tanggalMulaiString = $tanggalMulai->toDateString();
+        $tanggalAkhirString = $tanggalAkhir->toDateString();
+
         /*
         |--------------------------------------------------------------------------
-        | 3. RINGKASAN TAGIHAN - MENGIKUTI DASHBOARD ADMIN
+        | 3. RINGKASAN TAGIHAN BERDASARKAN TANGGAL TERBIT
         |--------------------------------------------------------------------------
         */
 
-        $semuaTagihan = $this->ambilDataTagihan();
+        $semuaTagihan = $this->ambilDataTagihan(
+            $tanggalMulaiString,
+            $tanggalAkhirString
+        );
 
         $totalTagihan = $semuaTagihan->count();
 
@@ -96,7 +102,7 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 4. DATA PEMBAYARAN
+        | 4. DATA PEMBAYARAN DAN PENDAPATAN
         |--------------------------------------------------------------------------
         */
 
@@ -104,22 +110,89 @@ class LaporanController extends Controller
             ->whereRaw(
                 'DATE(COALESCE(tanggal_pembayaran, created_at)) BETWEEN ? AND ?',
                 [
-                    $tanggalMulai->toDateString(),
-                    $tanggalAkhir->toDateString(),
+                    $tanggalMulaiString,
+                    $tanggalAkhirString,
                 ]
             );
 
-        // Total pendapatan seluruh waktu, mengikuti Dashboard Admin.
-        $totalPendapatan = DB::table('pembayarans')
+        // Pendapatan hanya dari DP booking dan cicilan tagihan.
+        // Deposit dan refund tidak termasuk pendapatan.
+        $queryPendapatan = DB::table('pembayarans')
             ->where('status', 'disetujui')
+            ->whereIn('jenis_pembayaran', [
+                'dp_booking',
+                'cicilan_tagihan',
+            ])
+            ->whereRaw(
+                'DATE(COALESCE(tanggal_pembayaran, created_at)) BETWEEN ? AND ?',
+                [
+                    $tanggalMulaiString,
+                    $tanggalAkhirString,
+                ]
+            );
+
+        $totalPendapatan = (int) $queryPendapatan
             ->sum('jumlah_bayar');
 
-        // Statistik pembayaran periode dihitung sekaligus.
+        /*
+        |--------------------------------------------------------------------------
+        | 5. PENGELUARAN OPERASIONAL DAN REFUND
+        |--------------------------------------------------------------------------
+        */
+
+        // Pengeluaran operasional dari tabel expenses.
+        $totalPengeluaranOperasional = (int) DB::table('expenses')
+            ->whereBetween('tanggal_pengeluaran', [
+                $tanggalMulaiString,
+                $tanggalAkhirString,
+            ])
+            ->sum('nominal');
+
+        // Refund yang sudah disetujui dihitung sebagai pengeluaran.
+        $totalPengembalianDp = (int) DB::table('pembayarans')
+            ->where('jenis_pembayaran', 'refund')
+            ->where('status', 'disetujui')
+            ->whereRaw(
+                'DATE(COALESCE(tanggal_pembayaran, created_at)) BETWEEN ? AND ?',
+                [
+                    $tanggalMulaiString,
+                    $tanggalAkhirString,
+                ]
+            )
+            ->sum('jumlah_bayar');
+
+        $totalPengeluaran = $totalPengeluaranOperasional
+            + $totalPengembalianDp;
+
+        $pendapatanBersih = $totalPendapatan
+            - $totalPengeluaran;
+
+        /*
+        |--------------------------------------------------------------------------
+        | 6. STATISTIK PEMBAYARAN
+        |--------------------------------------------------------------------------
+        */
+
         $statistikPembayaran = (clone $pembayaranQuery)
             ->selectRaw('COUNT(*) as total_pembayaran')
-            ->selectRaw("SUM(CASE WHEN status = 'disetujui' THEN 1 ELSE 0 END) as jumlah_terverifikasi")
-            ->selectRaw("SUM(CASE WHEN status = 'menunggu_verifikasi' THEN 1 ELSE 0 END) as pembayaran_menunggu")
-            ->selectRaw("SUM(CASE WHEN status = 'ditolak' THEN 1 ELSE 0 END) as pembayaran_ditolak")
+            ->selectRaw("
+                SUM(
+                    CASE WHEN status = 'disetujui'
+                    THEN 1 ELSE 0 END
+                ) as jumlah_terverifikasi
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE WHEN status = 'menunggu_verifikasi'
+                    THEN 1 ELSE 0 END
+                ) as pembayaran_menunggu
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE WHEN status = 'ditolak'
+                    THEN 1 ELSE 0 END
+                ) as pembayaran_ditolak
+            ")
             ->first();
 
         $totalPembayaran = (int) ($statistikPembayaran->total_pembayaran ?? 0);
@@ -129,16 +202,30 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 5. DATA KAMAR
+        | 7. DATA KAMAR
         |--------------------------------------------------------------------------
         */
 
-        // Total dan rincian status kamar dihitung dalam satu query.
         $statistikKamar = DB::table('kamars')
             ->selectRaw('COUNT(*) as total_kamar')
-            ->selectRaw("SUM(CASE WHEN status = 'terisi' THEN 1 ELSE 0 END) as kamar_terisi")
-            ->selectRaw("SUM(CASE WHEN status = 'tersedia' THEN 1 ELSE 0 END) as kamar_tersedia")
-            ->selectRaw("SUM(CASE WHEN status = 'maintenance' THEN 1 ELSE 0 END) as kamar_maintenance")
+            ->selectRaw("
+                SUM(
+                    CASE WHEN status = 'terisi'
+                    THEN 1 ELSE 0 END
+                ) as kamar_terisi
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE WHEN status = 'tersedia'
+                    THEN 1 ELSE 0 END
+                ) as kamar_tersedia
+            ")
+            ->selectRaw("
+                SUM(
+                    CASE WHEN status = 'maintenance'
+                    THEN 1 ELSE 0 END
+                ) as kamar_maintenance
+            ")
             ->first();
 
         $totalKamar = (int) ($statistikKamar->total_kamar ?? 0);
@@ -148,7 +235,7 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 6. DATA PENGHUNI AKTIF
+        | 8. DATA PENGHUNI AKTIF
         |--------------------------------------------------------------------------
         */
 
@@ -166,7 +253,7 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 7. PERSENTASE STATUS TAGIHAN
+        | 9. PERSENTASE STATUS TAGIHAN
         |--------------------------------------------------------------------------
         */
 
@@ -184,7 +271,7 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 8. RIWAYAT TRANSAKSI PEMBAYARAN
+        | 10. RIWAYAT TRANSAKSI PEMBAYARAN
         |--------------------------------------------------------------------------
         */
 
@@ -205,7 +292,7 @@ class LaporanController extends Controller
                 'bookings',
                 'bookings.id',
                 '=',
-                'tagihans.booking_id'
+                DB::raw('COALESCE(pembayarans.booking_id, tagihans.booking_id)')
             )
             ->leftJoin(
                 'kamars',
@@ -216,14 +303,15 @@ class LaporanController extends Controller
             ->whereRaw(
                 'DATE(COALESCE(pembayarans.tanggal_pembayaran, pembayarans.created_at)) BETWEEN ? AND ?',
                 [
-                    $tanggalMulai->toDateString(),
-                    $tanggalAkhir->toDateString(),
+                    $tanggalMulaiString,
+                    $tanggalAkhirString,
                 ]
             )
             ->select(
                 'pembayarans.id',
                 'users.name as nama_penghuni',
                 'kamars.nomor_kamar',
+                'pembayarans.jenis_pembayaran',
                 'pembayarans.metode_pembayaran as metode',
                 'pembayarans.jumlah_bayar',
                 'pembayarans.status',
@@ -243,17 +331,21 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 9. DATA GRAFIK PENDAPATAN
+        | 11. DATA GRAFIK PENDAPATAN
         |--------------------------------------------------------------------------
         */
 
         $dataGrafik = DB::table('pembayarans')
             ->where('status', 'disetujui')
+            ->whereIn('jenis_pembayaran', [
+                'dp_booking',
+                'cicilan_tagihan',
+            ])
             ->whereRaw(
                 'DATE(COALESCE(tanggal_pembayaran, created_at)) BETWEEN ? AND ?',
                 [
-                    $tanggalMulai->toDateString(),
-                    $tanggalAkhir->toDateString(),
+                    $tanggalMulaiString,
+                    $tanggalAkhirString,
                 ]
             )
             ->selectRaw(
@@ -307,7 +399,7 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 10. LABEL PERIODE LAPORAN
+        | 12. LABEL PERIODE LAPORAN
         |--------------------------------------------------------------------------
         */
 
@@ -318,7 +410,7 @@ class LaporanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 11. KIRIM DATA KE HALAMAN LAPORAN
+        | 13. KIRIM DATA KE HALAMAN LAPORAN
         |--------------------------------------------------------------------------
         */
 
@@ -334,6 +426,11 @@ class LaporanController extends Controller
             'tagihanTerlambat',
 
             'totalPendapatan',
+            'totalPengeluaranOperasional',
+            'totalPengembalianDp',
+            'totalPengeluaran',
+            'pendapatanBersih',
+
             'totalPembayaran',
             'jumlahTerverifikasi',
             'pembayaranMenunggu',
@@ -358,21 +455,26 @@ class LaporanController extends Controller
     }
 
     /**
-     * Mengambil seluruh tagihan dengan aturan yang sama
-     * seperti AdminDashboardController.
+     * Mengambil tagihan berdasarkan tanggal terbit.
      */
-    private function ambilDataTagihan(): Collection
-    {
+    private function ambilDataTagihan(
+        string $tanggalMulai,
+        string $tanggalAkhir
+    ): Collection {
         $pembayaranDisetujui = DB::table('pembayarans')
             ->select('tagihan_id')
             ->selectRaw('SUM(jumlah_bayar) as total_terbayar')
             ->where('status', 'disetujui')
+            ->where('jenis_pembayaran', 'cicilan_tagihan')
+            ->whereNotNull('tagihan_id')
             ->groupBy('tagihan_id');
 
         $pembayaranMenunggu = DB::table('pembayarans')
             ->select('tagihan_id')
             ->selectRaw('COUNT(*) as jumlah_menunggu')
             ->where('status', 'menunggu_verifikasi')
+            ->where('jenis_pembayaran', 'cicilan_tagihan')
+            ->whereNotNull('tagihan_id')
             ->groupBy('tagihan_id');
 
         return DB::table('tagihans as t')
@@ -382,6 +484,10 @@ class LaporanController extends Controller
             ->leftJoinSub($pembayaranMenunggu, 'pm', function ($join) {
                 $join->on('pm.tagihan_id', '=', 't.id');
             })
+            ->whereBetween('t.tanggal_terbit', [
+                $tanggalMulai,
+                $tanggalAkhir,
+            ])
             ->select(
                 't.id',
                 't.jumlah',
@@ -403,8 +509,7 @@ class LaporanController extends Controller
     }
 
     /**
-     * Menentukan status tagihan dengan aturan yang sama
-     * seperti AdminDashboardController.
+     * Menentukan status tagihan.
      */
     private function tentukanStatusTagihan(object $tagihan): string
     {
@@ -415,7 +520,6 @@ class LaporanController extends Controller
 
         $sisaTagihan = max(0, $totalKewajiban - $totalTerbayar);
 
-        // 1. Lunas jika pembayaran disetujui sudah mencukupi kewajiban.
         if (
             $totalKewajiban > 0 &&
             $totalTerbayar >= $totalKewajiban
@@ -423,12 +527,10 @@ class LaporanController extends Controller
             return 'lunas';
         }
 
-        // 2. Menunggu verifikasi jika ada pembayaran yang menunggu.
         if ((int) $tagihan->jumlah_menunggu > 0) {
             return 'menunggu_verifikasi';
         }
 
-        // 3. Terlambat jika masih ada kewajiban dan jatuh tempo lewat.
         if (
             $sisaTagihan > 0 &&
             !empty($tagihan->tanggal_jatuh_tempo) &&
@@ -439,12 +541,10 @@ class LaporanController extends Controller
             return 'terlambat';
         }
 
-        // 4. Dibayar sebagian jika sudah ada pembayaran disetujui.
         if ($totalTerbayar > 0) {
             return 'dibayar_sebagian';
         }
 
-        // 5. Belum dibayar.
         return 'belum_dibayar';
     }
 }

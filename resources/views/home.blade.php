@@ -1796,7 +1796,7 @@
                             <div>
                                 <span>Kamar Single</span>
                                 <strong>
-                                    Rp500.000 <small>/ bulan</small>
+                                    Rp{{ number_format($hargaSingle ?? 1500000, 0, ',', '.') }} <small>/ bulan</small>
                                 </strong>
                             </div>
                         </div>
@@ -1809,7 +1809,7 @@
                             <div>
                                 <span>Kamar Double</span>
                                 <strong>
-                                    Rp1.000.000 <small>/ bulan</small>
+                                    Rp{{ number_format($hargaDouble ?? 2000000, 0, ',', '.') }} <small>/ bulan</small>
                                 </strong>
                             </div>
                         </div>
@@ -1954,7 +1954,7 @@
 
                             <div class="room-card-action">
                                 <small class="room-price">
-                                    Rp500.000 <span>/ bulan</span>
+                                    Rp{{ number_format($hargaSingle ?? 1500000, 0, ',', '.') }} <span>/ bulan</span>
                                 </small>
 
                                 <a
@@ -2014,7 +2014,7 @@
 
                             <div class="room-card-action">
                                 <small class="room-price">
-                                    Rp1.000.000 <span>/ bulan</span>
+                                    Rp{{ number_format($hargaDouble ?? 2000000, 0, ',', '.') }} <span>/ bulan</span>
                                 </small>
 
                                 <a

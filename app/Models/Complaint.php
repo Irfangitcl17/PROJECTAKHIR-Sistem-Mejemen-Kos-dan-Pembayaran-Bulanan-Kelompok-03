@@ -15,10 +15,25 @@ class Complaint extends Model
         'judul',
         'deskripsi',
         'foto',
+        'foto_data',
+        'foto_mime',
         'catatan_petugas',
         'status',
         'tanggal_laporan',
     ];
+
+    protected $hidden = [
+        'foto_data',
+    ];
+
+    public function getFotoUrlAttribute(): ?string
+    {
+        if (empty($this->foto) && empty($this->foto_data)) {
+            return null;
+        }
+
+        return route('laporan-kerusakan.foto', $this);
+    }
 
     protected function casts(): array
     {
@@ -40,9 +55,5 @@ class Complaint extends Model
     public function petugas(): BelongsTo
     {
         return $this->belongsTo(User::class, 'ditangani_oleh');
-    }
-    public function getFotoUrlAttribute(): ?string
-    {
-        return $this->foto ? route('keluhan.foto', $this) : null;
     }
 }

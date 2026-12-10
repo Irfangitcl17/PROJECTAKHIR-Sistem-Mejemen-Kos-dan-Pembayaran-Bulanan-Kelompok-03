@@ -1648,10 +1648,11 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                         <img
                             class="active-hero-image"
                             src="{{ $fotoKamar }}"
-                            alt="Foto kamar {{ $kamar->nomor_kamar }}"
+                            alt="Foto kamar {{ $kamar?->nomor_kamar ?? $bookingMenunggu?->kamar?->nomor_kamar ?? '' }}"
                             onerror="this.onerror=null;this.src='{{ asset('image/gambar%201.jpeg') }}'"
                         >
-
+                        
+                        @if($kamar)
                         <div class="active-hero-info">
                             <div class="eyebrow">Kamar Tempat Tinggalmu</div>
                             <h2>Kamar {{ $kamar->nomor_kamar }}</h2>
@@ -1668,39 +1669,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                         </div>
                     </div>
                 </section>
+                @endif
 
-                <div class="summary-grid">
-                    <div class="summary-card">
-                        <i class="bi bi-calendar-check"></i>
-                        <span>Tanggal Mulai Menempati</span>
-                        <strong>
-                            {{ $tanggalMasuk?->locale('id')->translatedFormat('d F Y') ?? '-' }}
-                        </strong>
-                    </div>
-
-                    <div class="summary-card">
-                        <i class="bi bi-wallet2"></i>
-                        <span>Harga Sewa Bulanan</span>
-                        <strong>{{ $formatRupiah($kamar->harga) }}</strong>
-                    </div>
-
-                    <div class="summary-card">
-                        <i class="bi bi-people"></i>
-                        <span>Kapasitas Kamar</span>
-                        <strong>
-                            {{ $kamar->jumlah_penghuni }} / {{ $kamar->kapasitas }} orang
-                        </strong>
-                    </div>
-                </div>
-
-                <div class="section-heading">
-                    <div>
-                        <h2>Detail Kamar</h2>
-                        <p>Informasi lengkap mengenai kamar yang kamu tempati.</p>
-                    </div>
-                </div>
-
-                <div class="detail-grid">
+               <div class="detail-grid">
                     <div class="detail-item">
                         <span>Nama Kos</span>
                         <strong>KosHaven</strong>
@@ -1708,37 +1679,37 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
                     <div class="detail-item">
                         <span>Nomor Kamar</span>
-                        <strong>{{ $kamar->nomor_kamar }}</strong>
+                        <strong>{{ $kamar?->nomor_kamar ?? '-' }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Tipe Kamar</span>
-                        <strong>{{ $namaTipeKamar($kamar->tipe) }}</strong>
+                        <strong>{{ $namaTipeKamar($kamar?->tipe) }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Lantai</span>
-                        <strong>Lantai {{ $kamar->lantai ?? 1 }}</strong>
+                        <strong>Lantai {{ $kamar?->lantai ?? 1 }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Kamar Mandi</span>
-                        <strong>{{ $jenisKamarMandi($kamar->jenis_kamar_mandi) }}</strong>
+                        <strong>{{ $jenisKamarMandi($kamar?->jenis_kamar_mandi) }}</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Kapasitas</span>
-                        <strong>{{ $kamar->kapasitas }} orang</strong>
+                        <strong>{{ $kamar?->kapasitas ?? 0 }} orang</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Jumlah Penghuni</span>
-                        <strong>{{ $kamar->jumlah_penghuni }} orang</strong>
+                        <strong>{{ $kamar?->jumlah_penghuni ?? 0 }} orang</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Harga Bulanan</span>
-                        <strong>{{ $formatRupiah($kamar->harga) }}</strong>
+                        <strong>{{ $formatRupiah($kamar?->harga ?? 0) }}</strong>
                     </div>
 
                     <div class="detail-item">
@@ -1754,7 +1725,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                     <div class="detail-item">
                         <span>Tanggal Keluar</span>
                         <strong>
-                            {{ $bookingAktif->tanggal_keluar?->locale('id')->translatedFormat('d F Y') ?? 'Belum ditentukan' }}
+                            {{ $bookingAktif?->tanggal_keluar?->locale('id')->translatedFormat('d F Y') ?? 'Belum ditentukan' }}
                         </strong>
                     </div>
                 </div>
@@ -1798,9 +1769,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </div>
 
                 <div class="report-box">
-                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}">
+                    <form id="reportForm" method="POST" action="{{ route('penghuni.kamar.laporan-kondisi.store') }}" enctype="multipart/form-data">
                         @csrf
-                        <input type="hidden" name="kamar_id" value="{{ $kamar->id }}">
+                        <input type="hidden" name="kamar_id" value="{{ $kamar?->id }}">
 
                         <div class="form-grid">
                             <div class="form-group">
@@ -1844,7 +1815,25 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             </small>
                         </div>
 
-                        <button type="submit" class="button button-primary">
+                        <div class="form-group">
+                            <label for="fotoLaporan">Foto Kerusakan (Opsional · JPG, PNG, WEBP maks 2MB)</label>
+                            <input
+                                type="file"
+                                id="fotoLaporan"
+                                name="foto"
+                                class="form-control"
+                                accept="image/jpeg,image/png,image/webp"
+                            >
+                            <div id="fotoLaporanPreviewWrap" style="display:none;margin-top:10px;">
+                                <img
+                                    id="fotoLaporanPreviewImg"
+                                    alt="Preview foto kerusakan"
+                                    style="max-width:220px;max-height:160px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block;"
+                                >
+                            </div>
+                        </div>
+
+                        <button type="submit" class="button button-primary" style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;padding:11px 20px;box-shadow:0 6px 16px rgba(31,110,74,.22);">
                             <i class="bi bi-send"></i>
                             Simpan Laporan
                         </button>
@@ -2465,7 +2454,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                                     @enderror
                                                 @endif
 
-                                                <button type="submit" class="button button-primary button-full">
+                                                <button type="submit" class="button button-primary button-full" style="background:#1F6E4A;border-color:#1F6E4A;color:#FFFFFF;font-weight:700;">
                                                     <i class="bi bi-bookmark-check"></i>
                                                     Konfirmasi Booking dengan DP
                                                 </button>
@@ -2714,6 +2703,24 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             // LAPORAN KONDISI KAMAR - TERHUBUNG KE DATABASE
             const reportForm = document.getElementById('reportForm');
             const reportTableBody = document.getElementById('reportTableBody');
+            const fotoLaporanInput = document.getElementById('fotoLaporan');
+            const fotoLaporanPreviewWrap = document.getElementById('fotoLaporanPreviewWrap');
+            const fotoLaporanPreviewImg = document.getElementById('fotoLaporanPreviewImg');
+
+            fotoLaporanInput?.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file) {
+                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'none';
+                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.removeAttribute('src');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.src = ev.target?.result || '';
+                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            });
 
             const reportIndexUrl = @json(route('penghuni.kamar.laporan-kondisi.index'));
             const reportStoreUrl = @json(route('penghuni.kamar.laporan-kondisi.store'));
@@ -2993,6 +3000,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                     }
 
                     reportForm.reset();
+                    if (fotoLaporanPreviewWrap) fotoLaporanPreviewWrap.style.display = 'none';
+                    if (fotoLaporanPreviewImg) fotoLaporanPreviewImg.removeAttribute('src');
 
                     // Isi kembali tanggal dengan tanggal lokal hari ini.
                     if (tanggalInput) {

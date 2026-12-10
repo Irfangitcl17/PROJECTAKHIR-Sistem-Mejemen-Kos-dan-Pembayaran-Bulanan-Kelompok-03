@@ -334,9 +334,7 @@
     <div class="resident-modal resident-detail-modal" role="dialog" aria-modal="true">
         <div class="resident-modal-header">
             <div>
-                <span class="resident-eyebrow">INFORMASI PENGHUNI</span>
                 <h3>Detail Penghuni</h3>
-                <p>Informasi akun dan masa hunian penghuni.</p>
             </div>
             <button type="button" class="resident-modal-close" onclick="closeResidentDetail()" aria-label="Tutup">
                 <i class="bi bi-x-lg"></i>
@@ -358,14 +356,11 @@
             <div><small>Tipe Kamar</small><strong id="detailRoomType">-</strong></div>
             <div><small>Tanggal Masuk</small><strong id="detailJoinDate">-</strong></div>
             <div><small>Tanggal Berakhir</small><strong id="detailEndDate">-</strong></div>
-            <div><small>Durasi Hunian</small><strong id="detailDuration">-</strong></div>
+            <div class="full"><small>Durasi Hunian</small><strong id="detailDuration">-</strong></div>
         </div>
 
         <div class="resident-modal-footer">
             <button type="button" class="resident-cancel-btn" onclick="closeResidentDetail()">Tutup</button>
-            <button type="button" class="resident-primary-btn" id="detailEditButton">
-                <i class="bi bi-pencil-square"></i> Edit Penghuni
-            </button>
         </div>
     </div>
 </div>
@@ -1739,6 +1734,101 @@
         gap: 8px;
     }
 }
+
+/* MODAL DETAIL PENGHUNI - GAYA KARTU GRID SEPERTI DETAIL BOOKING */
+#residentDetailModal.resident-modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(24, 55, 46, .48) !important;
+    backdrop-filter: blur(5px);
+    overflow-y: auto;
+}
+
+#residentDetailModal.resident-modal-backdrop.show {
+    display: flex !important;
+}
+
+#residentDetailModal .resident-detail-modal {
+    position: relative;
+    z-index: 100000;
+    width: min(100%, 720px) !important;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 28px 30px;
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 22px;
+    background: rgba(242, 245, 243, .94) !important;
+    box-shadow: 0 24px 60px rgba(15, 37, 27, .22);
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+}
+
+#residentDetailModal .resident-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+#residentDetailModal .resident-modal-header h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: #1F2D27;
+}
+
+#residentDetailModal .resident-detail-profile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(229, 233, 227, .85);
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+#residentDetailModal .resident-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#residentDetailModal .resident-detail-grid > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px 18px;
+    border: 1px solid rgba(229, 233, 227, .85);
+    border-radius: 14px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(24, 55, 46, .03);
+}
+
+#residentDetailModal .resident-detail-grid > div.full,
+#residentDetailModal .resident-detail-grid > div:last-child {
+    grid-column: 1 / -1;
+}
+
+#residentDetailModal .resident-detail-grid small {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6E7B74;
+}
+
+#residentDetailModal .resident-detail-grid strong {
+    font-size: 14px;
+    font-weight: 800;
+    color: #1F2D27;
+}
+
 </style>
 @endpush
 
@@ -1853,12 +1943,19 @@ function showResidentDetail(id) {
     statusElement.innerHTML =
         '<span></span>' + (resident.status_label || '-');
 
-    document.getElementById('detailEditButton').onclick = function () {
-        editResident(resident.id);
-    };
+    const editBtn = document.getElementById('detailEditButton');
+    if (editBtn) {
+        editBtn.style.display = 'none';
+    }
 
-    residentDetailModal.classList.add('show');
-    setResidentBodyLock(true);
+    const modalEl = document.getElementById('residentDetailModal');
+    if (modalEl) {
+        if (modalEl.parentElement !== document.body) {
+            document.body.appendChild(modalEl);
+        }
+        modalEl.classList.add('show');
+        setResidentBodyLock(true);
+    }
 }
 
 function closeResidentDetail() {

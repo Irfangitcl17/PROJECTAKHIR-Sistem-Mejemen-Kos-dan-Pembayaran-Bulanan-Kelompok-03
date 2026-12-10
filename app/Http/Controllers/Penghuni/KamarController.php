@@ -98,7 +98,44 @@ class KamarController extends Controller
         $bankAccounts = BankAccount::query()
             ->where('is_aktif', true)
             ->orderBy('nama_bank')
-            ->get();
+            ->orderBy('id')
+            ->get()
+            ->unique(fn (BankAccount $bank) => strtoupper(trim((string) $bank->nama_bank)) . '|' . trim((string) $bank->nomor_rekening))
+            ->values();
+
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = collect([
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BCA',
+                    'nomor_rekening' => '1234567890',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BRI',
+                    'nomor_rekening' => '0987654321',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+            ]);
+        }
+
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = collect([
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BCA',
+                    'nomor_rekening' => '1234567890',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+                (object) [
+                    'id' => null,
+                    'nama_bank' => 'BRI',
+                    'nomor_rekening' => '0987654321',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+            ]);
+        }
 
         $keluhanList = Complaint::query()
             ->with(['kamar', 'petugas'])
@@ -572,15 +609,47 @@ class KamarController extends Controller
                 ];
             }
 
+            /*
+             * Mengunci seluruh pembayaran DP setelah
+             * kepemilikan booking terkonfirmasi.
+             */
+            $pembayarans = Pembayaran::query()
+                ->where('booking_id', $dataBooking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
             $dpHangus = (int) $pembayarans
                 ->where('status', 'disetujui')
                 ->sum('jumlah_bayar');
 
-            foreach ($pembayarans->where('status', 'menunggu_verifikasi') as $pembayaran) {
+            $pembayaranMenunggu = $pembayarans
+                ->where('status', 'menunggu_verifikasi');
+
+            $dpRefund = $dpHangus > 0
+                ? 0
+                : (int) $pembayaranMenunggu->sum('jumlah_bayar');
+
+            if ($dpRefund > 0) {
+                $refundSebelumnya = Pembayaran::query()
+                    ->where('booking_id', $dataBooking->id)
+                    ->where('jenis_pembayaran', 'refund')
+                    ->exists();
+
+                if ($refundSebelumnya) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Catatan refund untuk booking ini sudah pernah dibuat. Silakan hubungi Owner/Petugas.',
+                    ];
+                }
+            }
+
+            foreach ($pembayaranMenunggu as $pembayaran) {
                 $pembayaran->update([
                     'status' => 'ditolak',
                     'tanggal_verifikasi' => now(),
-                    'catatan' => 'Pembayaran otomatis ditolak karena user membatalkan booking.',
+                    'catatan' => 'REFUND_PRA_VERIFIKASI: Pembayaran DP otomatis ditolak karena penghuni membatalkan booking sebelum DP diverifikasi. Nilai pembayaran ini menjadi dasar pencatatan refund.',
                 ]);
             }
 
@@ -590,6 +659,32 @@ class KamarController extends Controller
                 'dibatalkan_at' => now(),
             ]);
 
+            $refund = null;
+
+            if ($dpRefund > 0) {
+                $pembayaranDpPertama = $pembayaranMenunggu->sortBy('id')->first();
+
+                $refund = Pembayaran::create([
+                    'tagihan_id' => null,
+                    'booking_id' => $dataBooking->id,
+                    'jenis_pembayaran' => 'refund',
+                    'user_id' => $dataBooking->user_id,
+                    'metode_pembayaran' => $pembayaranDpPertama?->metode_pembayaran ?? 'transfer',
+                    'jumlah_bayar' => $dpRefund,
+                    'tanggal_pembayaran' => today()->toDateString(),
+                    'status' => 'menunggu_verifikasi',
+                    'diverifikasi_oleh' => null,
+                    'tanggal_verifikasi' => null,
+                    'catatan' => 'Refund DP 100% karena penghuni membatalkan booking sebelum DP diverifikasi. Menunggu pengembalian uang dan konfirmasi Owner/Petugas.',
+                ]);
+            }
+
+            Tagihan::query()
+                ->where('booking_id', $dataBooking->id)
+                ->whereNotIn('status', ['lunas'])
+                ->update([
+                    'status' => 'dibatalkan',
+                ]);
             $kamar = Kamar::query()
                 ->whereKey($dataBooking->kamar_id)
                 ->lockForUpdate()
@@ -602,6 +697,8 @@ class KamarController extends Controller
             return [
                 'ok' => true,
                 'dp_hangus' => $dpHangus,
+                'dp_refund' => $dpRefund,
+                'refund_id' => $refund?->id,
             ];
         }, 3);
 
@@ -609,11 +706,17 @@ class KamarController extends Controller
             return back()->with('error', $hasil['message']);
         }
 
-        $pesan = $hasil['dp_hangus'] > 0
-            ? 'Booking dibatalkan. DP sebesar Rp '
+        if ($hasil['dp_hangus'] > 0) {
+            $pesan = 'Booking berhasil dibatalkan. DP sebesar Rp '
                 . number_format($hasil['dp_hangus'], 0, ',', '.')
-                . ' tercatat hangus sesuai kebijakan.'
-            : 'Booking berhasil dibatalkan. Tidak ada DP yang hangus.';
+                . ' tercatat hangus karena sebelumnya sudah diverifikasi.';
+        } elseif ($hasil['dp_refund'] > 0) {
+            $pesan = 'Booking berhasil dibatalkan. Refund DP sebesar Rp '
+                . number_format($hasil['dp_refund'], 0, ',', '.')
+                . ' sudah dicatat dan menunggu pengembalian uang.';
+        } else {
+            $pesan = 'Booking berhasil dibatalkan. Tidak ada pembayaran DP yang perlu dikembalikan.';
+        }
 
         return redirect()
             ->route('penghuni.kamar.index')

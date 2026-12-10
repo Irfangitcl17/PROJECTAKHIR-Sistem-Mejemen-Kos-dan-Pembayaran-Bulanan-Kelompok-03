@@ -111,6 +111,16 @@ class DashboardController extends Controller
                 ->exists()
             : false;
 
+        $pengajuanPerpanjanganDisetujuiTerbaru = ($kontrakPenghuni && Schema::hasTable('contract_extensions'))
+            ? ContractExtension::query()
+                ->where('contract_id', $kontrakPenghuni->id)
+                ->where('user_id', $user->id)
+                ->where('status', 'disetujui')
+                ->latest('diproses_at')
+                ->latest('id')
+                ->first()
+            : null;
+
         $riwayatPemberhentian = Schema::hasTable('contract_terminations')
             ? ContractTermination::query()
                 ->with(['contract.kamar', 'diprosesOleh'])
@@ -129,12 +139,24 @@ class DashboardController extends Controller
                 ->exists()
             : false;
 
+        $pengajuanPemberhentianDisetujui = ($kontrakPenghuni && Schema::hasTable('contract_terminations'))
+            ? ContractTermination::query()
+                ->where('contract_id', $kontrakPenghuni->id)
+                ->where('user_id', $user->id)
+                ->where('status', 'disetujui')
+                ->latest('diproses_at')
+                ->latest('id')
+                ->first()
+            : null;
+
         $bisaAjukanPerpanjangan = $kontrakPenghuni !== null
             && ! $pengajuanPerpanjanganMenunggu
-            && ! $pengajuanPemberhentianMenunggu;
+            && ! $pengajuanPemberhentianMenunggu
+            && $pengajuanPemberhentianDisetujui === null;
 
         $bisaAjukanPemberhentian = $kontrakPenghuni !== null
             && ! $pengajuanPemberhentianMenunggu
+            && $pengajuanPemberhentianDisetujui === null
             && ! $pengajuanPerpanjanganMenunggu;
 
         // Seluruh tagihan milik user.
@@ -234,9 +256,11 @@ class DashboardController extends Controller
             'kontrakPenghuni' => $kontrakPenghuni,
             'riwayatPerpanjangan' => $riwayatPerpanjangan,
             'pengajuanPerpanjanganMenunggu' => $pengajuanPerpanjanganMenunggu,
+            'pengajuanPerpanjanganDisetujuiTerbaru' => $pengajuanPerpanjanganDisetujuiTerbaru,
             'bisaAjukanPerpanjangan' => $bisaAjukanPerpanjangan,
             'riwayatPemberhentian' => $riwayatPemberhentian,
             'pengajuanPemberhentianMenunggu' => $pengajuanPemberhentianMenunggu,
+            'pengajuanPemberhentianDisetujui' => $pengajuanPemberhentianDisetujui,
             'bisaAjukanPemberhentian' => $bisaAjukanPemberhentian,
             'tagihans' => $tagihans,
             'tagihanBulanIni' => $tagihanBulanIni,

@@ -934,7 +934,6 @@ tbody tr:hover {
 @php
     $admin = auth()->user();
 
-    // Perbaikan: nilai database 1 juga dikenali sebagai true.
     $isOwnerMaster = $admin
         && $admin->role === 'owner'
         && (bool) $admin->is_master;
@@ -1138,6 +1137,18 @@ tbody tr:hover {
                 <tbody>
                     @forelse($pengguna as $index => $user)
 
+                        @php
+                            $isOwnerMasterAccount = $user->role === 'owner'
+                                && (bool) $user->is_master;
+
+                            $isPetugasMasterAccount = $user->role === 'petugas'
+                                && (bool) $user->is_master;
+
+                            $canManageUser = !$isOwnerMasterAccount
+                                && (!$isPetugasMasterAccount || $isOwnerMaster)
+                                && ($user->role !== 'owner' || $isOwnerMaster);
+                        @endphp
+
                         <tr>
                             <td>
                                 {{ $pengguna->firstItem() + $index }}
@@ -1184,11 +1195,11 @@ tbody tr:hover {
                                     : '-' }}
                             </td>
 
+                            <!-- AKSI PENGELOLAAN AKUN -->
                             <td>
                                 <div class="action-group">
 
-                                    {{-- Akun Master dilindungi. --}}
-                                    @if(!$user->is_master && ($user->role !== 'owner' || $isOwnerMaster))
+                                    @if($canManageUser)
 
                                         <button
                                             type="button"
@@ -1204,11 +1215,6 @@ tbody tr:hover {
                                         >
                                             <i class="bi bi-pencil-square"></i>
                                         </button>
-
-                                    @endif
-
-                                    {{-- Akun Master tidak dapat dihapus. --}}
-                                    @if(!$user->is_master && ($user->role !== 'owner' || $isOwnerMaster))
 
                                         <form
                                             action="{{ route('admin.pengguna.destroy', $user->id) }}"
@@ -1228,13 +1234,20 @@ tbody tr:hover {
                                             </button>
                                         </form>
 
-                                    @endif
+                                    @else
 
-                                    @if($user->is_master || ($user->role === 'owner' && !$isOwnerMaster))
                                         <span class="protected-text">
                                             <i class="bi bi-lock-fill"></i>
-                                            Dilindungi
+
+                                            @if($isOwnerMasterAccount)
+                                                Owner Master Dilindungi
+                                            @elseif($isPetugasMasterAccount)
+                                                Khusus Owner Master
+                                            @else
+                                                Dilindungi
+                                            @endif
                                         </span>
+
                                     @endif
 
                                 </div>
@@ -1370,7 +1383,6 @@ tbody tr:hover {
                         <select name="role" id="role" required>
                             <option value="">Pilih Role</option>
 
-                            {{-- Hanya Owner Master yang dapat membuat Owner --}}
                             @if($isOwnerMaster)
                                 <option
                                     value="owner"

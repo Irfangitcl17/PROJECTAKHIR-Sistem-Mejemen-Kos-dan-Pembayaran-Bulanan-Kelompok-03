@@ -1944,7 +1944,19 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
         </div>
 
-        <div class="modal-footer">
+        <div class="modal-footer" style="display:flex;flex-direction:column;gap:10px;">
+            <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                id="modalExternalLink"
+                class="close-detail"
+                style="display:none;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#25D366;border-color:#25D366;color:#FFFFFF;"
+            >
+                <i class="bi bi-whatsapp"></i>
+                <span id="modalExternalLinkLabel">GRUP WA</span>
+            </a>
+
             <button class="close-detail" type="button" id="closeDetailButton">
                 Tutup
             </button>
@@ -2000,7 +2012,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             category: 'Fasilitas Bersama',
             description: 'Area dapur yang dapat digunakan penghuni untuk menyiapkan makanan. Pastikan peralatan dan area dapur dibersihkan setelah digunakan.',
             status: 'Tersedia',
-            usage: 'Bersama'
+            usage: 'Bersama',
+            externalUrl: 'https://chat.whatsapp.com/HbMo5PCwBo2Cz0Q94LB1wP?s=cl&p=a&iam=2',
+            externalLabel: 'GRUP WA'
         },
         {
             name: 'Area Parkir',
@@ -2155,6 +2169,21 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
         document.getElementById('modalUsage').textContent =
             facility.usage;
+
+        const externalLink = document.getElementById('modalExternalLink');
+        const externalLinkLabel = document.getElementById('modalExternalLinkLabel');
+        if (externalLink) {
+            if (facility.externalUrl) {
+                externalLink.href = facility.externalUrl;
+                if (externalLinkLabel) {
+                    externalLinkLabel.textContent = facility.externalLabel || 'GRUP WA';
+                }
+                externalLink.style.display = 'inline-flex';
+            } else {
+                externalLink.href = '#';
+                externalLink.style.display = 'none';
+            }
+        }
 
         detailModal.classList.add('show');
         detailModal.setAttribute('aria-hidden', 'false');

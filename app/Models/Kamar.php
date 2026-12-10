@@ -89,7 +89,7 @@ class Kamar extends Model
     }
 
     /**
-     * URL foto kamar yang selalu valid (mendukung public/image, public/images, dan storage).
+     * URL foto kamar (mendukung public/image, public/images, Supabase Storage S3, dan fallback lokal).
      */
     public function getFotoUrlAttribute(): string
     {
@@ -124,6 +124,32 @@ class Kamar extends Model
             // 3. Jika path relatif dari disk public (mis. kamar/xxx.jpg)
             if (is_file(public_path('storage/' . $clean)) || Storage::disk('public')->exists($clean)) {
                 return asset(self::encodePublicPath('storage/' . $clean));
+            }
+
+            // 4. Jika AWS_URL / Supabase Storage dikonfigurasi
+            $cleanForS3 = preg_replace('#^(storage|public)/#', '', $clean) ?: $clean;
+            $bucket = trim((string) config('filesystems.disks.s3.bucket'), '/');
+            $awsUrl = rtrim((string) config('filesystems.disks.s3.url'), '/');
+            if ($awsUrl !== '') {
+                $pathForUrl = ($bucket !== '' && str_starts_with($cleanForS3, $bucket . '/'))
+                    ? substr($cleanForS3, strlen($bucket) + 1)
+                    : $cleanForS3;
+                return $awsUrl . '/' . $pathForUrl;
+            }
+
+            $endpoint = rtrim((string) config('filesystems.disks.s3.endpoint'), '/');
+            if ($endpoint !== '' && $bucket !== '' && str_contains($endpoint, 'supabase.co')) {
+                $publicBase = preg_replace(
+                    '#^https?://([^.]+)(?:\.storage)?\.supabase\.co.*$#',
+                    'https://$1.supabase.co/storage/v1/object/public/' . $bucket,
+                    $endpoint
+                );
+                if ($publicBase) {
+                    $pathForUrl = ($bucket !== '' && str_starts_with($cleanForS3, $bucket . '/'))
+                        ? substr($cleanForS3, strlen($bucket) + 1)
+                        : $cleanForS3;
+                    return rtrim($publicBase, '/') . '/' . $pathForUrl;
+                }
             }
         }
 

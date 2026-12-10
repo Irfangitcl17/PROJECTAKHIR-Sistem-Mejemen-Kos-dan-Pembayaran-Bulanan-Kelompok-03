@@ -16,7 +16,6 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TagihanController extends Controller
@@ -66,7 +65,6 @@ class TagihanController extends Controller
                 }
             }
         }
-
         $tagihanModels = Tagihan::query()
             ->select([
                 'id',
@@ -94,6 +92,7 @@ class TagihanController extends Controller
                     ->select([
                         'id',
                         'tagihan_id',
+                        'jenis_pembayaran',
                         'metode_pembayaran',
                         'jumlah_bayar',
                         'tanggal_pembayaran',
@@ -108,22 +107,6 @@ class TagihanController extends Controller
                     ->latest('tanggal_pembayaran')
                     ->latest('id'),
             ])
-            ->leftJoinSub(
-                $totalPembayaranDisetujui,
-                'pembayaran_disetujui',
-                function ($join) {
-                    $join->on(
-                        'pembayaran_disetujui.tagihan_id',
-                        '=',
-                        'tagihans.id'
-                    );
-                }
-            )
-            ->addSelect(
-                DB::raw(
-                    'COALESCE(pembayaran_disetujui.total_terbayar, 0) as total_terbayar_agregat'
-                )
-            )
             ->whereHas(
                 'booking',
                 fn ($query) => $query->where('user_id', $user->id)
@@ -141,20 +124,26 @@ class TagihanController extends Controller
                 !in_array($tagihan->status, ['lunas', 'dibatalkan'], true)
                 && $tagihan->tanggal_jatuh_tempo !== null
             ) {
-                $this->kosService->hitungDendaKeterlambatan($tagihan);
+                $tagihanTerbaru = $this->kosService->hitungDendaKeterlambatan($tagihan);
 
-                // Segarkan data setelah perhitungan service.
-                $tagihan->refresh();
-
-                // Perbarui relasi pembayaran agar data tetap konsisten.
-                $tagihan->load('pembayarans');
+                // Perbarui atribut denda dan status tanpa menghapus relasi/urutan yang sudah dimuat.
+                $tagihan->denda = (int) $tagihanTerbaru->denda;
+                $tagihan->status = $tagihanTerbaru->status;
             }
         }
 
         $tagihans = $tagihanModels->map(function (Tagihan $tagihan) use (
             $hariIni
         ) {
-            $adaMenunggu = $tagihan->pembayarans->contains(
+            $pembayaranTagihan = $tagihan->pembayarans->filter(
+                fn ($pembayaran) => in_array(
+                    $pembayaran->jenis_pembayaran ?: 'cicilan_tagihan',
+                    ['dp_booking', 'cicilan_tagihan'],
+                    true
+                )
+            );
+
+            $adaMenunggu = $pembayaranTagihan->contains(
                 'status',
                 'menunggu_verifikasi'
             );
@@ -162,7 +151,7 @@ class TagihanController extends Controller
             $totalTagihan = (int) $tagihan->jumlah
                 + (int) $tagihan->denda;
 
-            $totalTerbayar = (int) $tagihan->pembayarans
+            $totalTerbayar = (int) $pembayaranTagihan
                 ->where('status', 'disetujui')
                 ->sum('jumlah_bayar');
 
@@ -171,7 +160,7 @@ class TagihanController extends Controller
                 $totalTagihan - $totalTerbayar
             );
 
-            $pembayaranTerakhir = $tagihan->pembayarans->first();
+            $pembayaranTerakhir = $pembayaranTagihan->first();
 
             /*
              * Urutan status:
@@ -245,7 +234,7 @@ class TagihanController extends Controller
             );
 
             // Riwayat pembayaran dan cicilan.
-            $riwayatCicilan = $tagihan->pembayarans
+            $riwayatCicilan = $pembayaranTagihan
                 ->map(function ($pembayaran) use (
                     $metodeMap,
                     $statusPembayaranMap
@@ -413,7 +402,9 @@ class TagihanController extends Controller
             ])
             ->where('is_aktif', true)
             ->orderBy('nama_bank')
+            ->orderBy('id')
             ->get()
+            ->unique(fn (BankAccount $bank) => strtoupper(trim((string) $bank->nama_bank)) . '|' . trim((string) $bank->nomor_rekening))
             ->map(fn (BankAccount $bank) => [
                 'id' => $bank->id,
                 'nama_bank' => $bank->nama_bank,
@@ -421,6 +412,23 @@ class TagihanController extends Controller
                 'atas_nama' => $bank->atas_nama,
             ])
             ->values();
+
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = collect([
+                [
+                    'id' => null,
+                    'nama_bank' => 'BCA',
+                    'nomor_rekening' => '1234567890',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+                [
+                    'id' => null,
+                    'nama_bank' => 'BRI',
+                    'nomor_rekening' => '0987654321',
+                    'atas_nama' => 'KosHaven - Hunian Nyaman',
+                ],
+            ]);
+        }
 
         // Informasi kos.
         $settingKos = Setting::query()

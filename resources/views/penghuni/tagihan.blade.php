@@ -1085,7 +1085,7 @@
             gap: 8px;
             padding: 4px;
             border-radius: 10px;
-            background: #171B20;
+            background: #F5F3EB;
             border: 1px solid var(--border);
         }
 
@@ -1127,7 +1127,7 @@
         }
 
         .form-control[readonly] {
-            background: #1B2026;
+            background: #F5F3EB;
             color: var(--primary-light);
             border-color: rgba(198,164,119,.28);
             cursor: not-allowed;

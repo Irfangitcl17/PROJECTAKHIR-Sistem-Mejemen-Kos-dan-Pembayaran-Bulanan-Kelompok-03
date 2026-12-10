@@ -73,22 +73,23 @@ class KamarController extends Controller
 
         $fotoPath = null;
 
-        // Simpan foto terlebih dahulu ke public/images/kamar agar ikut terbawa saat deploy.
-        if ($request->hasFile('foto')) {
-            $fotoPath = $this->simpanFotoKamar($request->file('foto'), $validated['nomor_kamar']);
-
-            if (!$fotoPath) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Foto kamar gagal disimpan.',
-                ], 500);
-            }
-        } else {
-            $angkaNomor = (int) preg_replace('/\D/', '', (string) $validated['nomor_kamar']);
-            $fotoPath = Kamar::defaultFotoForTipe($validated['tipe'], max(0, $angkaNomor - 1));
-        }
-
         try {
+            if ($request->hasFile('foto')) {
+                $fotoPath = $this->fotoDisk() === 's3'
+                    ? $request->file('foto')->store('kamar', 's3')
+                    : $this->simpanFotoKamar($request->file('foto'), $validated['nomor_kamar']);
+
+                if (!$fotoPath) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Foto kamar gagal disimpan.',
+                    ], 500);
+                }
+            } else {
+                $angkaNomor = (int) preg_replace('/\D/', '', (string) $validated['nomor_kamar']);
+                $fotoPath = Kamar::defaultFotoForTipe($validated['tipe'], max(0, $angkaNomor - 1));
+            }
+
             $kamar = DB::transaction(function () use (
                 $validated,
                 $kapasitas,
@@ -159,19 +160,20 @@ class KamarController extends Controller
         $fotoLama = $kamar->foto;
         $fotoBaru = null;
 
-        // Foto lama tidak dihapus sebelum foto baru berhasil disimpan.
-        if ($request->hasFile('foto')) {
-            $fotoBaru = $this->simpanFotoKamar($request->file('foto'), $validated['nomor_kamar']);
-
-            if (!$fotoBaru) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Foto kamar baru gagal disimpan.',
-                ], 500);
-            }
-        }
-
         try {
+            if ($request->hasFile('foto')) {
+                $fotoBaru = $this->fotoDisk() === 's3'
+                    ? $request->file('foto')->store('kamar', 's3')
+                    : $this->simpanFotoKamar($request->file('foto'), $validated['nomor_kamar']);
+
+                if (!$fotoBaru) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Foto kamar baru gagal disimpan.',
+                    ], 500);
+                }
+            }
+
             $kamar = DB::transaction(function () use (
                 $kamar,
                 $validated,
@@ -224,7 +226,7 @@ class KamarController extends Controller
             ]);
 
         } catch (Throwable $e) {
-            // Jika database gagal, bersihkan foto baru.
+            // Jika database gagal, bersihkan foto baru dari Supabase.
             if ($fotoBaru) {
                 $this->hapusFotoKamar($fotoBaru);
             }
@@ -276,6 +278,47 @@ class KamarController extends Controller
                 'message' => 'Kamar gagal dihapus. Silakan coba kembali.',
             ], 500);
         }
+    }
+
+    /**
+     * Membuat URL publik foto kamar dari Supabase.
+     */
+    /**
+     * Menentukan disk penyimpanan foto kamar (s3 jika package & kredensial siap, fallback ke public).
+     */
+    private function fotoDisk(): string
+    {
+        $s3Ready = class_exists(\League\Flysystem\AwsS3V3\PortableVisibilityConverter::class)
+            && !empty(config('filesystems.disks.s3.bucket'))
+            && !empty(config('filesystems.disks.s3.key'));
+
+        return $s3Ready ? 's3' : 'public';
+    }
+
+    private function fotoKamarUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $baseUrl = rtrim(
+            (string) config('filesystems.disks.s3.url'),
+            '/'
+        );
+
+        if ($baseUrl !== '') {
+            return $baseUrl . '/' . ltrim($path, '/');
+        }
+
+        if ($this->fotoDisk() === 's3') {
+            return Storage::disk('s3')->url($path);
+        }
+
+        return asset('storage/' . ltrim($path, '/'));
     }
 
     /**
@@ -619,7 +662,7 @@ class KamarController extends Controller
             ->latest('id')
             ->first();
 
-        if (! $booking) {
+        if (!$booking) {
             return null;
         }
 
@@ -696,13 +739,13 @@ class KamarController extends Controller
             $request->user()
         );
 
-        if (! $hasil['ok']) {
+        if (!$hasil['ok']) {
             $payload = [
                 'success' => false,
                 'message' => $hasil['message'],
             ];
 
-            if (! empty($hasil['field'])) {
+            if (!empty($hasil['field'])) {
                 $payload['errors'] = [
                     $hasil['field'] => [$hasil['message']],
                 ];
@@ -737,7 +780,7 @@ class KamarController extends Controller
             $request->user()
         );
 
-        if (! $hasil['ok']) {
+        if (!$hasil['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $hasil['message'],
@@ -772,7 +815,7 @@ class KamarController extends Controller
             $request->user()
         );
 
-        if (! $hasil['ok']) {
+        if (!$hasil['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $hasil['message'],
