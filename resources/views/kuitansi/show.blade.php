@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -250,7 +250,6 @@
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-public.css') }}">
 </head>
 <body>
 
@@ -366,7 +365,7 @@
 
         <footer class="footer-note">
             Dokumen ini diterbitkan secara elektronik oleh sistem KosHaven dan sah tanpa tanda tangan basah.
-            @if($k['emailKos']) Â· {{ $k['emailKos'] }} @endif
+            @if($k['emailKos']) · {{ $k['emailKos'] }} @endif
         </footer>
 
     </main>

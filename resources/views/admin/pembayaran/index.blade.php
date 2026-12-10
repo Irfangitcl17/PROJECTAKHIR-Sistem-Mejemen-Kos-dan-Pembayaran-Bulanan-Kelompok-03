@@ -1,17 +1,5 @@
-<<<<<<< HEAD
-﻿
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#191D22">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Pembayaran - KosHaven</title>
-=======
 
 @extends('layouts.admin')
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @section('page-title', 'Pembayaran')
 @section('page-subtitle', 'Kelola dan verifikasi pembayaran penghuni KosHaven')
@@ -1061,12 +1049,7 @@
         }
     }
 </style>
-<<<<<<< HEAD
-    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
-</head>
-=======
 @endpush
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @section('content')
 <div class="content">
@@ -1300,12 +1283,7 @@
                                 default => 'status-waiting',
                             };
 
-                            $metodeLabel = match($pembayaran->metode_pembayaran) {
-                                'transfer' => 'Transfer Bank',
-                                'tunai' => 'Tunai',
-                                'qris' => 'QRIS',
-                                default => ucfirst($pembayaran->metode_pembayaran ?? '-'),
-                            };
+                            $metodeLabel = $pembayaran->metode_label;
                         @endphp
 
                         <tr>
@@ -1357,17 +1335,20 @@
 
                                     @if(
                                         $pembayaran->status === 'menunggu_verifikasi'
+                                        && $pembayaran->metode_pembayaran === 'midtrans'
                                         && !$isRefund
                                     )
-                                        <button
-                                            class="icon-btn verify"
-                                            type="button"
-                                            title="Verifikasi"
-                                            aria-label="Verifikasi pembayaran"
-                                            onclick="showDetail('paymentModal{{ $pembayaran->id }}')"
-                                        >
-                                            <i class="bi bi-check-lg"></i>
-                                        </button>
+                                        <form method="POST" action="{{ route('midtrans.sync', $pembayaran) }}" style="display:inline;">
+                                            @csrf
+                                            <button
+                                                class="icon-btn verify"
+                                                type="submit"
+                                                title="Sinkronkan Status Midtrans"
+                                                aria-label="Sinkronkan status Midtrans"
+                                            >
+                                                <i class="bi bi-arrow-clockwise"></i>
+                                            </button>
+                                        </form>
                                     @endif
 
                                 </div>
@@ -1451,13 +1432,6 @@
 
             </div>
 
-<<<<<<< HEAD
-        </section>
-
-        <div class="footer">
-            Â© 2026 KosHaven. Sistem Manajemen Kos.
-=======
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         </div>
 
     </section>
@@ -1501,12 +1475,7 @@
             default => 'status-waiting',
         };
 
-        $metodeLabel = match($pembayaran->metode_pembayaran) {
-            'transfer' => 'Transfer Bank',
-            'tunai' => 'Tunai',
-            'qris' => 'QRIS',
-            default => ucfirst($pembayaran->metode_pembayaran ?? '-'),
-        };
+        $metodeLabel = $pembayaran->metode_label;
     @endphp
 
     <div
@@ -1740,7 +1709,14 @@
 
             @endif
 
-            <!-- AKSI PEMBAYARAN BIASA -->
+            <!-- AKSI PEMBAYARAN OTOMATIS MIDTRANS -->
+
+            @if(!$jenisRefund)
+                <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(13,148,136,.10);border:1px solid rgba(13,148,136,.30);font-size:12.5px;color:#0F766E;">
+                    <i class="bi bi-shield-check"></i>
+                    <strong>Pembayaran Otomatis Midtrans:</strong> Verifikasi pembayaran dilakukan otomatis oleh sistem Midtrans tanpa perlu persetujuan manual admin.
+                </div>
+            @endif
 
             <div class="modal-actions">
 
@@ -1754,69 +1730,22 @@
 
                 @if(
                     $pembayaran->status === 'menunggu_verifikasi'
+                    && $pembayaran->metode_pembayaran === 'midtrans'
                     && !$jenisRefund
                 )
-
                     <form
                         method="POST"
-                        action="{{ route('admin.pembayaran.verifikasi', $pembayaran->id) }}"
-                        onsubmit="return confirm('Verifikasi pembayaran ini?')"
+                        action="{{ route('midtrans.sync', $pembayaran) }}"
                     >
                         @csrf
-                        @method('PATCH')
-
                         <button class="btn btn-primary" type="submit">
-                            <i class="bi bi-check-circle"></i>
-                            Verifikasi
+                            <i class="bi bi-arrow-clockwise"></i>
+                            Sinkronkan Status Midtrans
                         </button>
                     </form>
-
                 @endif
 
             </div>
-
-            <!-- FORM PENOLAKAN PEMBAYARAN BIASA -->
-
-            @if(
-                $pembayaran->status === 'menunggu_verifikasi'
-                && !$jenisRefund
-            )
-
-                <form
-                    class="rejection-form"
-                    method="POST"
-                    action="{{ route('admin.pembayaran.tolak', $pembayaran->id) }}"
-                    onsubmit="return confirm('Yakin ingin menolak pembayaran ini?')"
-                >
-                    @csrf
-                    @method('PATCH')
-
-                    <label for="catatan{{ $pembayaran->id }}">
-                        Alasan Penolakan
-                    </label>
-
-                    <textarea
-                        id="catatan{{ $pembayaran->id }}"
-                        name="catatan"
-                        minlength="5"
-                        maxlength="1000"
-                        required
-                        placeholder="Tuliskan alasan penolakan pembayaran..."
-                    >{{ old('catatan') }}</textarea>
-
-                    @error('catatan')
-                        <small style="color:#B76565;display:block;margin-top:5px;">
-                            {{ $message }}
-                        </small>
-                    @enderror
-
-                    <button class="btn btn-danger" type="submit">
-                        <i class="bi bi-x-circle"></i>
-                        Tolak Pembayaran
-                    </button>
-                </form>
-
-            @endif
 
         </div>
     </div>

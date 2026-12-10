@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Penghuni;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pembayaran\StorePembayaranRequest;
 use App\Models\BankAccount;
+use App\Models\Pembayaran;
 use App\Models\Setting;
 use App\Models\Tagihan;
 use App\Services\KosBusinessService;
+use App\Services\MidtransService;
 use App\Services\PembayaranService;
 use App\Services\TagihanBulananService;
 use Carbon\Carbon;
@@ -22,7 +24,8 @@ class TagihanController extends Controller
     public function __construct(
         protected KosBusinessService $kosService,
         protected PembayaranService $pembayaranService,
-        protected TagihanBulananService $tagihanBulananService
+        protected TagihanBulananService $tagihanBulananService,
+        protected MidtransService $midtransService
     ) {}
 
     /**
@@ -42,6 +45,27 @@ class TagihanController extends Controller
             ->groupBy('tagihan_id');
 
         $this->tagihanBulananService->terbitkanUntukUser($user);
+
+        // Sinkronisasi otomatis transaksi Midtrans yang masih menunggu saat halaman dibuka
+        // (sangat membantu untuk pengujian di localhost di mana webhook tidak bisa masuk).
+        if ($this->midtransService->isConfigured()) {
+            $pendingMidtrans = Pembayaran::query()
+                ->where('user_id', $user->id)
+                ->where('metode_pembayaran', 'midtrans')
+                ->where('status', 'menunggu_verifikasi')
+                ->whereNotNull('referensi_gateway')
+                ->latest('id')
+                ->take(3)
+                ->get();
+
+            foreach ($pendingMidtrans as $pending) {
+                try {
+                    $this->midtransService->syncStatusByOrderId($pending->referensi_gateway);
+                } catch (\Throwable) {
+                    // Abaikan jika gagal koneksi agar halaman tagihan tetap terbuka normal.
+                }
+            }
+        }
 
         $tagihanModels = Tagihan::query()
             ->select([
@@ -74,6 +98,9 @@ class TagihanController extends Controller
                         'jumlah_bayar',
                         'tanggal_pembayaran',
                         'bukti_pembayaran',
+                        'referensi_gateway',
+                        'gateway_redirect_url',
+                        'gateway_status',
                         'status',
                         'nomor_kuitansi',
                         'catatan',
@@ -135,7 +162,9 @@ class TagihanController extends Controller
             $totalTagihan = (int) $tagihan->jumlah
                 + (int) $tagihan->denda;
 
-            $totalTerbayar = (int) $tagihan->total_terbayar_agregat;
+            $totalTerbayar = (int) $tagihan->pembayarans
+                ->where('status', 'disetujui')
+                ->sum('jumlah_bayar');
 
             $sisaTagihan = max(
                 0,
@@ -201,6 +230,7 @@ class TagihanController extends Controller
                 'transfer' => 'Transfer Bank',
                 'qris' => 'QRIS KosHaven',
                 'tunai' => 'Tunai',
+                'midtrans' => 'Midtrans (Online)',
             ];
 
             // Label status pembayaran.
@@ -230,20 +260,17 @@ class TagihanController extends Controller
                         'tanggal' => $pembayaran->tanggal_pembayaran
                             ?->toDateString(),
 
-                        'metode' => $metodeMap[$metodeKey]
-                            ?? (
-                                $pembayaran->metode_pembayaran
-                                    ? ucfirst($pembayaran->metode_pembayaran)
-                                    : '-'
-                            ),
+                        'metode' => $pembayaran->metode_label,
 
                         'jumlah' => (int) $pembayaran->jumlah_bayar,
 
                         'status' => $pembayaran->status,
 
-                        'status_label' => $statusPembayaranMap[
-                            $pembayaran->status
-                        ] ?? ucfirst((string) $pembayaran->status),
+                        'status_label' => match (true) {
+                            $metodeKey === 'midtrans' && $pembayaran->status === 'menunggu_verifikasi' => 'Menunggu Pembayaran Midtrans',
+                            $metodeKey === 'midtrans' && $pembayaran->status === 'disetujui' => 'Berhasil (Otomatis Midtrans)',
+                            default => $statusPembayaranMap[$pembayaran->status] ?? ucfirst((string) $pembayaran->status),
+                        },
 
                         'bukti_url' => $pembayaran->bukti_pembayaran
                             ? route('pembayaran.bukti', $pembayaran)
@@ -254,6 +281,22 @@ class TagihanController extends Controller
                             : null,
 
                         'nomor_kuitansi' => $pembayaran->nomor_kuitansi,
+
+                        'midtrans_order_id' => $pembayaran->metode_pembayaran === 'midtrans'
+                            ? $pembayaran->referensi_gateway
+                            : null,
+
+                        'midtrans_redirect_url' => ($pembayaran->metode_pembayaran === 'midtrans' && $pembayaran->status === 'menunggu_verifikasi')
+                            ? $pembayaran->gateway_redirect_url
+                            : null,
+
+                        'midtrans_check_url' => ($pembayaran->metode_pembayaran === 'midtrans' && $pembayaran->status === 'menunggu_verifikasi')
+                            ? route('penghuni.midtrans.status', $pembayaran)
+                            : null,
+
+                        'midtrans_cancel_url' => ($pembayaran->metode_pembayaran === 'midtrans' && $pembayaran->status === 'menunggu_verifikasi')
+                            ? route('penghuni.midtrans.cancel', $pembayaran)
+                            : null,
 
                         'catatan' => $pembayaran->catatan ?: '',
                     ];
@@ -302,14 +345,7 @@ class TagihanController extends Controller
 
                 'keterangan' => $tagihan->keterangan ?: '-',
 
-                'metode' => $metodeMap[$rawMethod]
-                    ?? (
-                        $pembayaranTerakhir?->metode_pembayaran
-                            ? ucfirst(
-                                $pembayaranTerakhir->metode_pembayaran
-                            )
-                            : '-'
-                    ),
+                'metode' => $pembayaranTerakhir?->metode_label ?? '-',
 
                 'bukti_url' => $pembayaranTerakhir?->bukti_pembayaran
                     ? route('pembayaran.bukti', $pembayaranTerakhir)
@@ -327,6 +363,11 @@ class TagihanController extends Controller
 
                 'bayar_url' => route(
                     'penghuni.tagihan.bayar',
+                    $tagihan
+                ),
+
+                'midtrans_url' => route(
+                    'penghuni.tagihan.midtrans.create',
                     $tagihan
                 ),
             ];
@@ -403,6 +444,12 @@ class TagihanController extends Controller
 
         return view('penghuni.tagihan', [
             'tagihans' => $tagihans,
+            'midtransConfig' => [
+                'enabled' => $this->midtransService->isConfigured(),
+                'client_key' => $this->midtransService->clientKey(),
+                'is_production' => $this->midtransService->isProduction(),
+                'snap_script_url' => $this->midtransService->snapScriptUrl(),
+            ],
             'ringkasan' => $ringkasan,
             'bankAccounts' => $bankAccounts,
             'kosInfo' => $kosInfo,

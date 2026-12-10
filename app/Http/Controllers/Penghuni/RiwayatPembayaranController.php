@@ -147,13 +147,7 @@ class RiwayatPembayaranController extends Controller
                 ?? $pembayaran->booking?->kamar?->nomor_kamar
                 ?? $akunInfo['nomor_kamar'];
 
-            $rawMethod = strtolower((string) $pembayaran->metode_pembayaran);
-            $methodLabel = $methodMap[$rawMethod]
-                ?? (
-                    $pembayaran->metode_pembayaran
-                        ? ucfirst($pembayaran->metode_pembayaran)
-                        : '-'
-                );
+            $methodLabel = $pembayaran->metode_label;
 
             return [
                 'id' => $pembayaran->id,

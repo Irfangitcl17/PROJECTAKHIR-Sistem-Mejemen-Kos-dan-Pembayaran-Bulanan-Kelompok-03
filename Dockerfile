@@ -50,7 +50,9 @@ RUN mkdir -p \
     storage/framework/cache \
     storage/framework/sessions \
     storage/framework/views \
+    storage/app/public \
     storage/logs \
+    public/images/kamar \
     bootstrap/cache \
     && composer dump-autoload \
         --no-dev \
@@ -67,8 +69,10 @@ COPY --from=dependencies --chown=www-data:www-data /app /app
 COPY --chown=www-data:www-data Caddyfile /etc/frankenphp/Caddyfile
 
 RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+    && ln -sfn /app/storage/app/public /app/public/storage \
     && chown -R www-data:www-data \
         /app/storage \
+        /app/public/images \
         /app/bootstrap/cache \
         /config/caddy \
         /data/caddy

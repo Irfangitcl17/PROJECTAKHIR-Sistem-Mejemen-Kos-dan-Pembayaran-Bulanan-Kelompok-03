@@ -20,6 +20,9 @@ class Pembayaran extends Model
         'bukti_mime',
         'bukti_nama',
         'referensi_gateway',
+        'snap_token',
+        'gateway_redirect_url',
+        'gateway_status',
         'nomor_kuitansi',
         'tanggal_kuitansi',
         'status',
@@ -65,6 +68,33 @@ class Pembayaran extends Model
     public function getJumlahBayarFormatAttribute(): string
     {
         return 'Rp ' . number_format($this->jumlah_bayar, 0, ',', '.');
+    }
+
+    /**
+     * Label metode pembayaran yang spesifik (mis. QRIS, Virtual Account BCA, GoPay, ShopeePay).
+     */
+    public function getMetodeLabelAttribute(): string
+    {
+        $raw = strtolower((string) $this->metode_pembayaran);
+
+        if ($raw === 'midtrans') {
+            $catatan = (string) ($this->catatan ?? '');
+            if (preg_match('/\|\s*Channel:\s*([^|\r\n]+)/i', $catatan, $match)) {
+                $channel = trim($match[1]);
+                if ($channel !== '') {
+                    return $channel;
+                }
+            }
+
+            return 'Midtrans (Online)';
+        }
+
+        return match ($raw) {
+            'transfer' => 'Transfer Bank',
+            'qris' => 'QRIS',
+            'tunai' => 'Tunai',
+            default => $this->metode_pembayaran ? ucfirst($this->metode_pembayaran) : '-',
+        };
     }
 
     /**

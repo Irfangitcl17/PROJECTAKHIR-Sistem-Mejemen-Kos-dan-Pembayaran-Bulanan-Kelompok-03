@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -72,9 +73,9 @@ class KamarController extends Controller
 
         $fotoPath = null;
 
-        // Simpan foto terlebih dahulu.
+        // Simpan foto terlebih dahulu ke public/images/kamar agar ikut terbawa saat deploy.
         if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('kamar', 'public');
+            $fotoPath = $this->simpanFotoKamar($request->file('foto'), $validated['nomor_kamar']);
 
             if (!$fotoPath) {
                 return response()->json([
@@ -82,6 +83,9 @@ class KamarController extends Controller
                     'message' => 'Foto kamar gagal disimpan.',
                 ], 500);
             }
+        } else {
+            $angkaNomor = (int) preg_replace('/\D/', '', (string) $validated['nomor_kamar']);
+            $fotoPath = Kamar::defaultFotoForTipe($validated['tipe'], max(0, $angkaNomor - 1));
         }
 
         try {
@@ -123,9 +127,9 @@ class KamarController extends Controller
             ], 201);
 
         } catch (Throwable $e) {
-            // Bersihkan foto jika penyimpanan database gagal.
+            // Bersihkan foto jika penyimpanan database gagal (jangan hapus foto bawaan).
             if ($fotoPath) {
-                Storage::disk('public')->delete($fotoPath);
+                $this->hapusFotoKamar($fotoPath);
             }
 
             report($e);
@@ -157,7 +161,7 @@ class KamarController extends Controller
 
         // Foto lama tidak dihapus sebelum foto baru berhasil disimpan.
         if ($request->hasFile('foto')) {
-            $fotoBaru = $request->file('foto')->store('kamar', 'public');
+            $fotoBaru = $this->simpanFotoKamar($request->file('foto'), $validated['nomor_kamar']);
 
             if (!$fotoBaru) {
                 return response()->json([
@@ -210,7 +214,7 @@ class KamarController extends Controller
                 && $fotoLama
                 && $fotoLama !== $fotoBaru
             ) {
-                Storage::disk('public')->delete($fotoLama);
+                $this->hapusFotoKamar($fotoLama);
             }
 
             return response()->json([
@@ -222,7 +226,7 @@ class KamarController extends Controller
         } catch (Throwable $e) {
             // Jika database gagal, bersihkan foto baru.
             if ($fotoBaru) {
-                Storage::disk('public')->delete($fotoBaru);
+                $this->hapusFotoKamar($fotoBaru);
             }
 
             report($e);
@@ -248,9 +252,9 @@ class KamarController extends Controller
                 $kamar->delete();
             });
 
-            // Hapus file hanya jika data kamar berhasil dihapus.
+            // Hapus file hanya jika data kamar berhasil dihapus (khusus file upload, bukan aset bawaan).
             if ($fotoLama) {
-                Storage::disk('public')->delete($fotoLama);
+                $this->hapusFotoKamar($fotoLama);
             }
 
             return response()->json([
@@ -551,10 +555,52 @@ class KamarController extends Controller
             'facilities' => array_values($fasilitas),
             'description' => $kamar->deskripsi ?? '',
 
-            'photo_url' => $kamar->foto
-                ? '/storage/' . ltrim($kamar->foto, '/')
-                : null,
+            'photo_url' => $kamar->foto_url,
         ];
+    }
+
+    /**
+     * Menyimpan foto kamar ke public/images/kamar agar otomatis tampil & ikut ter-deploy.
+     */
+    private function simpanFotoKamar($file, string $nomorKamar): ?string
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $filename = 'kamar-' . Str::slug($nomorKamar) . '-' . now()->format('YmdHis') . '-' . Str::lower(Str::random(5)) . '.' . $ext;
+        $targetDir = public_path('images/kamar');
+
+        try {
+            if (! is_dir($targetDir)) {
+                mkdir($targetDir, 0755, true);
+            }
+
+            $file->move($targetDir, $filename);
+
+            return 'images/kamar/' . $filename;
+        } catch (Throwable) {
+            return $file->store('kamar', 'public') ?: null;
+        }
+    }
+
+    /**
+     * Menghapus file foto upload kamar (tidak menghapus foto aset bawaan di public/image).
+     */
+    private function hapusFotoKamar(string $fotoPath): void
+    {
+        $clean = ltrim(str_replace('\\', '/', $fotoPath), '/');
+
+        if (str_starts_with($clean, 'images/kamar/')) {
+            $fullPath = public_path($clean);
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+            return;
+        }
+
+        if (str_starts_with($clean, 'image/') || str_starts_with($clean, 'images/')) {
+            return;
+        }
+
+        Storage::disk('public')->delete($clean);
     }
 
     /**

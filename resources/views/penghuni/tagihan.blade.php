@@ -1,18 +1,7 @@
-<<<<<<< HEAD
-﻿
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Tagihan Bulanan - KosHaven</title>
-=======
 @extends('layouts.penghuni')
 
 @section('page-title', 'Tagihan Bulanan')
 @section('page-subtitle', 'Pantau tagihan dan lanjutkan pembayaran')
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @push('styles')
 <style>
@@ -1262,16 +1251,10 @@
                 padding-left: 17px;
             }
         }
-<<<<<<< HEAD
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
-</head>
-=======
     
 /* Shared KosHaven Penghuni palette */
 :root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
 body { background:#F5F3EB !important; color:#24332D !important; }
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 </style>
 @endpush
@@ -1290,38 +1273,11 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 @endphp
 
 
-<<<<<<< HEAD
-@include('penghuni.partials.sidebar')
-
-<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-<main class="main">
-    <header class="topbar">
-        <div class="topbar-left">
-            <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Buka menu">
-                <i class="bi bi-list"></i>
-            </button>
-
-            <div class="page-context">
-                <small>Area Penghuni</small>
-                <strong>Tagihan Bulanan</strong>
-            </div>
-        </div>
-
-        <div class="topbar-right">
-            <span class="topbar-date">
-                <i class="bi bi-calendar3"></i>
-                {{ now()->translatedFormat('d F Y') }}
-            </span>
-        </div>
-    </header>
-=======
 
 
 
 
 
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
     <section class="content">
 
@@ -1426,7 +1382,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 <select class="form-control" id="statusFilter">
                     <option value="">Semua Status</option>
                     <option value="lunas">Lunas</option>
-                    <option value="menunggu_verifikasi">Menunggu Verifikasi</option>
+                    <option value="menunggu_verifikasi">Menunggu Pembayaran Midtrans</option>
                     <option value="dibayar_sebagian">Dicicil</option>
                     <option value="belum_dibayar">Belum Bayar</option>
                     <option value="terlambat">Terlambat</option>
@@ -1479,11 +1435,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                     <span class="bill-amount">
                                         Rp {{ number_format($tagihan['jumlah'], 0, ',', '.') }}
                                     </span>
-                                    @if (($tagihan['denda'] ?? 0) > 0)
-                                        <span class="bill-code" style="color:var(--danger);font-weight:700;">
-                                            Termasuk Denda: Rp {{ number_format($tagihan['denda'], 0, ',', '.') }}
-                                        </span>
-                                    @endif
                                 </td>
 
                                 <td>
@@ -1586,16 +1537,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 </div>
 
                 <div class="detail-row">
-                    <span>Tagihan Pokok Sewa</span>
-                    <strong id="detailPokok">Rp 0</strong>
-                </div>
-
-                <div class="detail-row">
-                    <span>Denda Keterlambatan</span>
-                    <strong id="detailDenda" style="color:var(--danger);">Rp 0</strong>
-                </div>
-
-                <div class="detail-row">
                     <span>Sudah Terbayar</span>
                     <strong id="detailTerbayar">Rp 0</strong>
                 </div>
@@ -1630,9 +1571,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 Tutup
             </button>
 
-            <button class="btn btn-primary" type="button" id="payButton" onclick="openPaymentModal()">
-                <i class="bi bi-wallet2"></i>
-                Bayar Tagihan
+            <button class="btn btn-primary" type="button" id="payButton" onclick="openPaymentModal()" style="background:#0D9488;border-color:#0D9488;">
+                <i class="bi bi-credit-card-2-front"></i>
+                Bayar via Midtrans
             </button>
         </div>
     </div>
@@ -1648,33 +1589,29 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             </button>
         </div>
 
-        <form id="paymentForm" enctype="multipart/form-data">
+        <form id="paymentForm">
             <div class="modal-body" style="max-height:70vh;overflow-y:auto;">
                 <div class="detail-highlight" style="margin-bottom:14px;">
                     <span id="payModalLabel">Sisa Tagihan</span>
                     <strong id="payModalSisa">Rp 0</strong>
                 </div>
 
-                <div class="method-list" id="paymentMethodList" style="margin-bottom:16px;"></div>
+                <div style="padding:12px 14px;border-radius:12px;background:rgba(13,148,136,.10);border:1px solid rgba(13,148,136,.30);margin-bottom:16px;font-size:12.5px;line-height:1.55;">
+                    <strong style="display:flex;align-items:center;gap:6px;color:#0F766E;margin-bottom:4px;">
+                        <i class="bi bi-shield-check"></i>
+                        Pembayaran Otomatis via Midtrans
+                    </strong>
+                    <span style="color:var(--muted);">
+                        Mendukung QRIS, Virtual Account (BCA, BRI, BNI, Mandiri), GoPay, ShopeePay, dan Kartu. Verifikasi &amp; penerbitan kuitansi berjalan <strong>otomatis</strong> tanpa menunggu persetujuan admin.
+                        @if(empty($midtransConfig['is_production']))
+                            <br>Mode Uji Sandbox: setelah menyalin nomor VA/QR, selesaikan pembayaran di
+                            <a href="https://simulator.sandbox.midtrans.com/" target="_blank" rel="noopener noreferrer" style="color:#0D9488;font-weight:700;text-decoration:underline;">Midtrans Payment Simulator</a>
+                            lalu kembali ke halaman ini (status akan otomatis diperbarui).
+                        @endif
+                    </span>
+                </div>
 
                 <div style="display:grid;gap:12px;">
-                    <div>
-                        <label for="payMethod" style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">
-                            Metode Pembayaran <span style="color:var(--danger)">*</span>
-                        </label>
-                        <select id="payMethod" name="metode_pembayaran" class="form-control" style="width:100%;" required>
-                            <option value="transfer">Transfer Bank</option>
-                            <option value="qris">QRIS KosHaven (Scan Instan)</option>
-                            <option value="tunai">Tunai (Bayar Langsung ke Petugas)</option>
-                        </select>
-                    </div>
-
-                    <x-qris-instruction
-                        id="payQrisInstruction"
-                        title="Pembayaran Tagihan via QRIS KosHaven"
-                        subtitle="Scan QRIS resmi KosHaven untuk pembayaran Lunas maupun Cicil, lalu unggah bukti pembayaran."
-                    />
-
                     <div>
                         <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">
                             Opsi Pembayaran <span style="color:var(--danger)">*</span>
@@ -1718,51 +1655,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                         <small id="payAmountError" class="field-error-inline" role="alert"></small>
                     </div>
 
-                    <div>
-                        <label for="payDate" style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">
-                            Tanggal Pembayaran <span style="color:var(--danger)">*</span>
-                        </label>
-                        <input
-                            type="date"
-                            id="payDate"
-                            name="tanggal_pembayaran"
-                            class="form-control"
-                            style="width:100%;"
-                            value="{{ now()->toDateString() }}"
-                            max="{{ now()->toDateString() }}"
-                            required
-                        >
-                    </div>
-
-                    <div id="proofFieldGroup">
-                        <label for="payProof" style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">
-                            Upload Bukti Pembayaran (JPG, PNG, WEBP, PDF maks 2MB) <span id="proofRequiredMark" style="color:var(--danger)">*</span>
-                        </label>
-                        <input
-                            type="file"
-                            id="payProof"
-                            name="bukti_pembayaran"
-                            class="form-control"
-                            style="width:100%;padding:8px 10px;"
-                            accept=".jpg,.jpeg,.png,.webp,.pdf"
-                        >
-                    </div>
-
-                    <div>
-                        <label for="payNote" style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;">
-                            Catatan (Opsional)
-                        </label>
-                        <input
-                            type="text"
-                            id="payNote"
-                            name="catatan"
-                            class="form-control"
-                            style="width:100%;"
-                            maxlength="500"
-                            placeholder="Contoh: Transfer via m-Banking BCA a.n. Nama Anda"
-                        >
-                    </div>
-
                     <div id="paymentFormError" style="display:none;padding:10px 12px;border-radius:10px;background:rgba(213,143,143,.14);border:1px solid rgba(213,143,143,.35);color:#F3C2C2;font-size:12px;line-height:1.5;"></div>
                 </div>
             </div>
@@ -1772,9 +1664,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                     Batal
                 </button>
 
-                <button class="btn btn-primary" type="submit" id="submitPaymentBtn">
-                    <i class="bi bi-send-check"></i>
-                    Kirim Pembayaran
+                <button class="btn btn-primary" type="submit" id="submitPaymentBtn" style="background:#0D9488;border-color:#0D9488;">
+                    <i class="bi bi-credit-card-2-front"></i>
+                    Bayar Sekarang via Midtrans
                 </button>
             </div>
         </form>
@@ -1786,6 +1678,10 @@ body { background:#F5F3EB !important; color:#24332D !important; }
     <span id="toastMessage">Informasi</span>
 </div>
 
+@if(!empty($midtransConfig['enabled']) && !empty($midtransConfig['client_key']))
+<script src="{{ $midtransConfig['snap_script_url'] }}" data-client-key="{{ $midtransConfig['client_key'] }}"></script>
+@endif
+
 <script>
     /* =========================================================
        DATA TAGIHAN
@@ -1793,6 +1689,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
     const tagihanData = @json($tagihanJson);
     const bankAccounts = @json($bankAccountList);
+    const midtransConfig = @json($midtransConfig ?? ['enabled' => false]);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
     let currentTagihanIndex = null;
@@ -1826,7 +1723,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
     function statusLabel(status) {
         if (status === 'lunas') return 'Lunas';
-        if (status === 'menunggu_verifikasi') return 'Menunggu Verifikasi';
+        if (status === 'menunggu_verifikasi') return 'Menunggu Pembayaran Midtrans';
         if (status === 'dibayar_sebagian') return 'Dicicil';
         if (status === 'terlambat') return 'Terlambat';
         if (status === 'belum_dibayar' || status === 'belum dibayar') return 'Belum Bayar';
@@ -1905,9 +1802,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                             <span class="bill-amount">
                                 ${formatRupiah(item.jumlah)}
                             </span>
-                            ${Number(item.denda || 0) > 0
-                                ? `<span class="bill-code" style="color:var(--danger);font-weight:700;">Termasuk Denda: ${formatRupiah(item.denda)}</span>`
-                                : ''}
                         </td>
 
                         <td>${formatTanggal(item.jatuh_tempo)}</td>
@@ -2047,12 +1941,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
         document.getElementById('detailMethod').textContent =
             item.metode || '-';
 
-        document.getElementById('detailPokok').textContent =
-            formatRupiah(item.jumlah_pokok ?? item.jumlah);
-
-        document.getElementById('detailDenda').textContent =
-            Number(item.denda || 0) > 0 ? formatRupiah(item.denda) : 'Rp 0';
-
         document.getElementById('detailTerbayar').textContent =
             formatRupiah(item.terbayar ?? 0);
 
@@ -2091,16 +1979,28 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 if (c.kuitansi_url) {
                     links.push(`<a href="${escapeHTML(c.kuitansi_url)}" target="_blank" rel="noopener noreferrer">Kuitansi</a>`);
                 }
+                if (c.midtrans_redirect_url) {
+                    links.push(`<a href="${escapeHTML(c.midtrans_redirect_url)}" target="_blank" rel="noopener noreferrer" style="color:#0D9488;font-weight:600;">Lanjutkan Bayar</a>`);
+                }
+                if (c.midtrans_check_url && !midtransConfig?.is_production) {
+                    links.push(`<a href="javascript:void(0)" onclick="openMidtransSimulator('${escapeHTML(c.midtrans_check_url)}')" style="color:#2563EB;font-weight:600;">Bayar di Simulator</a>`);
+                }
+                if (c.midtrans_check_url) {
+                    links.push(`<a href="javascript:void(0)" onclick="checkMidtransStatus('${escapeHTML(c.midtrans_check_url)}')" style="color:#F48120;font-weight:600;">Cek Status Midtrans</a>`);
+                }
+                if (c.midtrans_cancel_url) {
+                    links.push(`<a href="javascript:void(0)" onclick="cancelMidtransTransaction('${escapeHTML(c.midtrans_cancel_url)}')" style="color:#DC2626;font-weight:600;">Batalkan</a>`);
+                }
 
                 return `
                     <div class="installment-item">
                         <div class="installment-meta">
                             <strong>${formatTanggal(c.tanggal)}</strong>
-                            <small>${escapeHTML(c.metode || '-')} Â· ${escapeHTML(c.status_label || c.status || '-')}</small>
+                            <small>${escapeHTML(c.metode || '-')} · ${escapeHTML(c.status_label || c.status || '-')}</small>
                         </div>
                         <div class="installment-right">
                             <span class="installment-amount">${formatRupiah(c.jumlah)}</span>
-                            ${links.length ? `<div class="installment-links">${links.join(' Â· ')}</div>` : ''}
+                            ${links.length ? `<div class="installment-links">${links.join(' · ')}</div>` : ''}
                         </div>
                     </div>
                 `;
@@ -2116,6 +2016,138 @@ body { background:#F5F3EB !important; color:#24332D !important; }
         }
 
         openModal('detailModal');
+    }
+
+    async function payWithMidtrans() {
+        if (currentTagihanIndex === null) return;
+        const item = tagihanData[currentTagihanIndex];
+        if (!item || !item.midtrans_url) return;
+
+        const btn = document.getElementById('midtransPayButton');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Menghubungkan Midtrans...';
+
+        try {
+            const response = await fetch(item.midtrans_url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({}),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                showToast(data.message || 'Gagal memulai pembayaran Midtrans.');
+                return;
+            }
+
+            if (window.snap && data.snap_token && data.client_key) {
+                closeModal('detailModal');
+                window.snap.pay(data.snap_token, {
+                    onSuccess: function () {
+                        checkMidtransStatus(data.check_status_url);
+                    },
+                    onPending: function () {
+                        showToast('Transaksi Midtrans dibuat (Pending). Selesaikan pembayaran lalu klik Cek Status.');
+                        setTimeout(() => window.location.reload(), 1200);
+                    },
+                    onError: function () {
+                        showToast('Terjadi kesalahan pada pembayaran Midtrans.');
+                    },
+                    onClose: function () {
+                        showToast('Popup Midtrans ditutup. Anda bisa melanjutkan atau cek status di riwayat pembayaran.');
+                        setTimeout(() => window.location.reload(), 1000);
+                    },
+                });
+            } else if (data.redirect_url) {
+                window.location.href = data.redirect_url;
+            } else {
+                showToast('URL pembayaran Midtrans tidak tersedia.');
+            }
+        } catch (err) {
+            showToast('Gagal terhubung ke server Midtrans.');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    }
+
+    let pendingSimulatorSyncUrl = null;
+
+    function openMidtransSimulator(checkUrl) {
+        pendingSimulatorSyncUrl = checkUrl;
+        window.open('https://simulator.sandbox.midtrans.com/', '_blank', 'noopener');
+        showToast('Simulator Midtrans dibuka. Setelah klik Pay di simulator, kembali ke tab ini agar status otomatis terbayar.');
+    }
+
+    async function autoSyncAfterReturn() {
+        if (!pendingSimulatorSyncUrl) return;
+        const url = pendingSimulatorSyncUrl;
+        pendingSimulatorSyncUrl = null;
+        await checkMidtransStatus(url);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && pendingSimulatorSyncUrl) {
+            autoSyncAfterReturn();
+        }
+    });
+
+    window.addEventListener('focus', () => {
+        if (pendingSimulatorSyncUrl) {
+            autoSyncAfterReturn();
+        }
+    });
+
+    async function checkMidtransStatus(url) {
+        if (!url) return;
+        showToast('Mengecek status pembayaran ke Midtrans...');
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+            });
+
+            const data = await response.json();
+            showToast(data.message || 'Status pembayaran telah diperbarui.');
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showToast('Gagal mengecek status pembayaran Midtrans.');
+        }
+    }
+
+    async function cancelMidtransTransaction(url) {
+        if (!url) return;
+        if (!confirm('Batalkan transaksi Midtrans ini agar Anda dapat membuat pembayaran baru?')) {
+            return;
+        }
+
+        showToast('Membatalkan transaksi Midtrans...');
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+            });
+
+            const data = await response.json();
+            showToast(data.message || 'Transaksi Midtrans dibatalkan.');
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            showToast('Gagal membatalkan transaksi Midtrans.');
+        }
     }
 
     /* =========================================================
@@ -2166,7 +2198,10 @@ body { background:#F5F3EB !important; color:#24332D !important; }
         window.KosHavenQris?.toggle('payQrisInstruction', method === 'qris');
     }
 
-    document.getElementById('payMethod').addEventListener('change', syncProofRequirement);
+    const payMethodEl = document.getElementById('payMethod');
+    if (payMethodEl) {
+        payMethodEl.addEventListener('change', syncProofRequirement);
+    }
 
     let currentSisaTagihan = 0;
 
@@ -2247,7 +2282,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
         if (!item || !item.bisa_bayar) {
             showToast(item?.ada_menunggu
-                ? 'Tagihan ini sedang menunggu verifikasi pembayaran.'
+                ? 'Tagihan ini memiliki transaksi Midtrans yang belum selesai. Lanjutkan bayar atau batalkan terlebih dahulu.'
                 : 'Tagihan ini sudah lunas.');
             return;
         }
@@ -2258,17 +2293,12 @@ body { background:#F5F3EB !important; color:#24332D !important; }
         document.getElementById('payModalSisa').textContent = formatRupiah(sisa);
 
         document.getElementById('payOptionLunas').checked = true;
-        document.getElementById('payMethod').value = 'transfer';
-        document.getElementById('payProof').value = '';
-        document.getElementById('payNote').value = '';
         const errBox = document.getElementById('paymentFormError');
         errBox.style.display = 'none';
         errBox.textContent = '';
         setAmountError('');
 
         syncPaymentOptionMode();
-        syncProofRequirement();
-        renderPaymentMethods();
         closeModal('detailModal');
         openModal('paymentModal');
     }
@@ -2278,62 +2308,72 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
         if (currentTagihanIndex === null) return;
         const item = tagihanData[currentTagihanIndex];
-        if (!item || !item.bayar_url) return;
+        if (!item || !item.midtrans_url) return;
 
         if (!validatePayAmount()) {
             document.getElementById('payAmount').focus();
             return;
         }
 
+        const nominal = Number(document.getElementById('payAmount').value.trim());
         const submitBtn = document.getElementById('submitPaymentBtn');
         const errBox = document.getElementById('paymentFormError');
         errBox.style.display = 'none';
         errBox.textContent = '';
 
-        const formData = new FormData(event.currentTarget);
-
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Mengirim...';
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Menghubungkan Midtrans...';
 
         try {
-            const response = await fetch(item.bayar_url, {
+            const response = await fetch(item.midtrans_url, {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': csrfToken,
                     'Accept': 'application/json',
+                    'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest'
                 },
-                body: formData
+                body: JSON.stringify({ jumlah_bayar: nominal })
             });
 
-            const result = await response.json().catch(() => ({}));
+            const data = await response.json().catch(() => ({}));
 
-            if (!response.ok) {
-                if (result.errors?.jumlah_bayar?.[0]) {
-                    setAmountError(result.errors.jumlah_bayar[0]);
-                    document.getElementById('payAmount').focus();
-                    return;
-                }
-
-                let message = result.message || 'Gagal mengirim pembayaran. Periksa kembali isian Anda.';
-                if (result.errors) {
-                    const firstError = Object.values(result.errors).flat()[0];
-                    if (firstError) message = firstError;
-                }
-                errBox.textContent = message;
+            if (!response.ok || !data.success) {
+                errBox.textContent = data.message || 'Gagal memulai pembayaran Midtrans. Silakan coba lagi.';
                 errBox.style.display = 'block';
                 return;
             }
 
-            closeModal('paymentModal');
-            showToast(result.message || 'Pembayaran berhasil dikirim dan menunggu verifikasi.');
-            setTimeout(() => window.location.reload(), 900);
+            if (window.snap && data.snap_token && data.client_key) {
+                closeModal('paymentModal');
+                window.snap.pay(data.snap_token, {
+                    onSuccess: function () {
+                        checkMidtransStatus(data.check_status_url);
+                    },
+                    onPending: function () {
+                        showToast('Transaksi Midtrans dibuat (Pending). Selesaikan pembayaran Anda.');
+                        setTimeout(() => window.location.reload(), 1000);
+                    },
+                    onError: function () {
+                        showToast('Terjadi kesalahan pada pembayaran Midtrans.');
+                    },
+                    onClose: function () {
+                        showToast('Popup Midtrans ditutup. Anda bisa melanjutkan atau membatalkan transaksi di riwayat.');
+                        setTimeout(() => window.location.reload(), 900);
+                    },
+                });
+            } else if (data.redirect_url) {
+                window.location.href = data.redirect_url;
+            } else {
+                errBox.textContent = 'URL pembayaran Midtrans tidak tersedia.';
+                errBox.style.display = 'block';
+            }
         } catch (error) {
-            errBox.textContent = 'Terjadi gangguan jaringan. Silakan coba lagi.';
+            errBox.textContent = 'Terjadi gangguan jaringan ke Midtrans. Silakan coba lagi.';
             errBox.style.display = 'block';
         } finally {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="bi bi-send-check"></i> Kirim Pembayaran';
+            submitBtn.innerHTML = '<i class="bi bi-credit-card-2-front"></i> Bayar Sekarang via Midtrans';
         }
     });
 

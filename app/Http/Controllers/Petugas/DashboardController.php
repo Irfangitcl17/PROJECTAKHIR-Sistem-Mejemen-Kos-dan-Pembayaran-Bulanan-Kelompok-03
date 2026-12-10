@@ -3,19 +3,22 @@
 namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
-<<<<<<< HEAD
 use App\Models\Booking;
 use App\Models\Complaint;
+use App\Models\Contract;
 use App\Models\DapurLog;
 use App\Models\Kamar;
 use App\Models\OccupancyReview;
 use App\Models\Pembayaran;
+use App\Models\PetugasActivity;
 use App\Models\PetugasTask;
 use App\Models\Tagihan;
 use App\Models\TerminationRequest;
 use App\Services\KosBusinessService;
 use App\Services\TagihanBulananService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -30,12 +33,61 @@ class DashboardController extends Controller
         $user = $request->user();
         $this->tagihanBulananService->terbitkanSemua();
 
+        $hariIni = Carbon::today();
+        $awalBulan = Carbon::now()->startOfMonth();
+        $awalBulanDepan = Carbon::now()->addMonth()->startOfMonth();
+
         $kamars = Kamar::orderBy('nomor_kamar')->get();
         $totalKamar = $kamars->count();
         $kamarTersedia = $kamars->where('status', 'tersedia')->count();
+        $kamarKosong = $kamarTersedia;
         $kamarTerisi = $kamars->where('status', 'terisi')->count();
         $kamarBookedDp = $kamars->where('status', 'booked_dp')->count();
+        $kamarBooked = $kamarBookedDp;
         $kamarMaintenance = $kamars->where('status', 'maintenance')->count();
+        $persentaseTerisi = $totalKamar > 0
+            ? round(($kamarTerisi / $totalKamar) * 100)
+            : 0;
+
+        $totalPenghuni = Booking::where('status', 'disetujui')
+            ->whereDate('tanggal_masuk', '<=', $hariIni)
+            ->where(function ($query) use ($hariIni) {
+                $query->whereNull('tanggal_keluar')
+                    ->orWhereDate('tanggal_keluar', '>=', $hariIni);
+            })
+            ->distinct('user_id')
+            ->count('user_id');
+
+        $tagihanBelumDibayar = Tagihan::whereIn('status', [
+            'belum_dibayar',
+            'menunggu_verifikasi',
+            'dibayar_sebagian',
+            'terlambat',
+        ])->count();
+
+        $pembayaranBulanIniQuery = Pembayaran::where('status', 'disetujui')
+            ->whereNotNull('tanggal_verifikasi')
+            ->where('tanggal_verifikasi', '>=', $awalBulan)
+            ->where('tanggal_verifikasi', '<', $awalBulanDepan);
+
+        $pembayaranBulanIni = (clone $pembayaranBulanIniQuery)->count();
+        $nominalPembayaranBulanIni = (clone $pembayaranBulanIniQuery)->sum('jumlah_bayar');
+
+        $aktivitasTerbaru = Schema::hasTable('petugas_activities')
+            ? PetugasActivity::query()
+                ->latest('created_at')
+                ->latest('id')
+                ->take(6)
+                ->get()
+            : collect();
+
+        $penghuniTerbaru = Schema::hasTable('contracts')
+            ? Contract::with(['user', 'kamar', 'booking'])
+                ->latest('created_at')
+                ->latest('id')
+                ->take(5)
+                ->get()
+            : collect();
 
         $penghuniAktif = Booking::with(['user', 'kamar'])
             ->where('status', 'disetujui')
@@ -51,54 +103,76 @@ class DashboardController extends Controller
             fn (Booking $b) => $b->tanggal_masuk && $b->tanggal_masuk->lt(today())
         );
 
-        $tagihans = Tagihan::with(['booking.user', 'booking.kamar', 'pembayarans'])
+        $tagihans = Tagihan::with(['booking.user', 'booking.kamar', 'contract.user', 'contract.kamar', 'pembayarans'])
             ->orderByDesc('tanggal_terbit')
             ->limit(12)
             ->get()
             ->map(function (Tagihan $t) {
                 if (! in_array($t->status, ['lunas', 'menunggu_verifikasi', 'dibatalkan'], true)) {
                     $t = $this->kosService->hitungDendaKeterlambatan($t);
-                    $t->loadMissing('booking.user', 'booking.kamar', 'pembayarans');
+                    $t->loadMissing('booking.user', 'booking.kamar', 'contract.user', 'contract.kamar', 'pembayarans');
                 }
                 return $t;
             });
+
+        $tagihanTerbaru = $tagihans->take(5);
 
         $pembayaranMenunggu = Pembayaran::with(['user', 'tagihan.booking.kamar'])
             ->where('status', 'menunggu_verifikasi')
             ->latest()
             ->get();
 
-        $keluhanAktif = Complaint::with(['user', 'kamar'])
-            ->whereIn('status', ['baru', 'diproses'])
-            ->latest()
-            ->get();
+        $keluhanAktif = Schema::hasTable('complaints')
+            ? Complaint::with(['user', 'kamar'])
+                ->whereIn('status', ['baru', 'diproses'])
+                ->latest()
+                ->get()
+            : collect();
 
-        $pemberhentianMenunggu = TerminationRequest::with(['user', 'kamar'])
-            ->where('status', 'menunggu')
-            ->latest()
-            ->get();
+        $pemberhentianMenunggu = Schema::hasTable('termination_requests')
+            ? TerminationRequest::with(['user', 'kamar'])
+                ->where('status', 'menunggu')
+                ->latest()
+                ->get()
+            : collect();
 
-        $peninjauanAktif = OccupancyReview::with(['user', 'kamar'])
-            ->whereIn('status_tinjauan', ['perlu_tinjauan', 'sedang_ditinjau'])
-            ->latest()
-            ->get();
+        $peninjauanAktif = Schema::hasTable('occupancy_reviews')
+            ? OccupancyReview::with(['user', 'kamar'])
+                ->whereIn('status_tinjauan', ['perlu_tinjauan', 'sedang_ditinjau'])
+                ->latest()
+                ->get()
+            : collect();
 
-        $dapurTerbaru = DapurLog::with('petugas')->latest()->first();
+        $dapurTerbaru = Schema::hasTable('dapur_logs')
+            ? DapurLog::with('petugas')->latest()->first()
+            : null;
 
-        $tugasHariIni = PetugasTask::with('kamar')
-            ->whereIn('status', ['terjadwal', 'dikerjakan'])
-            ->orderBy('tanggal_tugas')
-            ->limit(6)
-            ->get();
+        $tugasHariIni = Schema::hasTable('petugas_tasks')
+            ? PetugasTask::with('kamar')
+                ->whereIn('status', ['terjadwal', 'dikerjakan'])
+                ->orderBy('tanggal_tugas')
+                ->limit(6)
+                ->get()
+            : collect();
 
         return view('petugas.dashboard', [
             'petugas' => $user,
             'kamars' => $kamars,
             'totalKamar' => $totalKamar,
+            'totalPenghuni' => $totalPenghuni,
+            'tagihanBelumDibayar' => $tagihanBelumDibayar,
+            'pembayaranBulanIni' => $pembayaranBulanIni,
+            'nominalPembayaranBulanIni' => $nominalPembayaranBulanIni,
             'kamarTersedia' => $kamarTersedia,
+            'kamarKosong' => $kamarKosong,
             'kamarTerisi' => $kamarTerisi,
             'kamarBookedDp' => $kamarBookedDp,
+            'kamarBooked' => $kamarBooked,
             'kamarMaintenance' => $kamarMaintenance,
+            'persentaseTerisi' => $persentaseTerisi,
+            'aktivitasTerbaru' => $aktivitasTerbaru,
+            'penghuniTerbaru' => $penghuniTerbaru,
+            'tagihanTerbaru' => $tagihanTerbaru,
             'penghuniAktif' => $penghuniAktif,
             'dpMenungguPenempatan' => $dpMenungguPenempatan,
             'dpLewatJadwal' => $dpLewatJadwal,
@@ -110,184 +184,5 @@ class DashboardController extends Controller
             'dapurTerbaru' => $dapurTerbaru,
             'tugasHariIni' => $tugasHariIni,
         ]);
-=======
-use App\Models\Kamar;
-use App\Models\Contract;
-use App\Models\Booking;
-use App\Models\Tagihan;
-use App\Models\Pembayaran;
-use App\Models\PetugasActivity;
-use Carbon\Carbon;
-
-class DashboardController extends Controller
-{
-    /**
-     * Menampilkan dashboard petugas dengan data asli database.
-     */
-    public function index()
-    {
-        $hariIni = Carbon::today();
-
-        $awalBulan = Carbon::now()->startOfMonth();
-
-        $awalBulanDepan = Carbon::now()->addMonth()->startOfMonth();
-
-        /*
-        |--------------------------------------------------------------------------
-        | 1. STATISTIK KAMAR
-        |--------------------------------------------------------------------------
-        */
-
-        $totalKamar = Kamar::count();
-
-        $kamarTerisi = Kamar::where('status', 'terisi')
-            ->count();
-
-        $kamarKosong = Kamar::where('status', 'tersedia')
-            ->count();
-
-        $kamarMaintenance = Kamar::where('status', 'maintenance')
-            ->count();
-
-        $kamarBooked = Kamar::where('status', 'booked_dp')
-            ->count();
-
-        $persentaseTerisi = $totalKamar > 0
-            ? round(($kamarTerisi / $totalKamar) * 100)
-            : 0;
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 2. TOTAL PENGHUNI AKTIF
-        |--------------------------------------------------------------------------
-        | Menggunakan booking karena tabel contracts masih kosong.
-        */
-
-        $totalPenghuni = Booking::where('status', 'disetujui')
-            ->whereDate('tanggal_masuk', '<=', $hariIni)
-            ->where(function ($query) use ($hariIni) {
-                $query->whereNull('tanggal_keluar')
-                    ->orWhereDate('tanggal_keluar', '>=', $hariIni);
-            })
-            ->distinct('user_id')
-            ->count('user_id');
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 3. TAGIHAN BELUM LUNAS
-        |--------------------------------------------------------------------------
-        */
-
-        $tagihanBelumDibayar = Tagihan::whereIn('status', [
-            'belum_dibayar',
-            'menunggu_verifikasi',
-            'dibayar_sebagian',
-            'terlambat',
-        ])->count();
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 4. PEMBAYARAN DITERIMA BULAN INI
-        |--------------------------------------------------------------------------
-        | Menggunakan tanggal_verifikasi karena pembayaran dihitung
-        | berdasarkan kapan petugas menyetujui pembayaran.
-        */
-
-        $pembayaranBulanIniQuery = Pembayaran::where('status', 'disetujui')
-            ->whereNotNull('tanggal_verifikasi')
-            ->where('tanggal_verifikasi', '>=', $awalBulan)
-            ->where('tanggal_verifikasi', '<', $awalBulanDepan);
-
-        // Jumlah transaksi yang disetujui bulan ini.
-        $pembayaranBulanIni = (clone $pembayaranBulanIniQuery)
-            ->count();
-
-        // Total nominal uang dari pembayaran yang disetujui bulan ini.
-        $nominalPembayaranBulanIni = (clone $pembayaranBulanIniQuery)
-            ->sum('jumlah_bayar');
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 5. AKTIVITAS TERBARU
-        |--------------------------------------------------------------------------
-        */
-
-        $aktivitasTerbaru = PetugasActivity::query()
-            ->latest('created_at')
-            ->latest('id')
-            ->take(6)
-            ->get();
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 6. PENGHUNI TERBARU
-        |--------------------------------------------------------------------------
-        */
-
-        $penghuniTerbaru = Contract::with([
-                'user',
-                'kamar',
-                'booking',
-            ])
-            ->latest('created_at')
-            ->latest('id')
-            ->take(5)
-            ->get();
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 7. TAGIHAN TERBARU
-        |--------------------------------------------------------------------------
-        */
-
-        $tagihanTerbaru = Tagihan::with([
-                'contract.user',
-                'contract.kamar',
-                'booking.user',
-                'booking.kamar',
-            ])
-            ->whereIn('status', [
-                'belum_dibayar',
-                'menunggu_verifikasi',
-                'dibayar_sebagian',
-                'terlambat',
-                'lunas',
-            ])
-            ->latest('created_at')
-            ->latest('id')
-            ->take(5)
-            ->get();
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | 8. KIRIM DATA KE HALAMAN DASHBOARD
-        |--------------------------------------------------------------------------
-        */
-
-        return view('petugas.dashboard', compact(
-            'totalKamar',
-            'totalPenghuni',
-            'tagihanBelumDibayar',
-            'pembayaranBulanIni',
-            'nominalPembayaranBulanIni',
-
-            'kamarTerisi',
-            'kamarKosong',
-            'kamarMaintenance',
-            'kamarBooked',
-            'persentaseTerisi',
-
-            'aktivitasTerbaru',
-            'penghuniTerbaru',
-            'tagihanTerbaru'
-        ));
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 }

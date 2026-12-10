@@ -1,14 +1,4 @@
-<<<<<<< HEAD
-﻿<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Data Kamar - KosHaven</title>
-=======
 @extends('layouts.admin')
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @section('page-title', 'Data Kamar')
 @section('page-subtitle', 'Kelola informasi kamar, kapasitas, penghuni, dan ketersediaan kos.')
@@ -1170,18 +1160,12 @@
             .modal-body { padding: 17px; }
         }
 
-<<<<<<< HEAD
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
-</head>
-=======
     
         .content { max-width: 1500px; margin: 0 auto; padding: 0; }
         .page-heading h1 { color: var(--text); }
         .panel, .stat-card, .modal { color: var(--text); }
         .field-control { color: var(--text); }
         .overlay { z-index: 2000; }
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 </style>
 @endpush
@@ -1571,19 +1555,9 @@
 
                     <x-qris-instruction
                         id="adminDpQrisBox"
-                        title="QRIS KosHaven â€” Booking DP"
+                        title="QRIS KosHaven — Booking DP"
                         subtitle="Tunjukkan atau unduh QRIS resmi KosHaven untuk pembayaran DP calon penghuni."
                     />
-
-                    <div>
-                        <label for="dpSiklusTagihan" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
-                            Siklus Tagihan Sewa <span style="color:#D58F8F;">*</span>
-                        </label>
-                        <select id="dpSiklusTagihan" name="siklus_tagihan" class="field-control" style="width:100%;" required>
-                            <option value="bulanan">Bulanan (Per 1 Bulan)</option>
-                            <option value="per_6_bulan">Per 6 Bulan (6x Sewa Bulanan)</option>
-                        </select>
-                    </div>
 
                     <div>
                         <label for="dpNominal" style="display:block;font-size:12px;color:#A9B0B8;margin-bottom:6px;font-weight:600;">
@@ -1662,7 +1636,7 @@
 
                 <x-qris-instruction
                     id="adminPelQrisBox"
-                    title="QRIS KosHaven â€” Pelunasan Check-in"
+                    title="QRIS KosHaven — Pelunasan Check-in"
                     subtitle="Tunjukkan atau unduh QRIS resmi KosHaven untuk pelunasan sisa tagihan check-in."
                 />
             </div>
@@ -2198,7 +2172,7 @@ function renderRooms() {
     }
 
     $('paginationInfo').textContent = filtered.length
-        ? `Menampilkan ${start + 1}â€“${Math.min(start + ITEMS_PER_PAGE, filtered.length)} dari ${filtered.length} kamar`
+        ? `Menampilkan ${start + 1}–${Math.min(start + ITEMS_PER_PAGE, filtered.length)} dari ${filtered.length} kamar`
         : 'Menampilkan 0 kamar';
 
     renderPagination(totalPages);
@@ -2889,11 +2863,7 @@ function openBookingDpModal(id) {
     $('dpNominal').min = room.minDp;
     $('dpNominal').max = room.price;
     $('dpNominal').value = room.minDp;
-<<<<<<< HEAD
-    $('dpNominalHint').textContent = `Minimal DP ${formatRupiah(room.minDp)} â€” Maksimal ${formatRupiah(room.price)}.`;
-=======
     $('dpNominalHint').textContent = `DP tepat 30%: ${formatRupiah(room.minDp)} — Maksimal ${formatRupiah(room.price)}.`;
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     $('dpRencanaCheckin').value = @json(now()->toDateString());
     $('dpDurasi').value = '1';
     $('dpSkema').value = 'bulanan';
@@ -2937,12 +2907,8 @@ $('bookingDpForm').addEventListener('submit', async event => {
             nama_lengkap: $('dpNamaLengkap').value.trim(),
             no_whatsapp: $('dpWhatsapp').value.trim(),
             rencana_checkin: $('dpRencanaCheckin').value,
-<<<<<<< HEAD
-            siklus_tagihan: $('dpSiklusTagihan')?.value || 'bulanan',
-=======
             durasi_sewa_bulan: Number($('dpDurasi').value),
             skema_pembayaran: $('dpSkema').value,
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             metode_pembayaran: $('dpMetode').value,
             nominal_dp: Number($('dpNominal').value),
             tanggal_bayar_dp: $('dpTanggalBayar').value

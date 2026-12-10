@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'midtrans' => [
+        'key_name' => env('MIDTRANS_KEY_NAME', 'pembayaran-kos'),
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
+        'is_production' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];

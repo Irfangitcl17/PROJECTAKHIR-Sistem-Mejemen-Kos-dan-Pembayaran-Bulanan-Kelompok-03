@@ -48,7 +48,7 @@ class KamarSeeder extends Seeder
                     'deskripsi' => 'Kamar Single yang nyaman untuk satu penghuni.',
                     'fasilitas' => $fasilitasSingle,
                     'jenis_kamar_mandi' => 'dalam_kamar',
-                    'foto' => null,
+                    'foto' => Kamar::defaultFotoForTipe('single', $i - 1),
                     'status' => $status,
                 ]
             );
@@ -78,7 +78,7 @@ class KamarSeeder extends Seeder
                     'deskripsi' => 'Kamar Double yang nyaman untuk dua penghuni.',
                     'fasilitas' => $fasilitasDouble,
                     'jenis_kamar_mandi' => 'dalam_kamar',
-                    'foto' => null,
+                    'foto' => Kamar::defaultFotoForTipe('double', $i - 1),
                     'status' => $status,
                 ]
             );

@@ -12,6 +12,7 @@ use App\Models\Tagihan;
 use App\Models\TenantProfile;
 use App\Models\TerminationRequest;
 use App\Services\BookingDpService;
+use App\Services\MidtransService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,10 @@ use Throwable;
 
 class KamarController extends Controller
 {
+    public function __construct(
+        protected MidtransService $midtransService
+    ) {}
+
     /**
      * Menampilkan halaman kamar user (status hunian, DP & tanggal penempatan, keluhan, dan pengajuan berhenti).
      */
@@ -30,100 +35,60 @@ class KamarController extends Controller
     {
         $user = $request->user()->loadMissing('tenantProfile');
 
+        // Auto-sync transaksi DP Midtrans yang masih pending agar status langsung update saat halaman dibuka.
+        if ($this->midtransService->isConfigured()) {
+            $pendingDp = Pembayaran::query()
+                ->where('user_id', $user->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('metode_pembayaran', 'midtrans')
+                ->where('status', 'menunggu_verifikasi')
+                ->whereNotNull('referensi_gateway')
+                ->latest('id')
+                ->take(3)
+                ->get();
+
+            foreach ($pendingDp as $dp) {
+                try {
+                    $this->midtransService->syncStatusByOrderId($dp->referensi_gateway);
+                } catch (Throwable) {
+                    // Abaikan jika gagal koneksi
+                }
+            }
+        }
+
         $bookingAktif = Booking::query()
-            ->select([
-                'id',
-                'user_id',
-                'kamar_id',
-                'tanggal_masuk',
-                'tanggal_keluar',
-                'status',
-            ])
+            ->with('kamar')
             ->where('user_id', $user->id)
             ->where('status', 'disetujui')
             ->where(function ($query) {
                 $query->whereNull('tanggal_keluar')
                     ->orWhereDate('tanggal_keluar', '>=', today());
             })
-            ->with([
-                'kamar' => function ($query): void {
-                    $query->select([
-                        'id',
-                        'nomor_kamar',
-                        'lantai',
-                        'tipe',
-                        'harga',
-                        'kapasitas',
-                        'jumlah_penghuni',
-                        'jenis_kamar_mandi',
-                        'foto',
-                        'deskripsi',
-                        'fasilitas',
-                    ]);
-                },
-            ])
             ->latest('tanggal_masuk')
             ->first();
 
         $bookingMenunggu = Booking::query()
-            ->select([
-                'id',
-                'user_id',
-                'kamar_id',
-                'tanggal_booking',
-                'tanggal_masuk',
-                'tanggal_keluar',
-                'status',
+            ->with([
+                'kamar',
+                'tagihans',
+                'pembayarans' => function ($query) {
+                    $query->where('jenis_pembayaran', 'dp_booking')
+                        ->latest();
+                },
             ])
             ->where('user_id', $user->id)
             ->where('status', 'menunggu')
-            ->with([
-                'kamar' => function ($query): void {
-                    $query->select([
-                        'id',
-                        'nomor_kamar',
-                        'lantai',
-                        'tipe',
-                        'harga',
-                        'kapasitas',
-                        'jumlah_penghuni',
-                        'jenis_kamar_mandi',
-                        'foto',
-                        'deskripsi',
-                        'fasilitas',
-                    ]);
-                },
-            ])
-            ->latest('created_at')
+            ->latest()
             ->first();
 
         $kamar = $bookingAktif?->kamar;
 
         $fasilitasKamar = $kamar?->fasilitas ?? [];
-<<<<<<< HEAD
         if (! is_array($fasilitasKamar)) {
-=======
-
-        if (!is_array($fasilitasKamar)) {
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
             $fasilitasKamar = [];
         }
 
         $kamarsTersedia = Kamar::query()
-            ->select([
-                'id',
-                'nomor_kamar',
-                'lantai',
-                'tipe',
-                'harga',
-                'kapasitas',
-                'jumlah_penghuni',
-                'jenis_kamar_mandi',
-                'foto',
-                'deskripsi',
-                'fasilitas',
-                'status',
-            ])
             ->where('status', 'tersedia')
             ->whereColumn('jumlah_penghuni', '<', 'kapasitas')
             ->orderBy('tipe')
@@ -131,12 +96,6 @@ class KamarController extends Controller
             ->get();
 
         $bankAccounts = BankAccount::query()
-            ->select([
-                'id',
-                'nama_bank',
-                'nomor_rekening',
-                'atas_nama',
-            ])
             ->where('is_aktif', true)
             ->orderBy('nama_bank')
             ->get();
@@ -167,80 +126,19 @@ class KamarController extends Controller
     }
 
     /**
-<<<<<<< HEAD
-     * Mengajukan booking kamar dengan DP (uang muka), siklus tagihan (bulanan / 6 bulan), dan tanggal penempatan.
-=======
-     * Mengajukan booking kamar dengan DP.
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
+     * Mengajukan booking kamar dengan DP (uang muka) otomatis via Midtrans Payment Gateway.
      */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-<<<<<<< HEAD
             'kamar_id' => ['required', 'integer', 'exists:kamars,id'],
             'nama_lengkap' => ['required', 'string', 'min:3', 'max:120'],
             'no_whatsapp' => ['required', 'string', 'min:8', 'max:20', 'regex:/^\+?[0-9\s\-]{8,20}$/'],
             'tanggal_masuk' => ['required', 'date', 'after_or_equal:today'],
             'jam_kedatangan' => ['nullable', 'string', 'max:20'],
             'siklus_tagihan' => ['nullable', 'in:bulanan,per_6_bulan'],
-            'metode_pembayaran' => ['required', 'in:transfer,tunai,qris'],
             'nominal_dp' => ['required', 'integer', 'min:1'],
-            'tanggal_bayar_dp' => ['required', 'date', 'before_or_equal:today'],
-            'bukti_pembayaran' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048'],
             'catatan' => ['nullable', 'string', 'max:500'],
-=======
-            'kamar_id' => [
-                'required',
-                'integer',
-                'exists:kamars,id',
-            ],
-            'nama_lengkap' => [
-                'required',
-                'string',
-                'min:3',
-                'max:120',
-            ],
-            'no_whatsapp' => [
-                'required',
-                'string',
-                'min:8',
-                'max:20',
-                'regex:/^\+?[0-9\s\-]{8,20}$/',
-            ],
-            'tanggal_masuk' => [
-                'required',
-                'date',
-                'after_or_equal:today',
-            ],
-            'durasi_sewa_bulan' => ['required', 'integer', 'in:1,3,6'],
-            'skema_pembayaran' => ['required', 'in:bulanan,lunas,cicilan'],
-            'metode_pembayaran' => [
-                'required',
-                'in:transfer,tunai,qris',
-            ],
-            'nominal_dp' => [
-                'required',
-                'integer',
-                'min:1',
-            ],
-            'tanggal_bayar_dp' => [
-                'required',
-                'date',
-                'before_or_equal:today',
-            ],
-            'bukti_pembayaran' => [
-                'required_if:metode_pembayaran,transfer,qris',
-                'nullable',
-                'file',
-                'mimes:jpg,jpeg,png,webp,pdf',
-                'max:2048',
-            ],
-            'catatan' => [
-                'nullable',
-                'string',
-                'max:500',
-            ],
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         ], [
             'kamar_id.required' => 'Silakan pilih kamar terlebih dahulu.',
             'kamar_id.exists' => 'Kamar yang dipilih tidak ditemukan.',
@@ -248,354 +146,152 @@ class KamarController extends Controller
             'nama_lengkap.min' => 'Nama lengkap minimal 3 karakter.',
             'no_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
             'no_whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
-<<<<<<< HEAD
             'tanggal_masuk.required' => 'Tanggal penempatan (check-in) wajib diisi.',
             'tanggal_masuk.date' => 'Format tanggal penempatan tidak valid.',
             'tanggal_masuk.after_or_equal' => 'Tanggal penempatan tidak boleh tanggal yang sudah lewat.',
             'siklus_tagihan.in' => 'Siklus tagihan harus Bulanan atau Per 6 Bulan.',
-=======
-            'bukti_pembayaran.required_if' => 'Bukti pembayaran wajib diunggah untuk metode Transfer Bank atau QRIS.',
-            'bukti_pembayaran.file' => 'Bukti pembayaran harus berupa file yang valid.',
-            'tanggal_masuk.required' => 'Rencana tanggal check-in wajib diisi.',
-            'tanggal_masuk.date' => 'Format tanggal check-in tidak valid.',
-            'tanggal_masuk.after_or_equal' => 'Rencana tanggal check-in tidak boleh tanggal yang sudah lewat.',
-            'durasi_sewa_bulan.required' => 'Durasi kontrak wajib dipilih.',
-            'durasi_sewa_bulan.in' => 'Durasi kontrak hanya tersedia 1, 3, atau 6 bulan.',
-            'skema_pembayaran.required' => 'Skema pembayaran wajib dipilih.',
-            'skema_pembayaran.in' => 'Skema pembayaran tidak valid.',
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-            'metode_pembayaran.required' => 'Metode pembayaran DP wajib dipilih.',
-            'metode_pembayaran.in' => 'Metode pembayaran harus Transfer Bank, QRIS, atau Tunai.',
             'nominal_dp.required' => 'Nominal DP wajib diisi.',
             'nominal_dp.integer' => 'Nominal DP harus berupa angka bulat.',
-            'tanggal_bayar_dp.required' => 'Tanggal bayar DP wajib diisi.',
-            'tanggal_bayar_dp.before_or_equal' => 'Tanggal bayar DP tidak boleh melebihi hari ini.',
-            'bukti_pembayaran.mimes' => 'Format bukti pembayaran harus JPG, PNG, WEBP, atau PDF.',
-            'bukti_pembayaran.max' => 'Ukuran file bukti maksimal 2 MB.',
             'catatan.max' => 'Catatan maksimal 500 karakter.',
         ]);
 
-        if ((int) $validated['durasi_sewa_bulan'] === 1 && $validated['skema_pembayaran'] !== 'bulanan') {
-            throw ValidationException::withMessages([
-                'skema_pembayaran' => 'Kontrak 1 bulan menggunakan skema pembayaran bulanan. Skema lunas di muka dan cicilan tersedia untuk kontrak 3 atau 6 bulan.',
-            ]);
-        }
-
         $user = $request->user();
 
-        $buktiPath = null;
-        $buktiData = null;
-        $buktiMime = null;
-        $buktiNama = null;
+        $result = DB::transaction(function () use ($user, $validated) {
+            $user->newQuery()
+                ->whereKey($user->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        /*
-         * Menyiapkan file bukti pembayaran.
-         * Bukti disimpan pada disk local yang bersifat privat.
-         */
-        if ($request->hasFile('bukti_pembayaran')) {
-            $buktiFile = $request->file('bukti_pembayaran');
-            $folder = 'bukti-pembayaran/' . now()->format('Y-m');
+            $sudahMemilikiBooking = Booking::query()
+                ->where('user_id', $user->id)
+                ->where(function ($query) {
+                    $query->where('status', 'menunggu')
+                        ->orWhere(function ($activeQuery) {
+                            $activeQuery->where('status', 'disetujui')
+                                ->where(function ($dateQuery) {
+                                    $dateQuery->whereNull('tanggal_keluar')
+                                        ->orWhereDate('tanggal_keluar', '>=', today());
+                                });
+                        });
+                })
+                ->exists();
 
-            $rawBytes = $buktiFile->get();
-
-            if ($rawBytes === false) {
+            if ($sudahMemilikiBooking) {
                 throw ValidationException::withMessages([
-                    'bukti_pembayaran' => 'File bukti pembayaran gagal dibaca. Silakan unggah ulang.',
+                    'kamar_id' => 'Kamu masih memiliki booking yang sedang berjalan atau kamar yang sedang ditempati.',
                 ]);
             }
 
-            $buktiData = base64_encode($rawBytes);
+            $kamar = Kamar::query()
+                ->whereKey($validated['kamar_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $buktiMime = $buktiFile->getMimeType()
-                ?: 'application/octet-stream';
-
-            $buktiNama = $buktiFile->getClientOriginalName()
-                ?: ('bukti-dp-' . uniqid() . '.' . $buktiFile->extension());
-
-            $buktiPath = $buktiFile->store($folder, 'local');
-
-            if (!is_string($buktiPath) || $buktiPath === '') {
+            if ($kamar->status !== 'tersedia' || $kamar->jumlah_penghuni >= $kamar->kapasitas) {
                 throw ValidationException::withMessages([
-                    'bukti_pembayaran' => 'Bukti pembayaran gagal disimpan. Silakan coba kembali.',
+                    'kamar_id' => 'Maaf, kamar tersebut sudah tidak tersedia. Silakan pilih kamar lain.',
                 ]);
             }
-        }
+
+            $hargaKamar = (int) $kamar->harga;
+            if ($hargaKamar <= 0) {
+                throw ValidationException::withMessages([
+                    'kamar_id' => 'Harga kamar belum valid. Silakan hubungi Owner.',
+                ]);
+            }
+
+            $siklusTagihan = $validated['siklus_tagihan'] ?? 'bulanan';
+            $totalSewaPeriode = $siklusTagihan === 'per_6_bulan' ? $hargaKamar * 6 : $hargaKamar;
+
+            $minimalDp = BookingDpService::hitungMinimalDp($hargaKamar);
+            $nominalDp = (int) $validated['nominal_dp'];
+
+            if ($nominalDp < $minimalDp) {
+                throw ValidationException::withMessages([
+                    'nominal_dp' => 'Nominal DP minimal Rp ' . number_format($minimalDp, 0, ',', '.') . ' (30% dari harga sewa 1 bulan).',
+                ]);
+            }
+
+            if ($nominalDp > $totalSewaPeriode) {
+                throw ValidationException::withMessages([
+                    'nominal_dp' => 'Nominal DP tidak boleh melebihi total tagihan periode (Rp ' . number_format($totalSewaPeriode, 0, ',', '.') . ').',
+                ]);
+            }
+
+            $user->update([
+                'name' => trim($validated['nama_lengkap']),
+                'phone' => preg_replace('/[^0-9+]/', '', trim($validated['no_whatsapp'])),
+            ]);
+
+            TenantProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                ['status_penghuni' => 'calon']
+            );
+
+            $rencanaCheckIn = Carbon::parse($validated['tanggal_masuk']);
+            $periode = $rencanaCheckIn->format('Y-m');
+
+            $booking = Booking::create([
+                'user_id' => $user->id,
+                'kamar_id' => $kamar->id,
+                'tanggal_booking' => today()->toDateString(),
+                'tanggal_masuk' => $rencanaCheckIn->toDateString(),
+                'jam_kedatangan' => $validated['jam_kedatangan'] ?? null,
+                'catatan_penempatan' => $validated['catatan'] ?? null,
+                'penempatan_dikonfirmasi_at' => now(),
+                'nominal_dp' => $nominalDp,
+                'tenggat_dp' => now()->addHours(24),
+                'kebijakan_dp' => 'DP minimal 30% dibayar otomatis via Midtrans. Sisa pelunasan dibayarkan saat check-in via Midtrans.',
+                'siklus_tagihan' => $siklusTagihan,
+                'status' => 'menunggu',
+                'catatan' => $validated['catatan'] ?? null,
+            ]);
+
+            $kamar->update([
+                'status' => 'booked_dp',
+            ]);
+
+            $labelSiklus = $siklusTagihan === 'per_6_bulan' ? 'Paket 6 Bulan' : 'Bulan Pertama';
+
+            $tagihan = Tagihan::create([
+                'booking_id' => $booking->id,
+                'periode' => $periode,
+                'jumlah' => $totalSewaPeriode,
+                'denda' => 0,
+                'tanggal_terbit' => today()->toDateString(),
+                'tanggal_jatuh_tempo' => $rencanaCheckIn->toDateString(),
+                'status' => 'menunggu_verifikasi',
+                'keterangan' => 'Tagihan ' . $labelSiklus . ' Kamar ' . $kamar->nomor_kamar . ' (DP Booking)',
+            ]);
+
+            $tagihan->forceFill([
+                'nomor_invoice' => 'INV-' . $rencanaCheckIn->format('Ym') . '-' . str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT),
+            ])->save();
+
+            return [
+                'booking' => $booking,
+                'tagihan' => $tagihan,
+                'kamar' => $kamar,
+                'nominal_dp' => $nominalDp,
+                'sisa' => max(0, $totalSewaPeriode - $nominalDp),
+            ];
+        }, 3);
 
         try {
-            $result = DB::transaction(function () use (
+            $snap = $this->midtransService->createSnapForBookingDp(
+                $result['booking'],
+                $result['tagihan'],
                 $user,
-                $validated,
-                $buktiPath,
-                $buktiData,
-                $buktiMime,
-                $buktiNama
-            ) {
-                /*
-                 * Mengunci data user untuk mencegah pengajuan
-                 * booking ganda secara bersamaan.
-                 */
-                $user->newQuery()
-                    ->whereKey($user->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                /*
-                 * Memeriksa booking yang masih berjalan.
-                 */
-                $sudahMemilikiBooking = Booking::query()
-                    ->where('user_id', $user->id)
-                    ->where(function ($query) {
-                        $query->where('status', 'menunggu')
-                            ->orWhere(function ($activeQuery) {
-                                $activeQuery->where('status', 'disetujui')
-                                    ->where(function ($dateQuery) {
-                                        $dateQuery->whereNull('tanggal_keluar')
-                                            ->orWhereDate(
-                                                'tanggal_keluar',
-                                                '>=',
-                                                today()
-                                            );
-                                    });
-                            });
-                    })
-                    ->exists();
-
-                if ($sudahMemilikiBooking) {
-                    throw ValidationException::withMessages([
-                        'kamar_id' => 'Kamu masih memiliki booking yang sedang berjalan atau kamar yang sedang ditempati.',
-                    ]);
-                }
-
-<<<<<<< HEAD
-=======
-                /*
-                 * Mengunci kamar yang dipilih.
-                 */
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-                $kamar = Kamar::query()
-                    ->whereKey($validated['kamar_id'])
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                if (
-                    $kamar->status !== 'tersedia'
-                    || $kamar->jumlah_penghuni >= $kamar->kapasitas
-                ) {
-                    throw ValidationException::withMessages([
-                        'kamar_id' => 'Maaf, kamar tersebut sudah tidak tersedia. Silakan pilih kamar lain.',
-                    ]);
-                }
-
-                $hargaKamar = (int) $kamar->harga;
-                if ($hargaKamar <= 0) {
-                    throw ValidationException::withMessages([
-                        'kamar_id' => 'Harga kamar belum valid. Silakan hubungi Owner.',
-                    ]);
-                }
-
-<<<<<<< HEAD
-                $siklusTagihan = $validated['siklus_tagihan'] ?? 'bulanan';
-                $totalSewaPeriode = $siklusTagihan === 'per_6_bulan' ? $hargaKamar * 6 : $hargaKamar;
-
-=======
-                /*
-                 * Memeriksa nominal DP.
-                 */
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-                $minimalDp = BookingDpService::hitungMinimalDp($hargaKamar);
-                $nominalDp = (int) $validated['nominal_dp'];
-
-                if ($nominalDp !== $minimalDp) {
-                    throw ValidationException::withMessages([
-<<<<<<< HEAD
-                        'nominal_dp' => 'Nominal DP minimal Rp ' . number_format($minimalDp, 0, ',', '.') . ' (30% dari harga sewa 1 bulan).',
-=======
-                        'nominal_dp' => 'Nominal DP harus tepat Rp '
-                            . number_format($minimalDp, 0, ',', '.')
-                            . ' (tepat 30% dari harga sewa kamar).',
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-                    ]);
-                }
-
-                if ($nominalDp > $totalSewaPeriode) {
-                    throw ValidationException::withMessages([
-<<<<<<< HEAD
-                        'nominal_dp' => 'Nominal DP tidak boleh melebihi total tagihan periode (Rp ' . number_format($totalSewaPeriode, 0, ',', '.') . ').',
-                    ]);
-                }
-
-=======
-                        'nominal_dp' => 'Nominal DP tidak boleh melebihi harga sewa kamar (Rp '
-                            . number_format($hargaKamar, 0, ',', '.')
-                            . ').',
-                    ]);
-                }
-
-                /*
-                 * Memperbarui identitas penghuni.
-                 */
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-                $user->update([
-                    'name' => trim($validated['nama_lengkap']),
-                    'phone' => preg_replace(
-                        '/[^0-9+]/',
-                        '',
-                        trim($validated['no_whatsapp'])
-                    ),
-                ]);
-
-                TenantProfile::updateOrCreate(
-                    ['user_id' => $user->id],
-                    ['status_penghuni' => 'calon']
-                );
-
-                $rencanaCheckIn = Carbon::parse(
-                    $validated['tanggal_masuk']
-                );
-
-                $tanggalBayarDp = Carbon::parse(
-                    $validated['tanggal_bayar_dp']
-                );
-
-                $periode = $rencanaCheckIn->format('Y-m');
-
-                /*
-                 * Membuat booking.
-                 */
-                $booking = Booking::create([
-                    'user_id' => $user->id,
-                    'kamar_id' => $kamar->id,
-                    'tanggal_booking' => today()->toDateString(),
-                    'tanggal_masuk' => $rencanaCheckIn->toDateString(),
-<<<<<<< HEAD
-                    'jam_kedatangan' => $validated['jam_kedatangan'] ?? null,
-                    'catatan_penempatan' => $validated['catatan'] ?? null,
-                    'penempatan_dikonfirmasi_at' => now(),
-                    'nominal_dp' => $nominalDp,
-                    'tenggat_dp' => null,
-                    'kebijakan_dp' => 'DP minimal 30% dari harga sewa kamar atau minimal Rp 300.000. Sisa pelunasan dibayarkan saat check-in.',
-                    'siklus_tagihan' => $siklusTagihan,
-=======
-                    'durasi_sewa_bulan' => (int) $validated['durasi_sewa_bulan'],
-                    'skema_pembayaran' => $validated['skema_pembayaran'],
-                    'nominal_dp' => $nominalDp,
-                    'tenggat_dp' => null,
-                    'kebijakan_dp' => 'DP tepat 30% dari harga sewa kamar. Sisa tagihan bulan pertama dibayarkan sesuai skema pembayaran.',
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-                    'status' => 'menunggu',
-                    'catatan' => $validated['catatan'] ?? null,
-                ]);
-
-<<<<<<< HEAD
-                $kamar->update([
-                    'status' => 'booked_dp',
-                ]);
-
-                $statusTagihan = $nominalDp >= $totalSewaPeriode ? 'lunas' : 'dibayar_sebagian';
-                $labelSiklus = $siklusTagihan === 'per_6_bulan' ? 'Paket 6 Bulan' : 'Bulan Pertama';
-=======
-                /*
-                 * Status kamar tetap tersedia selama DP belum
-                 * diverifikasi Owner. Reservasi dilakukan pada
-                 * tahap persetujuan, bukan saat pengajuan.
-                 */
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-
-                /*
-                 * Membuat tagihan pertama.
-                 */
-                $tagihan = Tagihan::create([
-                    'booking_id' => $booking->id,
-                    'periode' => $periode,
-                    'jumlah' => $totalSewaPeriode,
-                    'denda' => 0,
-                    'tanggal_terbit' => $tanggalBayarDp->toDateString(),
-                    'tanggal_jatuh_tempo' => $rencanaCheckIn->toDateString(),
-<<<<<<< HEAD
-                    'status' => $statusTagihan,
-                    'keterangan' => 'Tagihan ' . $labelSiklus . ' Kamar ' . $kamar->nomor_kamar . ' (DP Booking)',
-=======
-                    'status' => 'menunggu_verifikasi',
-                    'keterangan' => 'Tagihan bulan pertama Kamar '
-                        . $kamar->nomor_kamar
-                        . ' (DP Booking)',
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-                ]);
-
-                $tagihan->forceFill([
-                    'nomor_invoice' => 'INV-'
-                        . $rencanaCheckIn->format('Ym')
-                        . '-'
-                        . str_pad(
-                            (string) $tagihan->id,
-                            4,
-                            '0',
-                            STR_PAD_LEFT
-                        ),
-                ])->save();
-
-                /*
-                 * Mencatat pembayaran DP.
-                 */
-                $pembayaran = Pembayaran::create([
-                    'tagihan_id' => $tagihan->id,
-                    'booking_id' => $booking->id,
-                    'jenis_pembayaran' => 'dp_booking',
-                    'user_id' => $user->id,
-                    'metode_pembayaran' => $validated['metode_pembayaran'],
-                    'jumlah_bayar' => $nominalDp,
-                    'tanggal_pembayaran' => $tanggalBayarDp->toDateString(),
-                    'bukti_pembayaran' => $buktiPath,
-                    'bukti_data' => $buktiData,
-                    'bukti_mime' => $buktiMime,
-                    'bukti_nama' => $buktiNama,
-                    'status' => 'menunggu_verifikasi',
-                    'tanggal_verifikasi' => null,
-                    'diverifikasi_oleh' => null,
-                    'catatan' => 'Pembayaran DP Booking Kamar '
-                        . $kamar->nomor_kamar,
-                ]);
-
-                return [
-                    'booking' => $booking,
-                    'kamar' => $kamar,
-<<<<<<< HEAD
-                    'sisa' => max(0, $totalSewaPeriode - $nominalDp),
-=======
-                    'sisa' => max(0, $hargaKamar - $nominalDp),
-                    'pembayaran' => $pembayaran,
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
-                ];
-            }, 3);
-        } catch (Throwable $e) {
-            /*
-             * Menghapus file privat jika transaksi gagal.
-             */
-            if ($buktiPath) {
-                Storage::disk('local')->delete($buktiPath);
-            }
-
-            throw $e;
-        }
-
-        return redirect()
-            ->route('penghuni.kamar.index')
-            ->with(
-                'success',
-                'Pengajuan booking Kamar '
-                . $result['kamar']->nomor_kamar
-                . ' dengan DP Rp '
-                . number_format(
-                    $result['booking']->nominal_dp,
-                    0,
-                    ',',
-                    '.'
-                )
-                . ' berhasil dikirim. Pembayaran sedang menunggu verifikasi Owner. '
-                . 'Estimasi sisa pelunasan saat check-in: Rp '
-                . number_format($result['sisa'], 0, ',', '.')
-                . '.'
+                $result['nominal_dp']
             );
+
+            return redirect()->away($snap['redirect_url']);
+        } catch (Throwable $e) {
+            return redirect()
+                ->route('penghuni.kamar.index')
+                ->with('error', 'Booking dibuat, tetapi gagal menghubungkan ke Midtrans: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -850,23 +546,24 @@ class KamarController extends Controller
         $userId = (int) $request->user()->id;
 
         $hasil = DB::transaction(function () use ($booking, $userId) {
-            /*
-             * Mengunci booking terlebih dahulu.
-             */
+            $pembayarans = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
             $dataBooking = Booking::query()
                 ->whereKey($booking->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            /*
-             * Memastikan booking milik user yang login
-             * sebelum mengakses pembayaran terkait.
-             */
-            abort_unless(
-                (int) $dataBooking->user_id === $userId,
-                403,
-                'Kamu tidak memiliki akses untuk membatalkan booking ini.'
-            );
+            if ((int) $dataBooking->user_id !== $userId) {
+                return [
+                    'ok' => false,
+                    'message' => 'Kamu tidak memiliki akses untuk membatalkan booking ini.',
+                ];
+            }
 
             if ($dataBooking->status !== 'menunggu') {
                 return [
@@ -875,31 +572,11 @@ class KamarController extends Controller
                 ];
             }
 
-            /*
-             * Mengunci seluruh pembayaran DP setelah
-             * kepemilikan booking terkonfirmasi.
-             */
-            $pembayarans = Pembayaran::query()
-                ->where('booking_id', $dataBooking->id)
-                ->where('jenis_pembayaran', 'dp_booking')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-
-            /*
-             * Menghitung DP yang sudah disetujui.
-             */
             $dpHangus = (int) $pembayarans
                 ->where('status', 'disetujui')
                 ->sum('jumlah_bayar');
 
-            /*
-             * Menolak pembayaran yang belum diverifikasi.
-             */
-            foreach (
-                $pembayarans->where('status', 'menunggu_verifikasi')
-                as $pembayaran
-            ) {
+            foreach ($pembayarans->where('status', 'menunggu_verifikasi') as $pembayaran) {
                 $pembayaran->update([
                     'status' => 'ditolak',
                     'tanggal_verifikasi' => now(),
@@ -907,30 +584,12 @@ class KamarController extends Controller
                 ]);
             }
 
-            /*
-             * Membatalkan booking.
-             */
             $dataBooking->update([
                 'status' => 'dibatalkan',
                 'dp_hangus' => $dpHangus,
                 'dibatalkan_at' => now(),
             ]);
 
-            /*
-             * Membatalkan tagihan booking yang belum lunas.
-             * Riwayat dan catatan pembayaran tetap dipertahankan.
-             */
-            Tagihan::query()
-                ->where('booking_id', $dataBooking->id)
-                ->whereNotIn('status', ['lunas'])
-                ->update([
-                    'status' => 'dibatalkan',
-                ]);
-
-            /*
-             * Memperbarui status kamar jika kamar masih tersedia
-             * pada database.
-             */
             $kamar = Kamar::query()
                 ->whereKey($dataBooking->kamar_id)
                 ->lockForUpdate()
@@ -946,18 +605,13 @@ class KamarController extends Controller
             ];
         }, 3);
 
-        if (!$hasil['ok']) {
+        if (! $hasil['ok']) {
             return back()->with('error', $hasil['message']);
         }
 
         $pesan = $hasil['dp_hangus'] > 0
             ? 'Booking dibatalkan. DP sebesar Rp '
-                . number_format(
-                    $hasil['dp_hangus'],
-                    0,
-                    ',',
-                    '.'
-                )
+                . number_format($hasil['dp_hangus'], 0, ',', '.')
                 . ' tercatat hangus sesuai kebijakan.'
             : 'Booking berhasil dibatalkan. Tidak ada DP yang hangus.';
 

@@ -1,18 +1,7 @@
-<<<<<<< HEAD
-﻿
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Profil Saya - KosHaven</title>
-=======
 @extends('layouts.penghuni')
 
 @section('page-title', 'Profil Saya')
 @section('page-subtitle', 'Kelola informasi akun dan keamanan')
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @push('styles')
 <style>
@@ -1156,57 +1145,16 @@
                 animation-iteration-count: 1 !important;
             }
         }
-<<<<<<< HEAD
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
-</head>
-=======
     
 /* Shared KosHaven Penghuni palette */
 :root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
 body { background:#F5F3EB !important; color:#24332D !important; }
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 </style>
 @endpush
 
-<<<<<<< HEAD
-@include('penghuni.partials.sidebar')
-
-<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
-
-<main class="main">
-
-    <header class="topbar">
-        <div class="topbar-left">
-            <button
-                class="menu-toggle"
-                id="menuToggle"
-                type="button"
-                aria-label="Buka navigasi"
-                aria-controls="sidebar"
-                aria-expanded="false"
-            >
-                <i class="bi bi-list"></i>
-            </button>
-
-            <div class="breadcrumb">
-                Akun / <strong>Profil Saya</strong>
-            </div>
-        </div>
-
-        <div class="topbar-right">
-            <span class="topbar-date" id="currentDate"></span>
-            @include('penghuni.partials.notification-bell')
-            <div class="topbar-avatar" id="topbarAvatar">AP</div>
-        </div>
-    </header>
-
-    <section class="content">
-=======
 @section('content')
 <section class="content">
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
         <div class="page-heading">
             <div class="eyebrow">PENGATURAN AKUN</div>

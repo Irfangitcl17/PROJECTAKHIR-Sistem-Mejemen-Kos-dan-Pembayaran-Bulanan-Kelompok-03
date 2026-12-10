@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -764,7 +764,6 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-public.css') }}">
 </head>
 <body>
 
@@ -774,7 +773,7 @@
             'name' => 'Kamar Minimalis Nyaman',
             'type' => 'KAMAR SINGLE',
             'status' => 'Tersedia',
-            'image' => 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1200&q=85',
+            'image' => asset('image/kamar%20single%201.jpeg'),
             'description' => 'Kamar dengan konsep minimalis yang dirancang untuk memberikan suasana istirahat yang nyaman dan tenang. Cocok untuk kamu yang membutuhkan tempat tinggal praktis dengan fasilitas sehari-hari.',
             'facilities' => ['WiFi', 'AC', 'Kamar Mandi']
         ],
@@ -783,7 +782,7 @@
             'name' => 'Kamar Modern Deluxe',
             'type' => 'KAMAR DELUXE',
             'status' => 'Tersedia',
-            'image' => 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=85',
+            'image' => asset('image/kamar%20single%202.jpeg'),
             'description' => 'Kamar dengan desain modern dan suasana yang lebih luas. Dilengkapi fasilitas untuk mendukung kenyamanan aktivitas dan waktu istirahat sehari-hari.',
             'facilities' => ['WiFi', 'AC', 'TV']
         ],
@@ -792,7 +791,7 @@
             'name' => 'Kamar Premium Eksklusif',
             'type' => 'KAMAR PREMIUM',
             'status' => 'Tersedia',
-            'image' => 'https://images.unsplash.com/photo-1615874959474-d609969a20ed?auto=format&fit=crop&w=1200&q=85',
+            'image' => asset('image/kamar%20double%201.jpeg'),
             'description' => 'Pilihan kamar dengan suasana yang lebih eksklusif dan fasilitas tambahan. Dirancang untuk memberikan pengalaman tinggal yang nyaman.',
             'facilities' => ['WiFi', 'AC', 'Pantry']
         ],
@@ -801,7 +800,7 @@
             'name' => 'Kamar Elegan dan Luas',
             'type' => 'KAMAR DELUXE',
             'status' => 'Penuh',
-            'image' => 'https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=1200&q=85',
+            'image' => asset('image/kamar%20double%202.jpeg'),
             'description' => 'Kamar dengan desain elegan dan ruang yang lebih luas. Pilihan ini memiliki fasilitas yang mendukung kebutuhan penghuni sehari-hari.',
             'facilities' => ['WiFi', 'AC', 'Lemari']
         ],
@@ -1088,11 +1087,7 @@
 
 <footer class="detail-footer">
 
-<<<<<<< HEAD
-    Â© {{ date('Y') }} KosHaven. All Rights Reserved.
-=======
     © {{ date('Y') }} <span>KosHaven.</span> All Rights Reserved.
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 </footer>
 

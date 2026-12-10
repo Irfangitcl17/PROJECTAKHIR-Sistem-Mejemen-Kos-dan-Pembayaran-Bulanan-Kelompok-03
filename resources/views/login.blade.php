@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -805,7 +805,6 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-public.css') }}">
 </head>
 
 <body>
@@ -886,13 +885,8 @@
                 <span>AKSES AKUN</span>
                 <h2>Selamat Datang!</h2>
                 <p>
-<<<<<<< HEAD
-                    Silakan masuk menggunakan email atau nomor telepon
-                    dan kata sandi yang sudah terdaftar.
-=======
                     Silakan masuk menggunakan alamat email dan kata sandi
                     yang sudah terdaftar.
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
                 </p>
             </div>
 
@@ -936,37 +930,37 @@
             >
                 @csrf
 
-                <!-- EMAIL ATAU NOMOR TELEPON -->
+                <!-- EMAIL -->
                 <div class="form-group">
 
-                    <label for="login">Email atau Nomor Telepon</label>
+                    <label for="email">Alamat Email</label>
 
-                    <div class="input-wrapper {{ ($errors->has('login') || $errors->has('email')) ? 'shake' : '' }}">
+                    <div class="input-wrapper {{ $errors->has('email') ? 'shake' : '' }}">
 
-                        <i class="bi bi-person-badge"></i>
+                        <i class="bi bi-envelope"></i>
 
                         <input
-                            type="text"
-                            id="login"
-                            name="login"
-                            placeholder="Contoh: nama@gmail.com atau 081234567890"
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="Masukkan alamat email"
                             autocomplete="username"
-                            value="{{ old('login', old('email')) }}"
+                            value="{{ old('email') }}"
                             maxlength="255"
                             required
                             autofocus
-                            aria-invalid="{{ ($errors->has('login') || $errors->has('email')) ? 'true' : 'false' }}"
-                            aria-describedby="{{ ($errors->has('login') || $errors->has('email')) ? 'loginError' : '' }}"
-                            class="{{ ($errors->has('login') || $errors->has('email')) ? 'is-invalid' : '' }}"
+                            aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
+                            aria-describedby="@error('email') emailError @enderror"
+                            class="@error('email') is-invalid @enderror"
                         >
 
                     </div>
 
-                    @if ($errors->has('login') || $errors->has('email'))
-                        <span class="field-error" id="loginError" role="alert">
-                            {{ $errors->first('login') ?: $errors->first('email') }}
+                    @error('email')
+                        <span class="field-error" id="emailError" role="alert">
+                            {{ $message }}
                         </span>
-                    @endif
+                    @enderror
 
                 </div>
 
@@ -1085,12 +1079,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const loginForm = document.getElementById('loginForm');
     const loginButton = document.getElementById('loginButton');
 
-<<<<<<< HEAD
-    const loginInput = document.getElementById('login');
-
-=======
     const emailInput = document.getElementById('email');
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     const forgotLink = document.getElementById('forgotLink');
 
     let isSubmitting = false;
@@ -1171,19 +1160,25 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    /* VALIDASI EMAIL / NOMOR TELEPON */
+    /* VALIDASI EMAIL */
 
-    if (loginInput) {
+    if (emailInput) {
 
-        loginInput.addEventListener('input', function () {
+        emailInput.addEventListener('input', function () {
             this.setCustomValidity('');
         });
 
-        loginInput.addEventListener('invalid', function () {
+        emailInput.addEventListener('invalid', function () {
 
             if (this.validity.valueMissing) {
 
-                this.setCustomValidity('Email atau nomor telepon wajib diisi.');
+                this.setCustomValidity('Alamat email wajib diisi.');
+
+            } else if (this.validity.typeMismatch) {
+
+                this.setCustomValidity(
+                    'Masukkan alamat email dengan format yang benar.'
+                );
 
             } else {
 
@@ -1245,8 +1240,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             }
 
-            if (loginInput) {
-                loginInput.value = loginInput.value.trim();
+            if (emailInput) {
+                emailInput.value = emailInput.value.trim();
             }
 
             if (!loginForm.checkValidity()) {

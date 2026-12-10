@@ -3,42 +3,63 @@
 namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
-<<<<<<< HEAD
 use App\Models\Complaint;
 use App\Models\DapurLog;
 use App\Models\Kamar;
+use App\Models\PetugasActivity;
 use App\Models\PetugasTask;
 use Illuminate\Http\RedirectResponse;
-=======
-use App\Models\PetugasActivity;
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class AktivitasController extends Controller
 {
-<<<<<<< HEAD
     public function index(): View
     {
-        $keluhanList = Complaint::with(['user', 'kamar', 'petugas'])
-            ->orderByRaw("CASE WHEN status = 'baru' THEN 0 WHEN status = 'diproses' THEN 1 ELSE 2 END")
-            ->latest()
-            ->get();
+        $activities = Schema::hasTable('petugas_activities')
+            ? PetugasActivity::query()
+                ->latest()
+                ->get()
+                ->map(function (PetugasActivity $activity): array {
+                    return [
+                        'id' => 'ACT-' . str_pad((string) $activity->id, 5, '0', STR_PAD_LEFT),
+                        'title' => $activity->title,
+                        'description' => $activity->description ?? '',
+                        'category' => $activity->category,
+                        'actor' => $activity->actor,
+                        'date' => $activity->created_at?->toIso8601String(),
+                    ];
+                })
+                ->values()
+            : collect();
 
-        $tugasList = PetugasTask::with(['petugas', 'kamar'])
-            ->orderByRaw("CASE WHEN status = 'terjadwal' THEN 0 WHEN status = 'dikerjakan' THEN 1 ELSE 2 END")
-            ->latest('tanggal_tugas')
-            ->latest('id')
-            ->get();
+        $keluhanList = Schema::hasTable('complaints')
+            ? Complaint::with(['user', 'kamar', 'petugas'])
+                ->orderByRaw("CASE WHEN status = 'baru' THEN 0 WHEN status = 'diproses' THEN 1 ELSE 2 END")
+                ->latest()
+                ->get()
+            : collect();
 
-        $dapurLogs = DapurLog::with('petugas')
-            ->latest()
-            ->take(10)
-            ->get();
+        $tugasList = Schema::hasTable('petugas_tasks')
+            ? PetugasTask::with(['petugas', 'kamar'])
+                ->orderByRaw("CASE WHEN status = 'terjadwal' THEN 0 WHEN status = 'dikerjakan' THEN 1 ELSE 2 END")
+                ->latest('tanggal_tugas')
+                ->latest('id')
+                ->get()
+            : collect();
+
+        $dapurLogs = Schema::hasTable('dapur_logs')
+            ? DapurLog::with('petugas')
+                ->latest()
+                ->take(10)
+                ->get()
+            : collect();
 
         $kamars = Kamar::orderBy('nomor_kamar')->get();
 
         return view('petugas.aktivitas', [
+            'activities' => $activities,
             'keluhanList' => $keluhanList,
             'tugasList' => $tugasList,
             'dapurLogs' => $dapurLogs,
@@ -105,32 +126,3 @@ class AktivitasController extends Controller
         return back()->with('success', 'Status tugas petugas berhasil diperbarui.');
     }
 }
-=======
-    public function index(Request $request): View
-    {
-        $activities = PetugasActivity::query()
-            ->latest()
-            ->get()
-            ->map(function (PetugasActivity $activity): array {
-                return [
-                    'id' => 'ACT-' . str_pad(
-                        (string) $activity->id,
-                        5,
-                        '0',
-                        STR_PAD_LEFT
-                    ),
-                    'title' => $activity->title,
-                    'description' => $activity->description ?? '',
-                    'category' => $activity->category,
-                    'actor' => $activity->actor,
-                    'date' => $activity->created_at?->toIso8601String(),
-                ];
-            })
-            ->values();
-
-        return view('petugas.aktivitas', [
-            'activities' => $activities,
-        ]);
-    }
-}
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e

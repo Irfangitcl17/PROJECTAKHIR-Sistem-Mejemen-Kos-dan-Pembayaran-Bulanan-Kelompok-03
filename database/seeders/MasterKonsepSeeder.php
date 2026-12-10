@@ -17,13 +17,8 @@ class MasterKonsepSeeder extends Seeder
     public function run(): void
     {
         // 1. Akun Uji untuk 3 Role (Owner, Petugas, User)
-<<<<<<< HEAD
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@kos.test'],
-=======
         $owner = User::updateOrCreate(
-            ['email' => 'owner@kos.test'],
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
+            ['email' => 'admin@kos.test'],
             [
                 'name' => 'Owner KosHaven',
                 'phone' => '08815693992',
@@ -95,6 +90,7 @@ class MasterKonsepSeeder extends Seeder
                     'jenis_kamar_mandi' => 'dalam_kamar',
                     'status' => 'tersedia',
                     'fasilitas' => ['AC', 'Wi-Fi', 'Lemari', 'Meja'],
+                    'foto' => 'image/kamar single 1.jpeg',
                     'deskripsi' => 'Kamar Single nyaman dengan kamar mandi dalam dan sirkulasi udara baik.',
                 ],
                 [
@@ -106,6 +102,7 @@ class MasterKonsepSeeder extends Seeder
                     'jenis_kamar_mandi' => 'bersama',
                     'status' => 'tersedia',
                     'fasilitas' => ['Wi-Fi', 'Lemari', 'Meja'],
+                    'foto' => 'image/kamar single 2.jpeg',
                     'deskripsi' => 'Kamar Single ekonomis dekat area dapur bersama.',
                 ],
                 [
@@ -117,6 +114,7 @@ class MasterKonsepSeeder extends Seeder
                     'jenis_kamar_mandi' => 'dalam_kamar',
                     'status' => 'tersedia',
                     'fasilitas' => ['AC', 'Wi-Fi', 'Lemari', 'Meja', 'Laundry'],
+                    'foto' => 'image/kamar double 1.jpeg',
                     'deskripsi' => 'Kamar Double luas untuk 2 orang lengkap dengan AC dan kamar mandi dalam.',
                 ],
             ];
@@ -152,13 +150,8 @@ class MasterKonsepSeeder extends Seeder
             'tenggat_dp_jam' => '24', // batas bayar DP 24 jam
             'kebijakan_dp' => 'DP minimal 30% dibayarkan maksimal 24 jam setelah booking di KosHaven. Pembatalan sepihak oleh calon penghuni menyebabkan DP hangus 50%.',
             'nominal_deposit_default' => '500000',
-<<<<<<< HEAD
             'masa_tenggang_hari' => '0', // denda berlaku langsung setelah tanggal jatuh tempo
             'denda_harian' => '25000', // Rp 25.000 per hari keterlambatan
-=======
-            'masa_tenggang_hari' => '5', // 5 hari masa tenggang setelah jatuh tempo
-            'denda_harian' => '100000', // Rp 100.000 per hari setelah masa tenggang
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         ];
 
         foreach ($settings as $key => $value) {

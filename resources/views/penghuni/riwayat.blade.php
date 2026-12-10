@@ -1,18 +1,7 @@
-<<<<<<< HEAD
-﻿
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#191D22">
-    <title>Riwayat Pembayaran - KosHaven</title>
-=======
 @extends('layouts.penghuni')
 
 @section('page-title', 'Riwayat Pembayaran')
 @section('page-subtitle', 'Pantau transaksi dan status pembayaran')
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @push('styles')
 <style>
@@ -1333,32 +1322,19 @@
                 transition-duration: .01ms !important;
             }
         }
-<<<<<<< HEAD
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
-</head>
-=======
     
 /* Shared KosHaven Penghuni palette */
 :root { --primary:#24483D; --primary-light:#527665; --primary-soft:rgba(36,72,61,.10); --background:#F5F3EB; --sidebar:#24483D; --sidebar-bg:#24483D; --surface:#FFFFFF; --surface-2:#EAF1EB; --surface-3:#E2E9E2; --text:#24332D; --muted:#75817A; --muted-dark:#8A958D; --border:rgba(36,72,61,.12); --silver:#66756C; --green:#527665; --yellow:#C69B62; --shadow:0 18px 50px rgba(28,55,44,.10); }
 body { background:#F5F3EB !important; color:#24332D !important; }
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 </style>
 @endpush
 
-<<<<<<< HEAD
-    <!-- SIDEBAR -->
-    @include('penghuni.partials.sidebar')
-
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-=======
 @section('content')
 <!-- SIDEBAR -->
     
 
     
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
     <!-- MAIN -->
     
@@ -1436,9 +1412,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 <div>
                     <strong>Informasi Riwayat Pembayaran</strong>
                     <p>
-                        Riwayat pembayaran akan diperbarui sesuai status pemeriksaan
-                        petugas. Transaksi yang berstatus Lunas dapat dicetak sebagai
-                        bukti pembayaran.
+                        Riwayat pembayaran diperbarui otomatis melalui Midtrans Payment Gateway.
+                        Transaksi yang berstatus Lunas dapat dicetak sebagai bukti pembayaran resmi.
                     </p>
                 </div>
             </div>
@@ -1543,7 +1518,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             </section>
 
             <footer class="footer">
-                Â© 2026 KosHaven. Sistem Manajemen Kos.
+                © 2026 KosHaven. Sistem Manajemen Kos.
             </footer>
 
         </div>
@@ -2078,8 +2053,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             } else if (bill.status === 'Menunggu Konfirmasi') {
                 rejectionContainer.innerHTML = `
                     <div class="rejection-note pending-note">
-                        Pembayaran sedang menunggu pemeriksaan petugas.
-                        Bukti ini belum menjadi tanda pembayaran lunas.
+                        Pembayaran sedang menunggu penyelesaian di Midtrans.
+                        Status akan otomatis berubah menjadi Lunas setelah transaksi berhasil.
                     </div>
                 `;
             } else {

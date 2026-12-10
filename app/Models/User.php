@@ -81,19 +81,11 @@ class User extends Authenticatable
     }
 
     /**
-<<<<<<< HEAD
      * Alias kompatibilitas untuk Owner / Admin.
-=======
-     * Memeriksa apakah pengguna adalah Owner.
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
      */
-    public function isOwner(): bool
+    public function isAdmin(): bool
     {
-<<<<<<< HEAD
         return $this->isOwner();
-=======
-        return $this->hasRole('owner');
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 
     /**
@@ -110,36 +102,11 @@ class User extends Authenticatable
     }
 
     /**
-<<<<<<< HEAD
      * Alias kompatibilitas untuk User / Penghuni.
-=======
-     * Memeriksa apakah pengguna adalah User.
-     */
-    public function isUser(): bool
-    {
-        return $this->hasRole('user');
-    }
-
-    /**
-     * Alias kompatibilitas sementara untuk kode lama.
-     *
-     * @deprecated Gunakan isOwner().
-     */
-    public function isAdmin(): bool
-    {
-        return $this->isOwner();
-    }
-
-    /**
-     * Alias kompatibilitas sementara untuk kode lama.
-     *
-     * @deprecated Gunakan isUser().
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
      */
     public function isPenghuni(): bool
     {
         return $this->isUser();
-<<<<<<< HEAD
     }
 
     public function getRoleLabelAttribute(): string
@@ -164,8 +131,6 @@ class User extends Authenticatable
         };
 
         return $prefix . '-' . str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
-=======
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 
     /**
@@ -211,7 +176,6 @@ class User extends Authenticatable
         return $this->hasMany(Contract::class);
     }
 
-<<<<<<< HEAD
     public function complaints(): HasMany
     {
         return $this->hasMany(Complaint::class);
@@ -230,7 +194,8 @@ class User extends Authenticatable
     public function petugasTasks(): HasMany
     {
         return $this->hasMany(PetugasTask::class, 'petugas_id');
-=======
+    }
+
     /**
      * Jadwal kebersihan yang ditugaskan kepada user.
      */
@@ -251,6 +216,5 @@ class User extends Authenticatable
             JadwalKebersihan::class,
             'dibuat_oleh'
         );
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 }

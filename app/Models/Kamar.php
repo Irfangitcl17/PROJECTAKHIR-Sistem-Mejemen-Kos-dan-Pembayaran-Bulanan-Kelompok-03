@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Storage;
 
 class Kamar extends Model
 {
@@ -41,6 +42,96 @@ class Kamar extends Model
     public function getHargaFormatAttribute(): string
     {
         return 'Rp ' . number_format($this->harga, 0, ',', '.');
+    }
+
+    /**
+     * Memetakan path foto lokal default di public/image atau public/images sesuai tipe kamar.
+     */
+    public static function defaultFotoForTipe(?string $tipe = 'single', int $index = 0): string
+    {
+        $isDouble = strtolower((string) $tipe) === 'double';
+        $variant = abs($index) % 2 === 1 ? 2 : 1;
+
+        $candidates = $isDouble
+            ? [
+                "image/kamar double {$variant}.jpeg",
+                "images/kamar double {$variant}.jpeg",
+                'image/kamar double 1.jpeg',
+                'images/kamar double 1.jpeg',
+                'image/gambar 2.jpeg',
+            ]
+            : [
+                "image/kamar single {$variant}.jpeg",
+                "images/kamar single {$variant}.jpeg",
+                'image/kamar single 1.jpeg',
+                'images/kamar single 1.jpeg',
+                'image/gambar 1.jpeg',
+            ];
+
+        foreach ($candidates as $candidate) {
+            if (is_file(public_path($candidate))) {
+                return $candidate;
+            }
+        }
+
+        return 'image/gambar 1.jpeg';
+    }
+
+    /**
+     * Encode setiap segmen path asset agar spasi/karakter khusus aman di URL produksi.
+     */
+    public static function encodePublicPath(string $relativePath): string
+    {
+        $normalized = ltrim(str_replace('\\', '/', $relativePath), '/');
+        $segments = array_map('rawurlencode', array_filter(explode('/', $normalized), fn ($s) => $s !== ''));
+
+        return implode('/', $segments);
+    }
+
+    /**
+     * URL foto kamar yang selalu valid (mendukung public/image, public/images, dan storage).
+     */
+    public function getFotoUrlAttribute(): string
+    {
+        $raw = trim((string) ($this->foto ?? ''));
+
+        if ($raw !== '') {
+            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+                return $raw;
+            }
+
+            $clean = ltrim(str_replace('\\', '/', $raw), '/');
+            if (str_starts_with($clean, 'public/')) {
+                $clean = substr($clean, 7);
+            }
+
+            // 1. Jika path berada langsung di public/ (mis. image/... atau images/...)
+            if (is_file(public_path($clean))) {
+                return asset(self::encodePublicPath($clean));
+            }
+
+            // 2. Jika path diawali storage/...
+            if (str_starts_with($clean, 'storage/')) {
+                if (is_file(public_path($clean))) {
+                    return asset(self::encodePublicPath($clean));
+                }
+                $storageRel = substr($clean, 8);
+                if (Storage::disk('public')->exists($storageRel)) {
+                    return asset(self::encodePublicPath($clean));
+                }
+            }
+
+            // 3. Jika path relatif dari disk public (mis. kamar/xxx.jpg)
+            if (is_file(public_path('storage/' . $clean)) || Storage::disk('public')->exists($clean)) {
+                return asset(self::encodePublicPath('storage/' . $clean));
+            }
+        }
+
+        // Fallback otomatis ke foto kamar lokal yang ikut ter-deploy di public/image
+        $angkaNomor = (int) preg_replace('/\D/', '', (string) $this->nomor_kamar);
+        $index = $angkaNomor > 0 ? $angkaNomor - 1 : (int) ($this->id ?? 0);
+
+        return asset(self::encodePublicPath(self::defaultFotoForTipe($this->tipe, $index)));
     }
 
     /**

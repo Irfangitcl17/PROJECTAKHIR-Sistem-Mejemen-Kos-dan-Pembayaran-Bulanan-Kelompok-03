@@ -1,18 +1,7 @@
-<<<<<<< HEAD
-﻿
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Laporan Admin - KosHaven</title>
-=======
 @extends('layouts.admin')
 
 @section('page-title', 'Laporan')
 @section('page-subtitle', 'Rekap dan informasi pengelolaan KosHaven')
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @push('styles')
 <style>
@@ -1407,11 +1396,6 @@
             text-align: center;
             flex-shrink: 0;
         }
-<<<<<<< HEAD
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
-</head>
-=======
     
 /* Integrasi dengan layouts.admin: sidebar/header disediakan oleh layout bersama. */
 body { background: #F5F3EB !important; color: #24332D !important; min-height: 100vh; }
@@ -1423,7 +1407,6 @@ body { background: #F5F3EB !important; color: #24332D !important; min-height: 10
 .report-page .report-footer { color: #75817A; border-color: #E5E9E3; }
 @media (max-width: 768px) { .report-page { padding: 20px 16px 28px; } }
 @media (max-width: 480px) { .report-page { padding: 16px 12px 24px; } }
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 </style>
 @endpush

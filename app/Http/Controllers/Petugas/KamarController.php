@@ -3,16 +3,18 @@
 namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
-<<<<<<< HEAD
 use App\Models\Booking;
 use App\Models\DapurLog;
 use App\Models\Expense;
 use App\Models\Kamar;
 use App\Models\PetugasTask;
 use App\Services\BookingDpService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class KamarController extends Controller
@@ -23,26 +25,123 @@ class KamarController extends Controller
 
     public function index(): View
     {
-        $kamars = Kamar::with(['bookings' => function ($q) {
-            $q->whereIn('status', ['disetujui', 'menunggu'])->with('user')->latest('id');
-        }])
+        $kamars = Kamar::query()
+            ->with([
+                'bookings' => function ($q) {
+                    $q->whereIn('status', ['disetujui', 'menunggu'])->with('user')->latest('id');
+                },
+                'contracts.user',
+                'facilities',
+            ])
+            ->orderBy('lantai')
             ->orderBy('nomor_kamar')
             ->get();
 
-        $dapurTerbaru = DapurLog::with('petugas')->latest()->first();
-        $riwayatDapur = DapurLog::with('petugas')->latest()->take(10)->get();
+        $totalKamar = $kamars->count();
+        $totalTerisi = $kamars->where('status', 'terisi')->count();
+        $totalKosong = $kamars->where('status', 'tersedia')->count();
+        $totalMaintenance = $kamars->where('status', 'maintenance')->count();
+        $totalBooked = $kamars->where('status', 'booked_dp')->count();
 
-        $tugasKebersihan = PetugasTask::with(['kamar', 'petugas'])
-            ->where('peran_tugas', 'pembersih')
-            ->latest()
-            ->take(10)
-            ->get();
+        $dapurTerbaru = Schema::hasTable('dapur_logs')
+            ? DapurLog::with('petugas')->latest()->first()
+            : null;
+        $riwayatDapur = Schema::hasTable('dapur_logs')
+            ? DapurLog::with('petugas')->latest()->take(10)->get()
+            : collect();
+
+        $tugasKebersihan = Schema::hasTable('petugas_tasks')
+            ? PetugasTask::with(['kamar', 'petugas'])
+                ->where('peran_tugas', 'pembersih')
+                ->latest()
+                ->take(10)
+                ->get()
+            : collect();
 
         return view('petugas.kamar', [
             'kamars' => $kamars,
+            'totalKamar' => $totalKamar,
+            'totalTerisi' => $totalTerisi,
+            'totalKosong' => $totalKosong,
+            'totalMaintenance' => $totalMaintenance,
+            'totalBooked' => $totalBooked,
             'dapurTerbaru' => $dapurTerbaru,
             'riwayatDapur' => $riwayatDapur,
             'tugasKebersihan' => $tugasKebersihan,
+        ]);
+    }
+
+    public function updateKondisi(Request $request, Kamar $kamar): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:tersedia,maintenance',
+            'catatan' => 'nullable|string|max:250',
+        ], [
+            'status.required' => 'Kondisi kamar wajib dipilih.',
+            'status.in' => 'Kondisi kamar tidak valid.',
+            'catatan.max' => 'Catatan maksimal 250 karakter.',
+        ]);
+
+        DB::transaction(function () use ($kamar, $validated) {
+            $dataKamar = Kamar::query()
+                ->whereKey($kamar->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($dataKamar->status, ['tersedia', 'maintenance'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Kamar sedang digunakan atau memiliki booking aktif.',
+                ]);
+            }
+
+            if ($validated['status'] === 'maintenance') {
+                if ($dataKamar->jumlah_penghuni > 0) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kamar masih memiliki penghuni.',
+                    ]);
+                }
+
+                $bookingAktif = $dataKamar->bookings()
+                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->whereDoesntHave('contract')
+                    ->exists();
+
+                if ($bookingAktif) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kamar memiliki booking aktif.',
+                    ]);
+                }
+            }
+
+            if ($validated['status'] === 'tersedia') {
+                $bookingAktif = $dataKamar->bookings()
+                    ->whereIn('status', ['menunggu', 'disetujui'])
+                    ->whereDoesntHave('contract')
+                    ->exists();
+
+                if ($bookingAktif) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kamar memiliki booking aktif.',
+                    ]);
+                }
+
+                if ($dataKamar->jumlah_penghuni >= $dataKamar->kapasitas) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kapasitas kamar sudah penuh.',
+                    ]);
+                }
+            }
+
+            $dataKamar->update([
+                'status' => $validated['status'],
+            ]);
+        }, 3);
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['status'] === 'maintenance'
+                ? 'Kamar berhasil ditandai sebagai Perbaikan.'
+                : 'Kamar berhasil dikembalikan menjadi Kosong.',
         ]);
     }
 
@@ -134,130 +233,5 @@ class KamarController extends Controller
         });
 
         return back()->with('success', 'Laporan peninjauan Dapur & Gas berhasil diperbarui.');
-=======
-use App\Models\Kamar;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
-use Illuminate\Http\JsonResponse;
-
-class KamarController extends Controller
-{
-    public function index(): View
-    {
-        $kamars = Kamar::query()
-            ->with([
-                'bookings' => function ($query) {
-                    $query->with('user')
-                        ->whereIn('status', ['menunggu', 'disetujui'])
-                        ->latest('id');
-                },
-                'contracts.user',
-                'facilities',
-            ])
-            ->orderBy('lantai')
-            ->orderBy('nomor_kamar')
-            ->get();
-
-        $totalKamar = $kamars->count();
-
-        $totalTerisi = $kamars->where('status', 'terisi')->count();
-
-        $totalKosong = $kamars->where('status', 'tersedia')->count();
-
-        $totalMaintenance = $kamars->where('status', 'maintenance')->count();
-
-        $totalBooked = $kamars->where('status', 'booked_dp')->count();
-
-        return view('petugas.kamar', compact(
-            'kamars',
-            'totalKamar',
-            'totalTerisi',
-            'totalKosong',
-            'totalMaintenance',
-            'totalBooked'
-        ));
-    }
-
-    public function updateKondisi(
-        Request $request,
-        Kamar $kamar
-    ): JsonResponse {
-        $validated = $request->validate([
-            'status' => 'required|in:tersedia,maintenance',
-            'catatan' => 'nullable|string|max:250',
-        ], [
-            'status.required' => 'Kondisi kamar wajib dipilih.',
-            'status.in' => 'Kondisi kamar tidak valid.',
-            'catatan.max' => 'Catatan maksimal 250 karakter.',
-        ]);
-
-        DB::transaction(function () use ($kamar, $validated) {
-            $dataKamar = Kamar::query()
-                ->whereKey($kamar->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (!in_array(
-                $dataKamar->status,
-                ['tersedia', 'maintenance'],
-                true
-            )) {
-                throw ValidationException::withMessages([
-                    'status' => 'Kamar sedang digunakan atau memiliki booking aktif.',
-                ]);
-            }
-
-            if ($validated['status'] === 'maintenance') {
-                if ($dataKamar->jumlah_penghuni > 0) {
-                    throw ValidationException::withMessages([
-                        'status' => 'Kamar masih memiliki penghuni.',
-                    ]);
-                }
-
-                $bookingAktif = $dataKamar->bookings()
-                    ->whereIn('status', ['menunggu', 'disetujui'])
-                    ->whereDoesntHave('contract')
-                    ->exists();
-
-                if ($bookingAktif) {
-                    throw ValidationException::withMessages([
-                        'status' => 'Kamar memiliki booking aktif.',
-                    ]);
-                }
-            }
-
-            if ($validated['status'] === 'tersedia') {
-                $bookingAktif = $dataKamar->bookings()
-                    ->whereIn('status', ['menunggu', 'disetujui'])
-                    ->whereDoesntHave('contract')
-                    ->exists();
-
-                if ($bookingAktif) {
-                    throw ValidationException::withMessages([
-                        'status' => 'Kamar memiliki booking aktif.',
-                    ]);
-                }
-
-                if ($dataKamar->jumlah_penghuni >= $dataKamar->kapasitas) {
-                    throw ValidationException::withMessages([
-                        'status' => 'Kapasitas kamar sudah penuh.',
-                    ]);
-                }
-            }
-
-            $dataKamar->update([
-                'status' => $validated['status'],
-            ]);
-        }, 3);
-
-        return response()->json([
-            'success' => true,
-            'message' => $validated['status'] === 'maintenance'
-                ? 'Kamar berhasil ditandai sebagai Perbaikan.'
-                : 'Kamar berhasil dikembalikan menjadi Kosong.',
-        ]);
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
     }
 }

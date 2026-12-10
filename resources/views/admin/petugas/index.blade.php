@@ -1,16 +1,5 @@
-<<<<<<< HEAD
-﻿
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Data Petugas - KosHaven</title>
-=======
 
 @extends('layouts.admin')
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
 @section('page-title', 'Data Petugas')
 @section('page-subtitle', 'Kelola akun dan informasi petugas KosHaven.')
@@ -749,23 +738,8 @@
 </style>
 @endpush
 
-<<<<<<< HEAD
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
-                animation-duration: .01ms !important;
-            }
-        }
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/koshaven-theme.css') }}">
-</head>
-=======
 @section('content')
 <div class="staff-page">
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
 
     {{-- BREADCRUMB DAN WELCOME --}}
     <section class="staff-welcome">
@@ -1024,36 +998,8 @@
                         </tr>
                     @endforelse
 
-<<<<<<< HEAD
-                            @endforeach
-
-                            @if($petugas->hasMorePages())
-                                <a href="{{ $petugas->nextPageUrl() }}"
-                                   aria-label="Halaman berikutnya">
-                                    <i class="bi bi-chevron-right"></i>
-                                </a>
-                            @else
-                                <span class="disabled">
-                                    <i class="bi bi-chevron-right"></i>
-                                </span>
-                            @endif
-
-                        </div>
-
-                    </div>
-
-                @endif
-
-            </section>
-
-            <div class="footer">
-                Â© {{ date('Y') }} KosHaven. Sistem Manajemen Kos.
-            </div>
-
-=======
                 </tbody>
             </table>
->>>>>>> 8d7249d787778751fcbca1077b7b650e11beff3e
         </div>
 
         {{-- PAGINATION --}}

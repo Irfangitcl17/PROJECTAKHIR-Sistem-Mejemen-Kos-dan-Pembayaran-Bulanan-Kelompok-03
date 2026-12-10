@@ -132,8 +132,7 @@ class PembayaranController extends Controller
                     'date' => $pembayaran->tanggal_pembayaran
                         ?->toDateString() ?? '',
 
-                    'method' => $methodMap[$rawMethod]
-                        ?? ucfirst((string) $pembayaran->metode_pembayaran),
+                    'method' => $pembayaran->metode_label,
 
                     'reference' => $pembayaran->referensi_gateway
                         ?: ($pembayaran->tagihan?->nomor_invoice
