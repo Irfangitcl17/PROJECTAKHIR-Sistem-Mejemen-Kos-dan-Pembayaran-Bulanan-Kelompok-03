@@ -90,6 +90,7 @@ class TagihanController extends Controller
                         'tanggal_pembayaran',
                         'bukti_pembayaran',
                         'referensi_gateway',
+                        'snap_token',
                         'gateway_redirect_url',
                         'gateway_status',
                         'status',
@@ -267,6 +268,10 @@ class TagihanController extends Controller
 
                         'midtrans_order_id' => $pembayaran->metode_pembayaran === 'midtrans'
                             ? $pembayaran->referensi_gateway
+                            : null,
+
+                        'midtrans_snap_token' => ($pembayaran->metode_pembayaran === 'midtrans' && $pembayaran->status === 'menunggu_verifikasi')
+                            ? $pembayaran->snap_token
                             : null,
 
                         'midtrans_redirect_url' => ($pembayaran->metode_pembayaran === 'midtrans' && $pembayaran->status === 'menunggu_verifikasi')

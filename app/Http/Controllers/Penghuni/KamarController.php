@@ -159,6 +159,12 @@ class KamarController extends Controller
             'bankAccounts' => $bankAccounts,
             'keluhanList' => $keluhanList,
             'pengajuanBerhenti' => $pengajuanBerhenti,
+            'midtransConfig' => [
+                'enabled' => $this->midtransService->isConfigured(),
+                'client_key' => $this->midtransService->clientKey(),
+                'is_production' => $this->midtransService->isProduction(),
+                'snap_script_url' => $this->midtransService->snapScriptUrl(),
+            ],
         ]);
     }
 
@@ -323,8 +329,25 @@ class KamarController extends Controller
                 $result['nominal_dp']
             );
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'snap_token' => $snap['snap_token'],
+                    'redirect_url' => $snap['redirect_url'],
+                    'client_key' => $snap['client_key'],
+                    'check_status_url' => route('penghuni.midtrans.status', $snap['pembayaran']),
+                ]);
+            }
+
             return redirect()->away($snap['redirect_url']);
         } catch (Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Booking dibuat, tetapi gagal menghubungkan ke Midtrans: ' . $e->getMessage(),
+                ], 422);
+            }
+
             return redirect()
                 ->route('penghuni.kamar.index')
                 ->with('error', 'Booking dibuat, tetapi gagal menghubungkan ke Midtrans: ' . $e->getMessage());

@@ -1979,8 +1979,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 if (c.kuitansi_url) {
                     links.push(`<a href="${escapeHTML(c.kuitansi_url)}" target="_blank" rel="noopener noreferrer">Kuitansi</a>`);
                 }
-                if (c.midtrans_redirect_url) {
-                    links.push(`<a href="${escapeHTML(c.midtrans_redirect_url)}" target="_blank" rel="noopener noreferrer" style="color:#0D9488;font-weight:600;">Lanjutkan Bayar</a>`);
+                if (c.midtrans_snap_token || c.midtrans_redirect_url) {
+                    links.push(`<a href="javascript:void(0)" onclick="continueMidtransPayment('${escapeHTML(c.midtrans_snap_token || '')}', '${escapeHTML(c.midtrans_check_url || '')}', '${escapeHTML(c.midtrans_redirect_url || '')}')" style="color:#0D9488;font-weight:600;">Lanjutkan Bayar</a>`);
                 }
                 if (c.midtrans_check_url && !midtransConfig?.is_production) {
                     links.push(`<a href="javascript:void(0)" onclick="openMidtransSimulator('${escapeHTML(c.midtrans_check_url)}')" style="color:#2563EB;font-weight:600;">Bayar di Simulator</a>`);
@@ -2103,6 +2103,74 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             autoSyncAfterReturn();
         }
     });
+
+    function ensureSnapScriptLoaded(clientKey) {
+        return new Promise((resolve) => {
+            if (window.snap) {
+                resolve(true);
+                return;
+            }
+            if (!clientKey || !midtransConfig?.snap_script_url) {
+                resolve(false);
+                return;
+            }
+            const existing = document.querySelector('script[data-midtrans-snap]');
+            if (existing) {
+                existing.addEventListener('load', () => resolve(Boolean(window.snap)));
+                existing.addEventListener('error', () => resolve(false));
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = midtransConfig.snap_script_url;
+            script.setAttribute('data-client-key', clientKey);
+            script.setAttribute('data-midtrans-snap', '1');
+            script.onload = () => resolve(Boolean(window.snap));
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+    }
+
+    async function openSnapPopup(snapToken, checkStatusUrl, redirectUrl, clientKey) {
+        const key = clientKey || midtransConfig?.client_key || '';
+        const loaded = snapToken && key ? await ensureSnapScriptLoaded(key) : false;
+
+        if (loaded && window.snap && snapToken) {
+            closeModal('detailModal');
+            closeModal('paymentModal');
+            window.snap.pay(snapToken, {
+                onSuccess: function () {
+                    if (checkStatusUrl) {
+                        checkMidtransStatus(checkStatusUrl);
+                    } else {
+                        window.location.reload();
+                    }
+                },
+                onPending: function () {
+                    showToast('Transaksi Midtrans dibuat (Pending). Selesaikan pembayaran Anda.');
+                    setTimeout(() => window.location.reload(), 1000);
+                },
+                onError: function () {
+                    showToast('Terjadi kesalahan pada pembayaran Midtrans.');
+                },
+                onClose: function () {
+                    showToast('Popup Midtrans ditutup. Anda bisa melanjutkan atau membatalkan transaksi di riwayat.');
+                    setTimeout(() => window.location.reload(), 900);
+                },
+            });
+            return true;
+        }
+
+        if (redirectUrl) {
+            window.location.href = redirectUrl;
+            return true;
+        }
+
+        return false;
+    }
+
+    function continueMidtransPayment(snapToken, checkStatusUrl, redirectUrl) {
+        openSnapPopup(snapToken, checkStatusUrl, redirectUrl, midtransConfig?.client_key || '');
+    }
 
     async function checkMidtransStatus(url) {
         if (!url) return;
@@ -2344,27 +2412,13 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 return;
             }
 
-            if (window.snap && data.snap_token && data.client_key) {
-                closeModal('paymentModal');
-                window.snap.pay(data.snap_token, {
-                    onSuccess: function () {
-                        checkMidtransStatus(data.check_status_url);
-                    },
-                    onPending: function () {
-                        showToast('Transaksi Midtrans dibuat (Pending). Selesaikan pembayaran Anda.');
-                        setTimeout(() => window.location.reload(), 1000);
-                    },
-                    onError: function () {
-                        showToast('Terjadi kesalahan pada pembayaran Midtrans.');
-                    },
-                    onClose: function () {
-                        showToast('Popup Midtrans ditutup. Anda bisa melanjutkan atau membatalkan transaksi di riwayat.');
-                        setTimeout(() => window.location.reload(), 900);
-                    },
-                });
-            } else if (data.redirect_url) {
-                window.location.href = data.redirect_url;
-            } else {
+            const opened = await openSnapPopup(
+                data.snap_token,
+                data.check_status_url,
+                data.redirect_url,
+                data.client_key
+            );
+            if (!opened) {
                 errBox.textContent = 'URL pembayaran Midtrans tidak tersedia.';
                 errBox.style.display = 'block';
             }

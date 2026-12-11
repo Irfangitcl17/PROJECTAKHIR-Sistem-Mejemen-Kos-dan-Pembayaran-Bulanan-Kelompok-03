@@ -1957,11 +1957,16 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                 </a>
                             @endif
                         @elseif($dpPembayaran && $dpPembayaran->metode_pembayaran === 'midtrans' && $dpPembayaran->status === 'menunggu_verifikasi')
-                            @if($dpPembayaran->gateway_redirect_url)
-                                <a href="{{ $dpPembayaran->gateway_redirect_url }}" target="_blank" rel="noopener noreferrer" class="button button-primary" style="text-decoration:none;background:#0D9488;border-color:#0D9488;">
+                            @if($dpPembayaran->snap_token || $dpPembayaran->gateway_redirect_url)
+                                <button
+                                    type="button"
+                                    class="button button-primary"
+                                    style="background:#0D9488;border-color:#0D9488;"
+                                    onclick="openDpSnapPopup(@js($dpPembayaran->snap_token ?? ''), @js(route('penghuni.midtrans.status', $dpPembayaran)), @js($dpPembayaran->gateway_redirect_url ?? ''), @js($midtransConfig['client_key'] ?? ''))"
+                                >
                                     <i class="bi bi-credit-card-2-front"></i>
                                     Lanjutkan Bayar DP (Midtrans)
-                                </a>
+                                </button>
                             @endif
                             @if(!config('services.midtrans.is_production'))
                                 <button
@@ -2496,8 +2501,133 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    @if(!empty($midtransConfig['enabled']) && !empty($midtransConfig['client_key']))
+        <script src="{{ $midtransConfig['snap_script_url'] }}" data-client-key="{{ $midtransConfig['client_key'] }}"></script>
+    @endif
+
     <script>
+        const dpMidtransConfig = @json($midtransConfig ?? ['enabled' => false]);
+
+        function ensureDpSnapScript(clientKey) {
+            return new Promise((resolve) => {
+                if (window.snap) {
+                    resolve(true);
+                    return;
+                }
+                if (!clientKey || !dpMidtransConfig?.snap_script_url) {
+                    resolve(false);
+                    return;
+                }
+                const existing = document.querySelector('script[data-dp-midtrans-snap]');
+                if (existing) {
+                    existing.addEventListener('load', () => resolve(Boolean(window.snap)));
+                    existing.addEventListener('error', () => resolve(false));
+                    return;
+                }
+                const s = document.createElement('script');
+                s.src = dpMidtransConfig.snap_script_url;
+                s.setAttribute('data-client-key', clientKey);
+                s.setAttribute('data-dp-midtrans-snap', '1');
+                s.onload = () => resolve(Boolean(window.snap));
+                s.onerror = () => resolve(false);
+                document.head.appendChild(s);
+            });
+        }
+
+        async function openDpSnapPopup(snapToken, checkStatusUrl, redirectUrl, clientKey) {
+            const key = clientKey || dpMidtransConfig?.client_key || '';
+            const loaded = snapToken && key ? await ensureDpSnapScript(key) : false;
+
+            if (loaded && window.snap && snapToken) {
+                window.snap.pay(snapToken, {
+                    onSuccess: async function () {
+                        if (checkStatusUrl) {
+                            try {
+                                await fetch(checkStatusUrl, {
+                                    method: 'POST',
+                                    headers: {
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                        'Accept': 'application/json',
+                                    },
+                                });
+                            } catch (e) {}
+                        }
+                        window.location.reload();
+                    },
+                    onPending: function () {
+                        window.location.reload();
+                    },
+                    onError: function () {
+                        alert('Terjadi kesalahan pada pembayaran DP Midtrans.');
+                    },
+                    onClose: function () {
+                        window.location.reload();
+                    },
+                });
+                return true;
+            }
+
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
+                return true;
+            }
+
+            return false;
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.booking-form-area form').forEach((bookingForm) => {
+                bookingForm.addEventListener('submit', async function (event) {
+                    if (!dpMidtransConfig?.enabled || !dpMidtransConfig?.client_key) {
+                        return;
+                    }
+                    event.preventDefault();
+                    const submitBtn = bookingForm.querySelector('button[type="submit"]');
+                    const originalHtml = submitBtn ? submitBtn.innerHTML : '';
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Membuka Midtrans...';
+                    }
+
+                    try {
+                        const response = await fetch(bookingForm.action, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: new FormData(bookingForm),
+                        });
+
+                        const data = await response.json().catch(() => ({}));
+
+                        if (!response.ok || !data.success) {
+                            if (data.errors) {
+                                const firstErr = Object.values(data.errors).flat()[0];
+                                alert(firstErr || 'Periksa kembali isian booking Anda.');
+                            } else {
+                                alert(data.message || 'Gagal memulai pembayaran DP Midtrans.');
+                            }
+                            return;
+                        }
+
+                        await openDpSnapPopup(
+                            data.snap_token,
+                            data.check_status_url,
+                            data.redirect_url,
+                            data.client_key
+                        );
+                    } catch (e) {
+                        bookingForm.submit();
+                    } finally {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = originalHtml;
+                        }
+                    }
+                });
+            });
             const sidebar = document.getElementById('sidebar');
             const menuToggle = document.getElementById('menuToggle');
             const sidebarOverlay = document.getElementById('sidebarOverlay');
