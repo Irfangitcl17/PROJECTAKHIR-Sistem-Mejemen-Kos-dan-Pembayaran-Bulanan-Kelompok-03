@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Petugas;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tagihan;
+use App\Models\User;
+use App\Notifications\UserActivityNotification;
 use App\Services\KosBusinessService;
 use App\Services\TagihanBulananService;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TagihanController extends Controller

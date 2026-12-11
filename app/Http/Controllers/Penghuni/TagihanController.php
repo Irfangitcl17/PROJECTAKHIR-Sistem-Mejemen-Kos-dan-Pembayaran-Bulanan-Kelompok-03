@@ -35,14 +35,6 @@ class TagihanController extends Controller
         $user = $request->user();
         $hariIni = today();
 
-        // Agregasi pembayaran yang sudah disetujui.
-        $totalPembayaranDisetujui = DB::table('pembayarans')
-            ->select('tagihan_id')
-            ->selectRaw('SUM(jumlah_bayar) as total_terbayar')
-            ->where('status', 'disetujui')
-            ->whereNotNull('tagihan_id')
-            ->groupBy('tagihan_id');
-
         $this->tagihanBulananService->terbitkanUntukUser($user);
 
         // Sinkronisasi otomatis transaksi Midtrans yang masih menunggu saat halaman dibuka
