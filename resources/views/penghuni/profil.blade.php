@@ -1169,7 +1169,13 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             <div class="profile-card">
 
                 <div class="profile-avatar-wrapper">
-                    <div class="profile-avatar" id="profileAvatar">AP</div>
+                    <div class="profile-avatar" id="profileAvatar">
+                        @if(!empty($profileData['photo']))
+                            <img src="{{ $profileData['photo'] }}" alt="Foto profil {{ $profileData['name'] ?? auth()->user()?->name ?? 'Penghuni' }}">
+                        @else
+                            {{ $profileData['initials'] ?? 'US' }}
+                        @endif
+                    </div>
 
                     <button
                         class="avatar-edit"
@@ -1226,7 +1232,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                         </div>
                         <div>
                             <small>Bergabung Sejak</small>
-                            <strong id="displayJoinDate">Januari 2026</strong>
+                            <strong id="displayJoinDate">{{ $profileData['joinDate'] ?? '-' }}</strong>
                         </div>
                     </div>
 
@@ -1264,6 +1270,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                     maxlength="80"
                                     required
                                     autocomplete="name"
+                                    value="{{ $profileData['name'] ?? auth()->user()?->name ?? '' }}"
                                     placeholder="Masukkan nama lengkap"
                                 >
 
@@ -1282,6 +1289,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                     maxlength="120"
                                     required
                                     autocomplete="email"
+                                    value="{{ $profileData['email'] ?? auth()->user()?->email ?? '' }}"
                                     placeholder="nama@email.com"
                                 >
 
@@ -1298,9 +1306,9 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                     id="phone"
                                     class="form-control"
                                     maxlength="16"
-                                    required
                                     autocomplete="tel"
                                     inputmode="tel"
+                                    value="{{ $profileData['phone'] ?? auth()->user()?->phone ?? '' }}"
                                     placeholder="08xxxxxxxxxx"
                                 >
 
@@ -1316,8 +1324,8 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                     class="form-control"
                                 >
                                     <option value="">Pilih jenis kelamin</option>
-                                    <option value="Laki-laki">Laki-laki</option>
-                                    <option value="Perempuan">Perempuan</option>
+                                    <option value="Laki-laki" @selected(($profileData['gender'] ?? '') === 'Laki-laki')>Laki-laki</option>
+                                    <option value="Perempuan" @selected(($profileData['gender'] ?? '') === 'Perempuan')>Perempuan</option>
                                 </select>
 
                                 <small class="field-error" id="genderError"></small>
@@ -1332,6 +1340,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                                     class="form-control"
                                     maxlength="180"
                                     autocomplete="street-address"
+                                    value="{{ $profileData['address'] ?? '' }}"
                                     placeholder="Masukkan alamat asal"
                                 >
 
@@ -1534,9 +1543,11 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             'name' => $authUser?->name ?? 'Penghuni KosHaven',
             'email' => $authUser?->email ?? '',
             'phone' => $authUser?->phone ?? '',
+            'gender' => $authUser?->tenantProfile?->jenis_kelamin ?? '',
             'address' => $authUser?->tenantProfile?->alamat_asal ?? '',
             'room' => 'Belum ada kamar',
             'joinDate' => $authUser?->created_at?->locale('id')->translatedFormat('F Y') ?? '-',
+            'photo' => $authUser?->foto_url ?? '',
         ];
     @endphp
     const serverProfile = @json($serverProfile);
@@ -1549,32 +1560,22 @@ body { background:#F5F3EB !important; color:#24332D !important; }
         name: serverProfile.name || 'Penghuni KosHaven',
         email: serverProfile.email || '',
         phone: serverProfile.phone || '',
-        gender: '',
+        gender: serverProfile.gender || '',
         address: serverProfile.address || '',
         room: serverProfile.room || 'Belum ada kamar',
         joinDate: serverProfile.joinDate || '-',
-        photo: ''
+        photo: serverProfile.photo || ''
     };
 
     let profile = loadProfile();
     let selectedPhoto = profile.photo || '';
+    let pendingPhotoData = '';
     let toastTimer = null;
 
     // DATA PROFIL SESUAI SESI AKUN LOGIN
 
     function loadProfile() {
-        try {
-            const saved = localStorage.getItem(PROFILE_KEY);
-            const parsed = saved ? JSON.parse(saved) : {};
-
-            return {
-                ...defaultProfile,
-                gender: typeof parsed?.gender === 'string' ? parsed.gender : '',
-                photo: typeof parsed?.photo === 'string' ? parsed.photo : ''
-            };
-        } catch (error) {
-            return { ...defaultProfile };
-        }
+        return { ...defaultProfile };
     }
 
     function getInitials(name) {
@@ -1725,7 +1726,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
         const cleanPhone = phone.replace(/[\s-]/g, '');
 
-        if (!/^(\+62|62|0)[0-9]{8,13}$/.test(cleanPhone)) {
+        if (cleanPhone !== '' && !/^(\+62|62|0)[0-9]{8,13}$/.test(cleanPhone)) {
             setError('phone', 'Masukkan nomor telepon Indonesia yang valid.');
             valid = false;
         }
@@ -1755,8 +1756,13 @@ body { background:#F5F3EB !important; color:#24332D !important; }
             name: document.getElementById('fullName').value.trim(),
             email: document.getElementById('email').value.trim(),
             phone: document.getElementById('phone').value.trim(),
+            gender: document.getElementById('gender').value.trim(),
             address: document.getElementById('address').value.trim(),
         };
+
+        if (pendingPhotoData) {
+            payload.photo_data = pendingPhotoData;
+        }
 
         try {
             const response = await fetch(updateProfileUrl, {
@@ -1778,14 +1784,15 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 return;
             }
 
+            pendingPhotoData = '';
             const updatedProfile = {
                 ...profile,
                 name: result.profile?.name ?? payload.name,
                 email: result.profile?.email ?? payload.email,
                 phone: result.profile?.phone ?? payload.phone,
-                gender: document.getElementById('gender').value.trim(),
+                gender: result.profile?.gender ?? payload.gender,
                 address: result.profile?.address ?? payload.address,
-                photo: selectedPhoto
+                photo: result.profile?.photo || selectedPhoto
             };
 
             saveProfile(updatedProfile);
@@ -1844,6 +1851,7 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
             image.onload = function() {
                 selectedPhoto = e.target.result;
+                pendingPhotoData = e.target.result;
 
                 renderAvatar(
                     document.getElementById('profileAvatar'),
@@ -2084,12 +2092,14 @@ body { background:#F5F3EB !important; color:#24332D !important; }
 
     // TANGGAL
 
-    document.getElementById('currentDate').textContent =
-        new Intl.DateTimeFormat('id-ID', {
+    const currentDateEl = document.getElementById('currentDate');
+    if (currentDateEl) {
+        currentDateEl.textContent = new Intl.DateTimeFormat('id-ID', {
             day: 'numeric',
             month: 'long',
             year: 'numeric'
         }).format(new Date());
+    }
 
     // INISIALISASI
 

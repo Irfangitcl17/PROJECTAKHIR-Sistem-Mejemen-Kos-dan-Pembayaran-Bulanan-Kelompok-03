@@ -150,10 +150,19 @@
             place-items: center;
             flex: none;
             border-radius: 50%;
+            overflow: hidden;
             background: #EAF1EB;
             color: var(--khp-green);
             font-weight: 800;
             font-size: 12px;
+        }
+
+        .khp-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            border-radius: 50%;
         }
 
         .khp-user-name {
@@ -401,7 +410,13 @@
         </nav>
 
         <div class="khp-user">
-            <div class="khp-avatar" id="sidebarAvatar">{{ $khpInitials }}</div>
+            <div class="khp-avatar" id="sidebarAvatar">
+                @if($khpUser?->foto_url)
+                    <img src="{{ $khpUser->foto_url }}" alt="Foto profil {{ $khpName }}">
+                @else
+                    {{ $khpInitials }}
+                @endif
+            </div>
 
             <div style="min-width:0">
                 <div class="khp-user-name" id="sidebarName">{{ $khpName }}</div>
@@ -457,7 +472,11 @@
                 </a>
 
                 <div class="khp-avatar" id="topbarAvatar">
-                    {{ $khpInitials }}
+                    @if($khpUser?->foto_url)
+                        <img src="{{ $khpUser->foto_url }}" alt="Foto profil {{ $khpName }}">
+                    @else
+                        {{ $khpInitials }}
+                    @endif
                 </div>
             </div>
         </header>

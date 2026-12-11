@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\TenantProfile;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -89,14 +91,37 @@ class ProfileController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone ?? '',
+                'gender' => $user->tenantProfile?->jenis_kelamin ?? '',
                 'address' => $user->tenantProfile?->alamat_asal ?? '',
                 'pekerjaan' => $user->tenantProfile?->pekerjaan ?? '',
                 'room' => $bookingAktif?->kamar?->nomor_kamar ?? 'Belum ada kamar',
                 'joinDate' => $joinDate,
                 'initials' => $this->buildInitials($user->name, 'US'),
                 'statusPenghuni' => $user->tenantProfile?->status_penghuni ?? 'aktif',
+                'photo' => $user->foto_url ?? '',
             ],
         ]);
+    }
+
+    public function showFoto(User $user): Response
+    {
+        if (empty($user->foto_data)) {
+            abort(404);
+        }
+
+        $binary = base64_decode((string) $user->foto_data, true);
+        if ($binary === false || $binary === '') {
+            abort(404);
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        return response($binary, 200)
+            ->header('Content-Type', $user->foto_mime ?: 'image/jpeg')
+            ->header('Content-Length', (string) strlen($binary))
+            ->header('Cache-Control', 'public, max-age=86400');
     }
 
     public function update(Request $request): JsonResponse|RedirectResponse
@@ -113,7 +138,10 @@ class ProfileController extends Controller
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^(\+?[0-9\s\-]{8,20})?$/'],
+            'gender' => ['nullable', 'string', Rule::in(['Laki-laki', 'Perempuan', ''])],
             'address' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+            'photo_data' => ['nullable', 'string', 'max:2000000'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.min' => 'Nama lengkap minimal 3 karakter.',
@@ -121,20 +149,50 @@ class ProfileController extends Controller
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email sudah digunakan oleh akun lain.',
             'phone.regex' => 'Format nomor telepon tidak valid.',
+            'gender.in' => 'Pilih jenis kelamin yang tersedia.',
+            'photo.image' => 'File foto profil harus berupa gambar.',
+            'photo.mimes' => 'Format foto profil harus JPG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto profil maksimal 1 MB.',
         ]);
 
-        $user->update([
+        $userUpdate = [
             'name' => trim($validated['name']),
             'email' => strtolower(trim($validated['email'])),
             'phone' => isset($validated['phone']) && trim((string) $validated['phone']) !== ''
                 ? trim((string) $validated['phone'])
                 : null,
-        ]);
+        ];
 
-        if ($user->isUser() && array_key_exists('address', $validated)) {
+        if ($request->hasFile('photo') && $request->file('photo')->isValid()) {
+            $file = $request->file('photo');
+            $raw = @file_get_contents($file->getRealPath());
+            if ($raw !== false && $raw !== '') {
+                $userUpdate['foto_data'] = base64_encode($raw);
+                $userUpdate['foto_mime'] = $file->getMimeType() ?: 'image/jpeg';
+            }
+        } elseif (! empty($validated['photo_data']) && preg_match('/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+\/=]+)$/', (string) $validated['photo_data'], $matches)) {
+            $binary = base64_decode($matches[2], true);
+            if ($binary !== false && $binary !== '' && strlen($binary) <= 1048576) {
+                $userUpdate['foto_data'] = base64_encode($binary);
+                $userUpdate['foto_mime'] = $matches[1] === 'image/jpg' ? 'image/jpeg' : $matches[1];
+            }
+        }
+
+        $user->update($userUpdate);
+
+        if ($user->isUser() && (array_key_exists('address', $validated) || array_key_exists('gender', $validated))) {
+            $profileUpdate = [];
+            if (array_key_exists('address', $validated)) {
+                $profileUpdate['alamat_asal'] = trim((string) ($validated['address'] ?? ''));
+            }
+            if (array_key_exists('gender', $validated)) {
+                $genderValue = trim((string) ($validated['gender'] ?? ''));
+                $profileUpdate['jenis_kelamin'] = $genderValue !== '' ? $genderValue : null;
+            }
+
             TenantProfile::updateOrCreate(
                 ['user_id' => $user->id],
-                ['alamat_asal' => trim((string) ($validated['address'] ?? ''))]
+                $profileUpdate
             );
         }
 
@@ -149,8 +207,10 @@ class ProfileController extends Controller
                     'fullName' => $freshUser->name,
                     'email' => $freshUser->email,
                     'phone' => $freshUser->phone ?? '',
+                    'gender' => $freshUser->tenantProfile?->jenis_kelamin ?? '',
                     'address' => $freshUser->tenantProfile?->alamat_asal ?? '',
                     'initials' => $this->buildInitials($freshUser->name),
+                    'photo' => $freshUser->foto_url ?? '',
                 ],
             ]);
         }

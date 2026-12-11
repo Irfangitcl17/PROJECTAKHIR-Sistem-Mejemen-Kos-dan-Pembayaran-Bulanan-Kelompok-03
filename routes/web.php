@@ -185,6 +185,10 @@ Route::get('/laporan-kerusakan/{complaint}/foto', ComplaintFotoController::class
     ->middleware('auth')
     ->name('laporan-kerusakan.foto');
 
+Route::get('/profil/foto/{user}', [ProfileController::class, 'showFoto'])
+    ->middleware('auth')
+    ->name('profil.foto');
+
 
 // ==========================================
 // ROUTE OWNER KOSHAVEN

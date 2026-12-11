@@ -18,10 +18,14 @@ use Illuminate\Notifications\Notifiable;
     'phone',
     'password',
     'role',
+    'foto_data',
+    'foto_mime',
 ])]
 #[Hidden([
     'password',
     'remember_token',
+    'foto_data',
+    'foto_mime',
 ])]
 class User extends Authenticatable
 {
@@ -131,6 +135,18 @@ class User extends Authenticatable
         };
 
         return $prefix . '-' . str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function getFotoUrlAttribute(): ?string
+    {
+        if (empty($this->foto_data)) {
+            return null;
+        }
+
+        return route('profil.foto', [
+            'user' => $this->id,
+            'v' => $this->updated_at?->timestamp ?? 1,
+        ]);
     }
 
     /**

@@ -10,6 +10,7 @@ class TenantProfile extends Model
     protected $fillable = [
         'user_id',
         'nik',
+        'jenis_kelamin',
         'alamat_asal',
         'pekerjaan',
         'kontak_darurat_nama',
