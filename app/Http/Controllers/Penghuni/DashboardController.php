@@ -159,12 +159,14 @@ class DashboardController extends Controller
             && $pengajuanPemberhentianDisetujui === null
             && ! $pengajuanPerpanjanganMenunggu;
 
-        // Seluruh tagihan milik user.
+        // Seluruh tagihan aktif/valid milik user (kecuali yang dibatalkan / booking dibatalkan/ditolak).
         $tagihans = Tagihan::query()
             ->with(['booking.kamar', 'contract.kamar', 'pembayarans'])
+            ->where('status', '!=', 'dibatalkan')
             ->where(function ($query) use ($user) {
                 $query->whereHas('booking', function ($bookingQuery) use ($user) {
-                    $bookingQuery->where('user_id', $user->id);
+                    $bookingQuery->where('user_id', $user->id)
+                        ->whereNotIn('status', ['dibatalkan', 'ditolak']);
                 })->orWhereHas('contract', function ($contractQuery) use ($user) {
                     $contractQuery->where('user_id', $user->id);
                 });

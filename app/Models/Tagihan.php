@@ -72,6 +72,10 @@ class Tagihan extends Model
     // Menghitung sisa kewajiban yang belum lunas
     public function getSisaTagihanAttribute(): int
     {
+        if ($this->status === 'dibatalkan') {
+            return 0;
+        }
+
         return max(0, $this->total_tagihan - $this->total_terbayar);
     }
 

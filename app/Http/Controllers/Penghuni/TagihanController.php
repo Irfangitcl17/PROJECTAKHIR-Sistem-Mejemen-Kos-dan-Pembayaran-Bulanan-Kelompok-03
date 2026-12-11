@@ -99,9 +99,11 @@ class TagihanController extends Controller
                     ->latest('tanggal_pembayaran')
                     ->latest('id'),
             ])
+            ->where('status', '!=', 'dibatalkan')
             ->whereHas(
                 'booking',
                 fn ($query) => $query->where('user_id', $user->id)
+                    ->whereNotIn('status', ['dibatalkan', 'ditolak'])
             )
             ->orderByDesc('tanggal_terbit')
             ->orderByDesc('tagihans.id')
