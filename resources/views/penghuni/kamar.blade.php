@@ -2980,31 +2980,6 @@ body { background:#F5F3EB !important; color:#24332D !important; }
                 }).join('');
             }
 
-            function renderReports(reports) {
-                if (!reportTableBody) return;
-
-                if (!Array.isArray(reports) || reports.length === 0) {
-                    showReportMessage('Belum ada laporan kondisi kamar.');
-                    return;
-                }
-
-                reportTableBody.innerHTML = reports.map((report, index) => {
-                    const tanggal = report.tanggal_laporan
-                        ?? report.tanggal
-                        ?? report.created_at
-                        ?? '';
-
-                    return `
-                        <tr>
-                            <td>${reports.length - index}</td>
-                            <td>${formatReportDate(tanggal)}</td>
-                            <td>${escapeHTML(report.kategori || '-')}</td>
-                            <td>${escapeHTML(report.deskripsi || '-')}</td>
-                        </tr>
-                    `;
-                }).join('');
-            }
-
             async function loadReports() {
                 if (!reportTableBody) return;
 
