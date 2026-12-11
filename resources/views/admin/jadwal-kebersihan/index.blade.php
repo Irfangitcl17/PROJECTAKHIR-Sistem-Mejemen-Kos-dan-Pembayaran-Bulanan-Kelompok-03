@@ -410,12 +410,16 @@
 </div>
 
 <style>
-    .cleaning-page {
+    .cleaning-page,
+    .modal-overlay {
         --forest: #203d38;
         --forest-light: #31574f;
         --gold: #b99a5d;
         --cream: #f8f7f2;
         --muted: #858b87;
+    }
+
+    .cleaning-page {
         color: #283b35;
         padding-bottom: 30px;
     }
@@ -458,7 +462,7 @@
         gap: 8px;
         border: 0;
         border-radius: 9px;
-        background: var(--forest);
+        background: var(--forest, #203d38);
         color: white;
         padding: 12px 17px;
         font-size: 13px;
@@ -469,7 +473,7 @@
     }
 
     .btn-primary:hover {
-        background: var(--forest-light);
+        background: var(--forest-light, #31574f);
         color: white;
         transform: translateY(-1px);
     }
