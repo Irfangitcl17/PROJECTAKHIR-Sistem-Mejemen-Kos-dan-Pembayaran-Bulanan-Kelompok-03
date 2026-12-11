@@ -438,12 +438,17 @@ class BookingController extends Controller
                     : 'tersedia',
             ]);
 
+            $contract = $this->kosService->ensureActiveContractForBooking($data);
+
             $tagihanAda = Tagihan::query()
                 ->where('booking_id', $data->id)
                 ->lockForUpdate()
                 ->first();
 
             if ($tagihanAda) {
+                if ($contract && ! $tagihanAda->contract_id) {
+                    $tagihanAda->update(['contract_id' => $contract->id]);
+                }
                 $this->kosService->hitungUlangSaldoTagihan($tagihanAda);
             } else {
                 $periode = ($data->tanggal_masuk ?? today())->format('Y-m');
@@ -452,6 +457,7 @@ class BookingController extends Controller
 
                 $tagihanBaru = Tagihan::create([
                     'booking_id' => $data->id,
+                    'contract_id' => $contract?->id,
                     'periode' => $periode,
                     'jumlah' => $totalSewa,
                     'denda' => 0,

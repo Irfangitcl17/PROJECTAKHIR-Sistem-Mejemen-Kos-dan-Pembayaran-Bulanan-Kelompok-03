@@ -114,6 +114,71 @@ class KosBusinessService
     }
 
     /**
+     * Pastikan booking yang disetujui memiliki kontrak aktif di tabel contracts.
+     */
+    public function ensureActiveContractForBooking(Booking $booking): ?Contract
+    {
+        if ($booking->status !== 'disetujui') {
+            return null;
+        }
+
+        return DB::transaction(function () use ($booking) {
+            $lockedBooking = Booking::with('kamar')->lockForUpdate()->find($booking->id);
+            if (! $lockedBooking || $lockedBooking->status !== 'disetujui' || ! $lockedBooking->kamar) {
+                return null;
+            }
+
+            $existing = Contract::where('booking_id', $lockedBooking->id)->first();
+            if ($existing) {
+                Tagihan::where('booking_id', $lockedBooking->id)
+                    ->whereNull('contract_id')
+                    ->update(['contract_id' => $existing->id]);
+
+                return $existing;
+            }
+
+            $kamar = $lockedBooking->kamar;
+            $tanggalMulai = $lockedBooking->tanggal_masuk
+                ? Carbon::parse($lockedBooking->tanggal_masuk)
+                : today();
+            $siklusTagihan = $lockedBooking->siklus_tagihan ?: 'bulanan';
+            $tanggalAkhir = $lockedBooking->tanggal_keluar
+                ? Carbon::parse($lockedBooking->tanggal_keluar)
+                : match ($siklusTagihan) {
+                    'per_3_bulan' => $tanggalMulai->copy()->addMonthsNoOverflow(3),
+                    'per_6_bulan' => $tanggalMulai->copy()->addMonthsNoOverflow(6),
+                    'tahunan' => $tanggalMulai->copy()->addYearNoOverflow(),
+                    default => $tanggalMulai->copy()->addMonthNoOverflow(),
+                };
+
+            $nominalSiklus = match ($siklusTagihan) {
+                'per_3_bulan' => (float) $kamar->harga * 3,
+                'per_6_bulan' => (float) $kamar->harga * 6,
+                'tahunan' => (float) $kamar->harga * 12,
+                default => (float) $kamar->harga,
+            };
+
+            $contract = Contract::create([
+                'booking_id' => $lockedBooking->id,
+                'user_id' => $lockedBooking->user_id,
+                'kamar_id' => $kamar->id,
+                'tanggal_mulai' => $tanggalMulai->toDateString(),
+                'tanggal_akhir' => $tanggalAkhir->toDateString(),
+                'harga_sewa' => $nominalSiklus,
+                'siklus_tagihan' => $siklusTagihan,
+                'kondisi_awal' => 'Kamar dalam kondisi bersih, kunci lengkap, dan fasilitas berfungsi baik.',
+                'status' => 'aktif',
+            ]);
+
+            Tagihan::where('booking_id', $lockedBooking->id)
+                ->whereNull('contract_id')
+                ->update(['contract_id' => $contract->id]);
+
+            return $contract;
+        });
+    }
+
+    /**
      * POIN 6: Terbitkan Tagihan (Invoice) beserta rincian item (sewa pokok, listrik, air, parkir, dll).
      */
     public function terbitkanTagihanDenganItem(

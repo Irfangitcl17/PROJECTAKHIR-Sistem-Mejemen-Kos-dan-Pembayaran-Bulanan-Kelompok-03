@@ -93,6 +93,11 @@ class DashboardController extends Controller
                 ->first()
             : null;
 
+        if (! $kontrakPenghuni && $bookingAktif && Schema::hasTable('contracts')) {
+            $kontrakPenghuni = $this->kosService->ensureActiveContractForBooking($bookingAktif);
+            $kontrakPenghuni?->loadMissing(['kamar', 'booking']);
+        }
+
         $riwayatPerpanjangan = Schema::hasTable('contract_extensions')
             ? ContractExtension::query()
                 ->with(['contract.kamar', 'diprosesOleh'])

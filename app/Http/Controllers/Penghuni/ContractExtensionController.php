@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Penghuni;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Contract;
 use App\Models\ContractExtension;
+use App\Services\KosBusinessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +50,22 @@ class ContractExtensionController extends Controller
                 ->latest('id')
                 ->lockForUpdate()
                 ->first();
+
+            if (!$contract) {
+                $bookingAktif = Booking::query()
+                    ->where('user_id', $userId)
+                    ->where('status', 'disetujui')
+                    ->where(function ($query) {
+                        $query->whereNull('tanggal_keluar')
+                            ->orWhereDate('tanggal_keluar', '>=', today());
+                    })
+                    ->latest('tanggal_masuk')
+                    ->first();
+
+                if ($bookingAktif) {
+                    $contract = app(KosBusinessService::class)->ensureActiveContractForBooking($bookingAktif);
+                }
+            }
 
             if (!$contract) {
                 throw ValidationException::withMessages([
