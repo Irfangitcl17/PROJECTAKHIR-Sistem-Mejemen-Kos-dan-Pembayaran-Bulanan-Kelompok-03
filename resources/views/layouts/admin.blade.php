@@ -11,6 +11,7 @@
             'admin.kamar.*',
             'admin.penghuni.*',
             'admin.petugas.*',
+            'admin.jadwal-kebersihan.*',
             'admin.pengguna.*'
         );
 
@@ -70,6 +71,14 @@
                    class="{{ request()->routeIs('admin.petugas.*') ? 'active' : '' }}">
                     <i class="bi bi-person-badge-fill"></i>
                     <span>Data Petugas</span>
+                </a>
+            @endif
+
+            @if(Route::has('admin.jadwal-kebersihan.index'))
+                <a href="{{ route('admin.jadwal-kebersihan.index') }}"
+                   class="{{ request()->routeIs('admin.jadwal-kebersihan.*') ? 'active' : '' }}">
+                    <i class="bi bi-calendar2-week-fill"></i>
+                    <span>Jadwal Piket Petugas</span>
                 </a>
             @endif
 

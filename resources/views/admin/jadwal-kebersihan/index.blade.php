@@ -1,6 +1,8 @@
 @extends('layouts.admin')
 
-@section('title', 'Jadwal & Checklist Kebersihan')
+@section('title', 'Jadwal Piket & Kebersihan Petugas')
+@section('page-title', 'Jadwal Piket Petugas')
+@section('page-subtitle', 'Atur jadwal piket dan pantau checklist kebersihan petugas kos')
 
 @section('content')
 @php
