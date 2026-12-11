@@ -111,8 +111,14 @@ class ComplaintController extends Controller
             $fotoData = $rawBytes !== false ? base64_encode($rawBytes) : null;
             $fotoMime = $file->getMimeType() ?: 'image/jpeg';
 
+            $diskName = (
+                class_exists(\League\Flysystem\AwsS3V3\PortableVisibilityConverter::class)
+                && ! empty(config('filesystems.disks.s3.bucket'))
+                && ! empty(config('filesystems.disks.s3.key'))
+            ) ? 's3' : 'public';
+
             try {
-                $fotoPath = $file->store($folder, 'public');
+                $fotoPath = $file->store($folder, $diskName) ?: ($folder . '/' . uniqid('foto-') . '.' . $file->extension());
             } catch (Throwable) {
                 $fotoPath = $folder . '/' . uniqid('foto-') . '.' . $file->extension();
             }

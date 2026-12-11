@@ -507,7 +507,23 @@ class KamarController extends Controller
             return back()->with('error', 'Kamu belum menempati kamar aktif.');
         }
 
-        $fotoPath = $request->file('foto')->store('keluhan/' . now()->format('Y-m'), 'public');
+        $file = $request->file('foto');
+        $folder = 'keluhan/' . now()->format('Y-m');
+        $rawBytes = $file->get();
+        $fotoData = $rawBytes !== false ? base64_encode($rawBytes) : null;
+        $fotoMime = $file->getMimeType() ?: 'image/jpeg';
+
+        $diskName = (
+            class_exists(\League\Flysystem\AwsS3V3\PortableVisibilityConverter::class)
+            && ! empty(config('filesystems.disks.s3.bucket'))
+            && ! empty(config('filesystems.disks.s3.key'))
+        ) ? 's3' : 'public';
+
+        try {
+            $fotoPath = $file->store($folder, $diskName) ?: ($folder . '/' . uniqid('keluhan-') . '.' . $file->extension());
+        } catch (Throwable) {
+            $fotoPath = $folder . '/' . uniqid('keluhan-') . '.' . $file->extension();
+        }
 
         Complaint::create([
             'user_id' => $user->id,
@@ -516,6 +532,8 @@ class KamarController extends Controller
             'judul' => trim($validated['judul']),
             'deskripsi' => trim($validated['deskripsi']),
             'foto' => $fotoPath,
+            'foto_data' => $fotoData,
+            'foto_mime' => $fotoMime,
             'status' => 'baru',
         ]);
 

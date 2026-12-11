@@ -314,6 +314,7 @@
                                                 src="{{ $laporan->foto_url }}"
                                                 alt="Foto kerusakan laporan {{ $laporan->id }}"
                                                 loading="lazy"
+                                                onerror="this.style.display='none';this.nextElementSibling.innerHTML='<i class=\'bi bi-exclamation-circle\'></i> Foto bukti tidak ditemukan di server (perlu unggah ulang).';"
                                             >
                                             <span class="lk-photo-caption">
                                                 <i class="bi bi-arrows-fullscreen"></i>

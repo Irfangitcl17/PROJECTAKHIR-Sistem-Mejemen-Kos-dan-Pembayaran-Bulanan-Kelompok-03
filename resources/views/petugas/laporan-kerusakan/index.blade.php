@@ -216,6 +216,7 @@
                                                 alt="Foto kerusakan {{ $laporan->id }}"
                                                 loading="lazy"
                                                 style="width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #DDE3DC;display:block;"
+                                                onerror="this.closest('div').style.display='none';"
                                             >
                                         </a>
                                         <a href="{{ $laporan->foto_url }}"
