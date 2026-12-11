@@ -8,6 +8,7 @@ use App\Models\Kamar;
 use App\Models\Pembayaran;
 use App\Models\PetugasActivity;
 use App\Models\User;
+use App\Services\MidtransService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,10 @@ use Throwable;
 
 class BookingController extends Controller
 {
+    public function __construct(
+        protected MidtransService $midtransService
+    ) {}
+
     /**
      * Menampilkan daftar booking untuk Petugas.
      */
@@ -153,6 +158,24 @@ class BookingController extends Controller
      */
     public function approve(Request $request, Booking $booking)
     {
+        if ($this->midtransService->isConfigured()) {
+            $pendingDp = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('metode_pembayaran', 'midtrans')
+                ->where('status', 'menunggu_verifikasi')
+                ->whereNotNull('referensi_gateway')
+                ->get();
+
+            foreach ($pendingDp as $dp) {
+                try {
+                    $this->midtransService->syncStatusByOrderId($dp->referensi_gateway);
+                } catch (\Throwable) {
+                    // Abaikan jika gagal koneksi
+                }
+            }
+        }
+
         $result = DB::transaction(function () use ($booking) {
             $data = Booking::whereKey($booking->id)
                 ->lockForUpdate()
@@ -200,10 +223,10 @@ class BookingController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($kamar->status !== 'tersedia') {
+            if (! in_array($kamar->status, ['tersedia', 'booked_dp'], true)) {
                 return [
                     'success' => false,
-                    'message' => 'Kamar sudah dipesan oleh booking lain, tidak tersedia, atau sedang dalam perbaikan.',
+                    'message' => 'Kamar sedang terisi atau sedang dalam perbaikan.',
                 ];
             }
 

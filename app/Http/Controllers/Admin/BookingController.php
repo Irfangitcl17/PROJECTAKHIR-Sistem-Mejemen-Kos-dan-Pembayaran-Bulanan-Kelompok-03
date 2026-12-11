@@ -5,19 +5,46 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Kamar;
+use App\Models\Pembayaran;
 use App\Models\Tagihan;
+use App\Models\TenantProfile;
 use App\Models\User;
+use App\Services\KosBusinessService;
+use App\Services\MidtransService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
+    public function __construct(
+        protected KosBusinessService $kosService,
+        protected MidtransService $midtransService
+    ) {}
+
     /**
      * Menampilkan daftar booking.
      */
     public function index(Request $request)
     {
+        if ($this->midtransService->isConfigured()) {
+            $pendingDp = Pembayaran::query()
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('metode_pembayaran', 'midtrans')
+                ->where('status', 'menunggu_verifikasi')
+                ->whereNotNull('referensi_gateway')
+                ->latest('id')
+                ->take(5)
+                ->get();
+
+            foreach ($pendingDp as $dp) {
+                try {
+                    $this->midtransService->syncStatusByOrderId($dp->referensi_gateway);
+                } catch (\Throwable) {
+                    // Abaikan jika gagal koneksi
+                }
+            }
+        }
         $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => [
@@ -36,7 +63,7 @@ class BookingController extends Controller
         // QUERY TABEL BOOKING
         // ==========================================
 
-        $query = Booking::with(['user', 'kamar'])
+        $query = Booking::with(['user', 'kamar', 'pembayarans'])
             ->latest('created_at');
 
         if ($request->filled('search')) {
@@ -312,6 +339,24 @@ class BookingController extends Controller
      */
     public function approve(Booking $booking)
     {
+        if ($this->midtransService->isConfigured()) {
+            $pendingDp = Pembayaran::query()
+                ->where('booking_id', $booking->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('metode_pembayaran', 'midtrans')
+                ->where('status', 'menunggu_verifikasi')
+                ->whereNotNull('referensi_gateway')
+                ->get();
+
+            foreach ($pendingDp as $dp) {
+                try {
+                    $this->midtransService->syncStatusByOrderId($dp->referensi_gateway);
+                } catch (\Throwable) {
+                    // Abaikan jika gagal koneksi
+                }
+            }
+        }
+
         $result = DB::transaction(function () use ($booking) {
             $data = Booking::whereKey($booking->id)
                 ->lockForUpdate()
@@ -324,6 +369,18 @@ class BookingController extends Controller
                 ];
             }
 
+            $dpTerverifikasi = Pembayaran::where('booking_id', $data->id)
+                ->where('jenis_pembayaran', 'dp_booking')
+                ->where('status', 'disetujui')
+                ->exists();
+
+            if (! $dpTerverifikasi) {
+                return [
+                    'success' => false,
+                    'message' => 'Booking belum dapat disetujui karena pembayaran DP belum lunas di Midtrans.',
+                ];
+            }
+
             $user = User::whereKey($data->user_id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -331,12 +388,16 @@ class BookingController extends Controller
             $bookingLain = Booking::where('user_id', $user->id)
                 ->where('id', '!=', $data->id)
                 ->where('status', 'disetujui')
+                ->where(function ($query) {
+                    $query->whereNull('tanggal_keluar')
+                        ->orWhereDate('tanggal_keluar', '>=', today());
+                })
                 ->exists();
 
             if ($bookingLain) {
                 return [
                     'success' => false,
-                    'message' => 'Penghuni sudah memiliki booking yang disetujui.',
+                    'message' => 'Penghuni sudah memiliki booking aktif yang disetujui.',
                 ];
             }
 
@@ -358,26 +419,15 @@ class BookingController extends Controller
                 ];
             }
 
-            $bookingMenungguLain = Booking::where('kamar_id', $kamar->id)
-                ->where('status', 'menunggu')
-                ->where('id', '!=', $data->id)
-                ->count();
-
-            $sisaKapasitas = $kamar->kapasitas
-                - $kamar->jumlah_penghuni
-                - $bookingMenungguLain;
-
-            if ($sisaKapasitas <= 0) {
-                return [
-                    'success' => false,
-                    'message' => 'Kapasitas kamar tidak mencukupi untuk menyetujui booking ini.',
-                ];
-            }
-
             $data->update([
                 'status' => 'disetujui',
                 'alasan_penolakan' => null,
             ]);
+
+            TenantProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                ['status_penghuni' => 'aktif']
+            );
 
             $jumlahPenghuniBaru = $kamar->jumlah_penghuni + 1;
 
@@ -388,25 +438,35 @@ class BookingController extends Controller
                     : 'tersedia',
             ]);
 
-            $periode = $data->tanggal_masuk->format('Y-m');
+            $tagihanAda = Tagihan::query()
+                ->where('booking_id', $data->id)
+                ->lockForUpdate()
+                ->first();
 
-            Tagihan::firstOrCreate(
-                [
+            if ($tagihanAda) {
+                $this->kosService->hitungUlangSaldoTagihan($tagihanAda);
+            } else {
+                $periode = ($data->tanggal_masuk ?? today())->format('Y-m');
+                $siklus = $data->siklus_tagihan ?: 'bulanan';
+                $totalSewa = $siklus === 'per_6_bulan' ? $kamar->harga * 6 : $kamar->harga;
+
+                $tagihanBaru = Tagihan::create([
                     'booking_id' => $data->id,
                     'periode' => $periode,
-                ],
-                [
-                    'jumlah' => $kamar->harga,
+                    'jumlah' => $totalSewa,
+                    'denda' => 0,
                     'tanggal_terbit' => today(),
-                    'tanggal_jatuh_tempo' => today()->addDays(7),
+                    'tanggal_jatuh_tempo' => ($data->tanggal_masuk ?? today())->toDateString(),
                     'status' => 'belum_dibayar',
                     'keterangan' => 'Tagihan awal setelah booking disetujui.',
-                ]
-            );
+                ]);
+
+                $this->kosService->hitungUlangSaldoTagihan($tagihanBaru);
+            }
 
             return [
                 'success' => true,
-                'message' => 'Booking berhasil disetujui dan tagihan awal telah dibuat.',
+                'message' => 'Booking berhasil disetujui. Sisa tagihan setelah DP tetap menjadi kewajiban penghuni melalui Midtrans.',
             ];
         }, 3);
 

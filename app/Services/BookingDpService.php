@@ -229,27 +229,9 @@ class BookingDpService
             $pembayaranPelunasan = null;
 
             if ($tagihan) {
-                $sisa = $tagihan->sisa_tagihan;
-
-                if ($sisa > 0) {
-                    $pembayaranPelunasan = Pembayaran::create([
-                        'tagihan_id' => $tagihan->id,
-                        'booking_id' => $booking->id,
-                        'jenis_pembayaran' => 'cicilan_tagihan',
-                        'user_id' => $booking->user_id,
-                        'metode_pembayaran' => $data['metode_pembayaran'] ?? 'tunai',
-                        'jumlah_bayar' => $sisa,
-                        'tanggal_pembayaran' => $data['tanggal_pembayaran'] ?? today()->toDateString(),
-                        'status' => 'disetujui',
-                        'diverifikasi_oleh' => $admin->id,
-                        'tanggal_verifikasi' => now(),
-                        'catatan' => 'Pelunasan sisa tagihan saat check-in Kamar ' . $lockedKamar->nomor_kamar,
-                    ]);
-
-                    $pembayaranPelunasan->terbitkanKuitansi();
-                }
-
-                $tagihan->update(['status' => 'lunas']);
+                // Jangan membuat pembayaran manual fiktif saat check-in;
+                // sisa tagihan setelah DP tetap harus dibayar oleh penghuni via Midtrans.
+                app(KosBusinessService::class)->hitungUlangSaldoTagihan($tagihan);
             }
 
             $booking->update([
