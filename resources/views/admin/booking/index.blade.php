@@ -13,7 +13,8 @@
 ========================================================= */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 
-.admin-booking-page {
+.admin-booking-page,
+.booking-modal-scope {
     --booking-green: #24483D;
     --booking-green-dark: #18372E;
     --booking-gold: #C69B62;
@@ -21,7 +22,9 @@
     --booking-text: #24332D;
     --booking-muted: #75817A;
     --booking-border: #E5E9E3;
+}
 
+.admin-booking-page {
     width: 100%;
     max-width: 1600px;
     min-width: 0;
@@ -33,18 +36,27 @@
 
 .admin-booking-page *,
 .admin-booking-page *::before,
-.admin-booking-page *::after {
+.admin-booking-page *::after,
+.booking-modal-scope,
+.booking-modal-scope *,
+.booking-modal-scope *::before,
+.booking-modal-scope *::after {
     box-sizing: border-box;
 }
 
 .admin-booking-page button,
 .admin-booking-page input,
 .admin-booking-page select,
-.admin-booking-page textarea {
+.admin-booking-page textarea,
+.booking-modal-scope button,
+.booking-modal-scope input,
+.booking-modal-scope select,
+.booking-modal-scope textarea {
     font: inherit;
 }
 
-.admin-booking-page button {
+.admin-booking-page button,
+.booking-modal-scope button {
     cursor: pointer;
 }
 
@@ -86,7 +98,8 @@
    TOMBOL
 ========================================================= */
 
-.admin-booking-page .btn {
+.admin-booking-page .btn,
+.booking-modal-scope .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -100,41 +113,48 @@
     transition: .2s ease;
 }
 
-.admin-booking-page .btn:disabled {
+.admin-booking-page .btn:disabled,
+.booking-modal-scope .btn:disabled {
     opacity: .6;
     cursor: not-allowed;
 }
 
-.admin-booking-page .btn-primary {
+.admin-booking-page .btn-primary,
+.booking-modal-scope .btn-primary {
     background: linear-gradient(135deg, #C69B62, #9A702F);
     color: #18372E;
     box-shadow: 0 5px 15px rgba(198,155,98,.14);
 }
 
-.admin-booking-page .btn-primary:hover {
+.admin-booking-page .btn-primary:hover,
+.booking-modal-scope .btn-primary:hover {
     background: linear-gradient(135deg, #DDBB8B, #C69B62);
     transform: translateY(-1px);
 }
 
-.admin-booking-page .btn-outline {
+.admin-booking-page .btn-outline,
+.booking-modal-scope .btn-outline {
     background: #FFFFFF;
     border: 1px solid #DCE3DD;
     color: #24332D;
 }
 
-.admin-booking-page .btn-outline:hover {
+.admin-booking-page .btn-outline:hover,
+.booking-modal-scope .btn-outline:hover {
     background: #EDF2EE;
     border-color: #C69B62;
     color: #24483D;
 }
 
-.admin-booking-page .btn-danger {
+.admin-booking-page .btn-danger,
+.booking-modal-scope .btn-danger {
     background: #F9EAE8;
     color: #963F39;
     border: 1px solid #F0D5D1;
 }
 
-.admin-booking-page .btn-danger:hover {
+.admin-booking-page .btn-danger:hover,
+.booking-modal-scope .btn-danger:hover {
     background: #A34F49;
     color: #FFFFFF;
 }
@@ -631,7 +651,8 @@
    MODAL
 ========================================================= */
 
-.admin-booking-page .modal-overlay {
+.admin-booking-page .modal-overlay,
+.booking-modal-scope.modal-overlay {
     position: fixed;
     inset: 0;
     background: rgba(24,55,46,.78);
@@ -644,11 +665,13 @@
     overflow-y: auto;
 }
 
-.admin-booking-page .modal-overlay.show {
+.admin-booking-page .modal-overlay.show,
+.booking-modal-scope.modal-overlay.show {
     display: flex;
 }
 
-.admin-booking-page .modal {
+.admin-booking-page .modal,
+.booking-modal-scope .modal {
     background: #FFFFFF;
     border: 1px solid #E5E9E3;
     width: 100%;
@@ -671,7 +694,8 @@
     }
 }
 
-.admin-booking-page .modal-header {
+.admin-booking-page .modal-header,
+.booking-modal-scope .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -680,14 +704,16 @@
     background: #F8FAF7;
 }
 
-.admin-booking-page .modal-header h3 {
+.admin-booking-page .modal-header h3,
+.booking-modal-scope .modal-header h3 {
     color: #24332D;
     font-size: 19px;
     font-weight: 700;
     margin: 0;
 }
 
-.admin-booking-page .modal-close {
+.admin-booking-page .modal-close,
+.booking-modal-scope .modal-close {
     width: 32px;
     height: 32px;
     border: 1px solid #E5E9E3;
@@ -695,20 +721,26 @@
     color: #43574C;
     border-radius: 8px;
     font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.admin-booking-page .modal-close:hover {
+.admin-booking-page .modal-close:hover,
+.booking-modal-scope .modal-close:hover {
     background: #F8E1DF;
     color: #A33F3A;
 }
 
-.admin-booking-page .modal-body {
+.admin-booking-page .modal-body,
+.booking-modal-scope .modal-body {
     padding: 22px 23px;
     max-height: 70vh;
     overflow-y: auto;
 }
 
-.admin-booking-page .modal-footer {
+.admin-booking-page .modal-footer,
+.booking-modal-scope .modal-footer {
     padding: 16px 23px;
     display: flex;
     justify-content: flex-end;
@@ -722,11 +754,13 @@
    FORM MODAL
 ========================================================= */
 
-.admin-booking-page .form-group {
+.admin-booking-page .form-group,
+.booking-modal-scope .form-group {
     margin-bottom: 16px;
 }
 
-.admin-booking-page .form-group label {
+.admin-booking-page .form-group label,
+.booking-modal-scope .form-group label {
     display: block;
     color: #43574C;
     font-size: 11px;
@@ -734,11 +768,13 @@
     margin-bottom: 7px;
 }
 
-.admin-booking-page .form-group label span {
+.admin-booking-page .form-group label span,
+.booking-modal-scope .form-group label span {
     color: #A34F49;
 }
 
-.admin-booking-page .form-control {
+.admin-booking-page .form-control,
+.booking-modal-scope .form-control {
     width: 100%;
     min-height: 41px;
     border: 1px solid #DCE3DD;
@@ -751,49 +787,58 @@
     transition: .2s ease;
 }
 
-.admin-booking-page .form-control::placeholder {
+.admin-booking-page .form-control::placeholder,
+.booking-modal-scope .form-control::placeholder {
     color: #929D95;
 }
 
-.admin-booking-page .form-control:focus {
+.admin-booking-page .form-control:focus,
+.booking-modal-scope .form-control:focus {
     border-color: #C69B62;
     box-shadow: 0 0 0 3px rgba(198,155,98,.12);
 }
 
-.admin-booking-page .form-control:disabled {
+.admin-booking-page .form-control:disabled,
+.booking-modal-scope .form-control:disabled {
     background: #EDF2EE;
     cursor: not-allowed;
 }
 
-.admin-booking-page .form-control[readonly] {
+.admin-booking-page .form-control[readonly],
+.booking-modal-scope .form-control[readonly] {
     color: #68766F;
     background: #F5F7F5;
 }
 
-.admin-booking-page .form-control option {
+.admin-booking-page .form-control option,
+.booking-modal-scope .form-control option {
     background: #FFFFFF;
     color: #24332D;
 }
 
-.admin-booking-page textarea.form-control {
+.admin-booking-page textarea.form-control,
+.booking-modal-scope textarea.form-control {
     resize: vertical;
     min-height: 85px;
 }
 
-.admin-booking-page .form-hint {
+.admin-booking-page .form-hint,
+.booking-modal-scope .form-hint {
     color: #75817A;
     font-size: 10px;
     margin-top: 6px;
     line-height: 1.5;
 }
 
-.admin-booking-page .form-error {
+.admin-booking-page .form-error,
+.booking-modal-scope .form-error {
     color: #A34F49;
     font-size: 10px;
     margin-top: 6px;
 }
 
-.admin-booking-page .form-row {
+.admin-booking-page .form-row,
+.booking-modal-scope .form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 13px;
@@ -803,7 +848,8 @@
    DETAIL BOOKING
 ========================================================= */
 
-.admin-booking-page .detail-section-title {
+.admin-booking-page .detail-section-title,
+.booking-modal-scope .detail-section-title {
     color: #956F3D;
     font-size: 10px;
     text-transform: uppercase;
@@ -814,31 +860,36 @@
     border-bottom: 1px solid #E5E9E3;
 }
 
-.admin-booking-page .detail-section-title:first-child {
+.admin-booking-page .detail-section-title:first-child,
+.booking-modal-scope .detail-section-title:first-child {
     margin-top: 0;
 }
 
-.admin-booking-page .detail-grid {
+.admin-booking-page .detail-grid,
+.booking-modal-scope .detail-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 15px;
 }
 
-.admin-booking-page .detail-item small {
+.admin-booking-page .detail-item small,
+.booking-modal-scope .detail-item small {
     display: block;
     color: #75817A;
     font-size: 10px;
     margin-bottom: 5px;
 }
 
-.admin-booking-page .detail-item strong {
+.admin-booking-page .detail-item strong,
+.booking-modal-scope .detail-item strong {
     display: block;
     color: #24332D;
     font-size: 12px;
     overflow-wrap: anywhere;
 }
 
-.admin-booking-page .detail-note {
+.admin-booking-page .detail-note,
+.booking-modal-scope .detail-note {
     background: #F5F7F5;
     border: 1px solid #E5E9E3;
     border-radius: 8px;
@@ -1006,23 +1057,30 @@
     }
 
     .admin-booking-page .form-row,
-    .admin-booking-page .detail-grid {
+    .booking-modal-scope .form-row,
+    .admin-booking-page .detail-grid,
+    .booking-modal-scope .detail-grid {
         grid-template-columns: 1fr;
         gap: 0;
     }
 
-    .admin-booking-page .modal-overlay {
+    .admin-booking-page .modal-overlay,
+    .booking-modal-scope.modal-overlay {
         padding: 10px;
     }
 
     .admin-booking-page .modal-header,
+    .booking-modal-scope .modal-header,
     .admin-booking-page .modal-body,
-    .admin-booking-page .modal-footer {
+    .booking-modal-scope .modal-body,
+    .admin-booking-page .modal-footer,
+    .booking-modal-scope .modal-footer {
         padding-left: 16px;
         padding-right: 16px;
     }
 
-    .admin-booking-page .modal-footer .btn {
+    .admin-booking-page .modal-footer .btn,
+    .booking-modal-scope .modal-footer .btn {
         flex: 1;
     }
 
@@ -1336,7 +1394,7 @@
     
 
     {{-- MODAL TAMBAH BOOKING --}}
-    <div class="modal-overlay" id="addModal" aria-hidden="true">
+    <div class="modal-overlay booking-modal-scope" id="addModal" aria-hidden="true">
         <div class="modal">
             <div class="modal-header">
                 <h3>Tambah Booking Baru</h3>
@@ -1454,7 +1512,7 @@
     </div>
 
     {{-- MODAL DETAIL BOOKING --}}
-    <div class="modal-overlay" id="detailModal" aria-hidden="true">
+    <div class="modal-overlay booking-modal-scope" id="detailModal" aria-hidden="true">
         <div class="modal">
             <div class="modal-header">
                 <h3>Detail Booking</h3>
@@ -1475,7 +1533,7 @@
     </div>
 
     {{-- MODAL TOLAK BOOKING --}}
-    <div class="modal-overlay" id="rejectModal" aria-hidden="true">
+    <div class="modal-overlay booking-modal-scope" id="rejectModal" aria-hidden="true">
         <div class="modal">
             <div class="modal-header">
                 <h3>Tolak Booking</h3>
@@ -1696,6 +1754,8 @@
 
             if (!document.querySelector('.modal-overlay.show')) {
                 document.body.classList.remove('no-scroll');
+                document.body.style.overflow = '';
+                document.documentElement.style.overflow = '';
 
                 if (lastFocusedElement &&
                     typeof lastFocusedElement.focus === 'function') {
