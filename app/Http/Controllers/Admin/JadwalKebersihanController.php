@@ -61,7 +61,7 @@ class JadwalKebersihanController extends Controller
 
         $petugas = User::where('role', 'petugas')
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'email']);
 
         $kamars = Kamar::orderBy('nomor_kamar')->get([
             'id',

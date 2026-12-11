@@ -105,14 +105,14 @@ class JadwalKebersihanController extends Controller
 
         // Pastikan jadwal memang milik Petugas yang login.
         abort_unless(
-            $jadwalKebersihan->petugas_id === Auth::id(),
+            (int) $jadwalKebersihan->petugas_id === (int) Auth::id(),
             403,
             'Kamu tidak memiliki akses ke jadwal ini.'
         );
 
         // Pastikan checklist termasuk dalam jadwal tersebut.
         abort_unless(
-            $checklist->jadwal_kebersihan_id === $jadwalKebersihan->id,
+            (int) $checklist->jadwal_kebersihan_id === (int) $jadwalKebersihan->id,
             404
         );
 
@@ -187,7 +187,7 @@ class JadwalKebersihanController extends Controller
         ]);
 
         abort_unless(
-            $jadwalKebersihan->petugas_id === Auth::id(),
+            (int) $jadwalKebersihan->petugas_id === (int) Auth::id(),
             403,
             'Kamu tidak memiliki akses ke jadwal ini.'
         );

@@ -327,7 +327,7 @@
                         <select name="petugas_id" id="petugas_id" required>
                             <option value="">Pilih petugas</option>
                             @foreach($petugas as $staff)
-                                <option value="{{ $staff->id }}">{{ $staff->name }}</option>
+                                <option value="{{ $staff->id }}">{{ $staff->name }} ({{ $staff->email }})</option>
                             @endforeach
                         </select>
                     </div>
