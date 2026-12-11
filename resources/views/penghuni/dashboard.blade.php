@@ -2084,6 +2084,7 @@
     </section>
 
     {{-- DAFTAR KAMAR TERSEDIA --}}
+    @if(!($punyaBookingBerjalan ?? false))
     <section class="panel" id="daftar-kamar">
         <div class="panel-heading">
             <h3>Daftar Kamar Tersedia</h3>
@@ -2180,6 +2181,7 @@
             </div>
         @endif
     </section>
+    @endif
 
     {{-- RIWAYAT PEMBAYARAN --}}
     <section class="panel" id="riwayat">
